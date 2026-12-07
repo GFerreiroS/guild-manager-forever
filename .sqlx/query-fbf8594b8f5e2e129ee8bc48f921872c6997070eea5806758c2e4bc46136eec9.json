@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM outbox_event WHERE dispatched_at IS NOT NULL AND created_at < ?\n           AND NOT EXISTS (SELECT 1 FROM event_delivery d WHERE d.event_id = outbox_event.id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "fbf8594b8f5e2e129ee8bc48f921872c6997070eea5806758c2e4bc46136eec9"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO guild_rank (rank_index, name, app_role) VALUES (?, ?, ?)\n         ON CONFLICT (rank_index) DO UPDATE SET name = excluded.name, app_role = excluded.app_role",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "2ea98583ece8760c1a4cdb23f18359367a82d2787e94bdfc8b7c3a5c323f6162"
+}

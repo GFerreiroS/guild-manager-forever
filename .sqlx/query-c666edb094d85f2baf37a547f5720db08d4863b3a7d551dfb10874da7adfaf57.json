@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT e.id AS \"id!\", e.uid, e.kind, e.payload_json, e.origin_plugin_id, e.created_at,\n                  d.plugin_id, d.attempts\n           FROM event_delivery d JOIN outbox_event e ON e.id = d.event_id\n           WHERE d.delivered_at IS NULL AND d.next_attempt_at <= ?\n           ORDER BY d.next_attempt_at, e.id LIMIT ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "outbox_event",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "uid",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "outbox_event",
+            "name": "uid"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "outbox_event",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "payload_json",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "outbox_event",
+            "name": "payload_json"
+          }
+        }
+      },
+      {
+        "name": "origin_plugin_id",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "outbox_event",
+            "name": "origin_plugin_id"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "outbox_event",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "plugin_id",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event_delivery",
+            "name": "plugin_id"
+          }
+        }
+      },
+      {
+        "name": "attempts",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_delivery",
+            "name": "attempts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c666edb094d85f2baf37a547f5720db08d4863b3a7d551dfb10874da7adfaf57"
+}

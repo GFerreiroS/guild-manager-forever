@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="{{ tr.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% if is_register() %}{{ tr.t("register-title") }}{% else %}{{ tr.t("login-title") }}{% endif %} · Raid Manager</title>
+<link rel="stylesheet" href="/assets/app.css?v={{ asset_v }}">
+</head>
+<body>
+<main class="narrow login">
+  <h1>Raid Manager</h1>
+  {% if let Some(e) = error %}<p class="flash error" role="alert">{{ e }}</p>{% endif %}
+  {% if is_pending() %}
+  <section class="card">
+    <h2>{{ tr.t("register-pending-title") }}</h2>
+    <p>{{ tr.t("register-pending") }}</p>
+    <p><a class="button" href="/login">{{ tr.t("login-back") }}</a></p>
+  </section>
+  {% elif is_register() %}
+  <p>{{ tr.t("register-intro") }}</p>
+  <form method="post" action="/register" class="card">
+    <label>{{ tr.t("login-username") }} <input name="username" value="{{ username }}" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <p class="muted small">{{ tr.t("register-username-help") }}</p>
+    <label>{{ tr.t("login-password") }} <input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+    <label>{{ tr.t("register-password2") }} <input name="password2" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+    <p class="muted small">{{ tr.t("register-password-help") }}</p>
+    <button class="primary">{{ tr.t("register-submit") }}</button>
+  </form>
+  <p>{{ tr.t("register-have-account") }} <a href="/login">{{ tr.t("login-submit") }}</a></p>
+  {% else %}
+  <p>{{ tr.t("login-intro") }}</p>
+  <form method="post" action="/login" class="card">
+    <label>{{ tr.t("login-username") }} <input name="username" value="{{ username }}" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label>{{ tr.t("login-password") }} <input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary">{{ tr.t("login-submit") }}</button>
+  </form>
+  <p>{{ tr.t("login-no-account") }} <a href="/register">{{ tr.t("register-submit") }}</a></p>
+  {% endif %}
+  {% if !is_pending() && !providers.is_empty() %}
+  <section class="card">
+    <p class="muted">{{ tr.t("login-external") }}</p>
+    {% for (id, name) in providers %}<p><a class="button big" href="/auth/external/{{ id }}">{{ tr.t1("login-with", "name", name) }}</a></p>{% endfor %}
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>

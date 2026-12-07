@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+{% let e = live.event %}
+<h1>{{ e.roster_name }}{% if let Some(t) = e.title %} · {{ t }}{% endif %}</h1>
+<p class="event-head">
+  <strong>{{ p.dt(e.starts_at) }}</strong> · {{ e.duration_min }} min
+  {% if let Some(i) = e.instance_name %} · {{ i }}{% endif %}
+  · <span class="badge {% if e.status == "cancelled" %}danger{% else if e.status == "done" %}ok{% endif %}">{{ p.label("event-status", e.status) }}</span>
+  · <a href="/rosters/{{ e.roster_id }}">{{ p.t("event-roster") }}</a>
+</p>
+{% if let Some(n) = e.notes %}<p class="notes">{{ n }}</p>{% endif %}
+
+{% if !mine.is_empty() && e.status == "scheduled" %}
+<section class="card">
+  <h2>{{ p.t("event-my-signup") }}</h2>
+  {% for m in mine %}
+  <form method="post" action="/events/{{ e.id }}/signup" class="signup-form">
+    <input type="hidden" name="character_id" value="{{ m.c.id }}">
+    <strong class="{{ p.class_css(m.c.class_id) }}">{{ m.c.display() }}</strong>
+    {% if !m.member %}<span class="badge info">{{ p.t("event-volunteer") }}</span>{% endif %}
+    <select name="status" aria-label="{{ p.t("field-status") }}">
+      {% for s in statuses %}{% if m.member || *s != "no" %}<option value="{{ s }}"{% if let Some(cur) = m.current %}{% if cur.status == *s %} selected{% endif %}{% endif %}>{{ p.label("status", s) }}</option>{% endif %}{% endfor %}
+    </select>
+    <select name="role" aria-label="{{ p.t("field-role") }}">
+      {% for r in m.roles %}<option value="{{ r }}"{% if let Some(cur) = m.current %}{% if p.is_str(cur.role, r) %} selected{% endif %}{% endif %}>{{ p.label("role", r) }}</option>{% endfor %}
+    </select>
+    <input name="comment" maxlength="500" placeholder="{{ p.t("field-comment") }}" value="{% if let Some(cur) = m.current %}{% if let Some(cm) = cur.comment %}{{ cm }}{% endif %}{% endif %}">
+    {% if !p.read_only() %}<button class="primary small">{% if m.current.is_some() %}{{ p.t("save") }}{% else %}{% if m.member %}{{ p.t("event-answer") }}{% else %}{{ p.t("event-offer") }}{% endif %}{% endif %}</button>{% endif %}
+  </form>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% include "event_live_inner.html" %}
+
+{% if can_edit && !p.read_only() %}
+<details class="card">
+  <summary>{{ p.t("event-edit") }}</summary>
+  <form method="post" action="/events/{{ e.id }}/edit">
+    <label>{{ p.t("field-starts") }} ({{ p.tz_name }}) <input name="starts_at" type="datetime-local" required value="{{ p.input_dt(e.starts_at) }}"></label>
+    <label>{{ p.t("field-duration") }} <input name="duration_min" type="number" min="15" max="1440" value="{{ e.duration_min }}"></label>
+    <label>{{ p.t("field-instance") }} <select name="instance_id"><option value="">—</option>{% for i in instances %}<option value="{{ i.id }}"{% if p.is(e.instance_id, i.id) %} selected{% endif %}>{{ i.name }} ({{ i.size }})</option>{% endfor %}</select></label>
+    <label>{{ p.t("field-title") }} <input name="title" maxlength="80" value="{% if let Some(t) = e.title %}{{ t }}{% endif %}"></label>
+    <label>{{ p.t("field-notes") }} <textarea name="notes" maxlength="2000">{% if let Some(n) = e.notes %}{{ n }}{% endif %}</textarea></label>
+    <button>{{ p.t("save") }}</button>
+  </form>
+  <form method="post" action="/events/{{ e.id }}/cancel" hx-confirm="{{ p.t("confirm-cancel-event") }}"><button class="danger">{{ p.t("event-cancel") }}</button></form>
+</details>
+{% endif %}
+{% let back = self.back() %}
+{% include "panels.html" %}
+{% endblock %}

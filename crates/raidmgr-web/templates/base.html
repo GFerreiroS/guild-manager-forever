@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{ p.tr.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0}'>
+<title>{{ p.title }} · Raid Manager</title>
+<link rel="stylesheet" href="/assets/app.css?v={{ p.asset_v }}">
+<script src="/assets/vendor/htmx.min.js?v={{ p.asset_v }}" defer></script>
+<script src="/assets/vendor/Sortable.min.js?v={{ p.asset_v }}" defer></script>
+<script src="/assets/app.js?v={{ p.asset_v }}" defer></script>
+</head>
+<body hx-boost="true">
+{% if let Some(name) = p.view_as_name %}
+<div class="viewas" role="status">
+  <span>{{ p.t1("viewas-banner", "name", name) }}</span>
+  <form method="post" action="/view-as/exit"><button class="small">{{ p.t("viewas-exit") }}</button></form>
+</div>
+{% endif %}
+<header class="top">
+  <a href="/" class="brand">Raid Manager</a>
+  <nav aria-label="{{ p.t("nav-label") }}">
+    <a href="/"{% if p.nav == "home" %} aria-current="page"{% endif %}>{{ p.t("nav-home") }}</a>
+    <a href="/calendar"{% if p.nav == "calendar" %} aria-current="page"{% endif %}>{{ p.t("nav-calendar") }}</a>
+    <a href="/rosters"{% if p.nav == "rosters" %} aria-current="page"{% endif %}>{{ p.t("nav-rosters") }}</a>
+    <a href="/characters"{% if p.nav == "characters" %} aria-current="page"{% endif %}>{{ p.t("nav-characters") }}</a>
+    {% if p.show_admin %}<a href="/admin"{% if p.nav == "admin" %} aria-current="page"{% endif %}>{{ p.t("nav-admin") }}</a>{% endif %}
+    {% if p.show_proposals %}<a href="/proposals"{% if p.nav == "proposals" %} aria-current="page"{% endif %}>{{ p.t("nav-proposals") }}</a>{% endif %}
+    <a href="/notifications"{% if p.nav == "notifications" %} aria-current="page"{% endif %}>{{ p.t("nav-notifications") }}{% if p.unread > 0 %} <span class="count">{{ p.unread }}</span>{% endif %}</a>
+    <a href="/profile"{% if p.nav == "profile" %} aria-current="page"{% endif %}>{{ p.user_name }}</a>
+  </nav>
+</header>
+<div id="flash" aria-live="polite"></div>
+<main data-live>
+{% block content %}{% endblock %}
+</main>
+<footer class="foot">{{ p.t1("footer-tz", "tz", p.tz_name) }}</footer>
+</body>
+</html>

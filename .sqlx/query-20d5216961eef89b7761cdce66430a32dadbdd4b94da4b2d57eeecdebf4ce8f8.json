@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT at, level, message FROM plugin_log WHERE plugin_id = ? ORDER BY id DESC LIMIT ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "at",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin_log",
+            "name": "at"
+          }
+        }
+      },
+      {
+        "name": "level",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_log",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "name": "message",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_log",
+            "name": "message"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "20d5216961eef89b7761cdce66430a32dadbdd4b94da4b2d57eeecdebf4ce8f8"
+}

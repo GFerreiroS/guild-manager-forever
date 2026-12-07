@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE roster_member SET left_at = ?, left_reason = 'removed' WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "ad072bd3a9cfd41e418aeee953f10bf47aa3b2bc5c61232a066398d164af22be"
+}

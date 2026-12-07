@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE user_session SET view_as_user_id = ? WHERE token_hash = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "fdfb4eb4b72417e1644e2c5016ab6ecae6b6d3acadd3f443d0a473f398b711f5"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO event_delivery (event_id, plugin_id, next_attempt_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "c21dc3837d93e7bc648446cd71880f2af16a4b71eb252bc735d1d73ad81b201f"
+}

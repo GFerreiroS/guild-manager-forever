@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO plugin (id, version, api_version, wasm_sha256, manifest_json, installed_at, updated_at)\n                 VALUES (?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "4eeb16b5ac0cc5be20fed4f275a87d07014c6d806fbadb71d56ea41eaaa15b61"
+}

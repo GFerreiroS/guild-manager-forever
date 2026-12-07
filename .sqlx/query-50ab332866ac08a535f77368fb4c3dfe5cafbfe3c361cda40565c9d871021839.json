@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT mode FROM plugin_grant WHERE plugin_id = ? AND capability = ? AND COALESCE(roster_id, 0) = COALESCE(?, 0)",
+  "describe": {
+    "columns": [
+      {
+        "name": "mode",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_grant",
+            "name": "mode"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "50ab332866ac08a535f77368fb4c3dfe5cafbfe3c361cda40565c9d871021839"
+}

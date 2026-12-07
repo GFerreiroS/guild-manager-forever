@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT password_hash IS NOT NULL FROM app_user WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "password_hash IS NOT NULL",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8148a4b369230361a37768903acb86f473af000fc0907aea71963add87d11fbe"
+}

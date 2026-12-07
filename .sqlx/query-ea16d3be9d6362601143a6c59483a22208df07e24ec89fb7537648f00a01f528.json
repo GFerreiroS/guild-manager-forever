@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT locale FROM app_user WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "locale",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "locale"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "ea16d3be9d6362601143a6c59483a22208df07e24ec89fb7537648f00a01f528"
+}

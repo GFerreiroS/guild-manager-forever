@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO plugin_schedule_run (plugin_id, job, next_run_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "69018321d7ec6d3b121f01cb6b3013408e4f6985976c622a090d659bb3a75c54"
+}

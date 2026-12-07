@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT roster_id, mgmt_role FROM roster_member WHERE character_id = ? AND left_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "roster_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "mgmt_role",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "mgmt_role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "61abb4971c58468613e703662559da5c82fab933cbc04a340fe772e554f7e36d"
+}

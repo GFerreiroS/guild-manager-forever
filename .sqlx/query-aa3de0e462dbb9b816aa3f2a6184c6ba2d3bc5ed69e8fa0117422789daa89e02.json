@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE raid_event SET instance_id = ?, title = ?, starts_at = ?, duration_min = ?, notes = ?, updated_at = ?,\n                starting_soon_sent_at = CASE WHEN ? THEN NULL ELSE starting_soon_sent_at END\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "aa3de0e462dbb9b816aa3f2a6184c6ba2d3bc5ed69e8fa0117422789daa89e02"
+}

@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # ¿Existe ya el workspace de Cargo? (se crea en la Fase 1, paso 1)
+  detect:
+    name: Detectar workspace
+    runs-on: ubuntu-latest
+    outputs:
+      has_workspace: ${{ steps.check.outputs.has_workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "has_workspace=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_workspace=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # El contrato de plugins se valida siempre, aunque aún no exista el workspace.
+  contract:
+    name: Contrato WIT
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools
+      - run: wasm-tools component wit wit/raidmgr-plugin.wit
+
+  rust:
+    name: Rust (fmt, clippy, tests, sqlx, deny)
+    needs: detect
+    if: needs.detect.outputs.has_workspace == 'true'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: sqlite://ci.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-wasip2
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest,cargo-deny
+      - name: Instalar sqlx-cli
+        run: cargo install sqlx-cli --no-default-features --features sqlite,rustls --locked
+      - name: Base de datos de CI
+        run: |
+          sqlx database create
+          sqlx migrate run
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo nextest run --workspace
+      - run: cargo sqlx prepare --workspace --check
+      - run: cargo deny check
+      - name: Plugin de ejemplo (wasm32-wasip2)
+        if: hashFiles('plugins-examples/hola/Cargo.toml') != ''
+        run: cargo build --target wasm32-wasip2 -p plugin-hola
+      - name: Plugins oficiales (wasm32-wasip2)
+        if: hashFiles('plugins-official/*/Cargo.toml') != ''
+        run: cargo build --target wasm32-wasip2 -p plugin-blizzard-forever
+
+  # Binarios para x86_64 y aarch64 (Raspberry Pi 4 y VPS ARM).
+  build:
+    name: Binario ${{ matrix.target }}
+    needs: [detect, rust]
+    if: needs.detect.outputs.has_workspace == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu]
+    env:
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+      - name: Instalar zig
+        run: pip install ziglang
+      - run: cargo zigbuild --release --target ${{ matrix.target }} -p raidmgr-server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raidmgr-server-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/raidmgr-server

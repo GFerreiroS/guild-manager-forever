@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT l.event_id AS \"id!\" FROM lineup_slot l JOIN raid_event e ON e.id = l.event_id\n           WHERE l.character_id = ? AND l.removed_at IS NULL AND e.starts_at > ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "event_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "735f02530631d40e50201532a6ac143c6e5e91ee3f07de647173576a90c0b8c2"
+}

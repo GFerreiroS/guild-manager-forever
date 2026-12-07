@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, region, name, surname, claim_status, claim_method, claimed_at FROM game_character WHERE user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "region",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "claim_status",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claim_status"
+          }
+        }
+      },
+      {
+        "name": "claim_method",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claim_method"
+          }
+        }
+      },
+      {
+        "name": "claimed_at",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claimed_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "62574185e1325f7c817166f15561fcd10091ca8a105b80ee786d5c7824255de4"
+}

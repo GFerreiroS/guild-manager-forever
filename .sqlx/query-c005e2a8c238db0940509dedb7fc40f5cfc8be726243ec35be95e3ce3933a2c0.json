@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT m.roster_id, r.name, m.roster_size FROM roster_member m JOIN roster r ON r.id = m.roster_id\n         WHERE m.character_id = ? AND m.left_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "roster_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "roster_size",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "roster_size"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c005e2a8c238db0940509dedb7fc40f5cfc8be726243ec35be95e3ce3933a2c0"
+}

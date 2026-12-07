@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="{{ p.class_css(c.class_id) }}">{{ c.display() }}</h1>
+<p>{{ p.class_name(c.class_id) }}{% if let Some(l) = c.level %} · {{ p.t1("character-level", "level", l) }}{% endif %}
+  · <span class="badge {% if c.claim_status == "approved" %}ok{% else %}warn{% endif %}">{{ p.label("claim", c.claim_status) }}</span>
+  {% if !c.in_guild %}<span class="badge danger">{{ p.t("character-left") }}</span>{% endif %}</p>
+<section>
+  <h2>{{ p.t("nav-rosters") }}</h2>
+  {% if rosters.is_empty() %}<p class="muted">{{ p.t("character-no-rosters") }}</p>{% endif %}
+  <ul class="list">{% for (rid, rname, size, role) in rosters %}<li><a href="/rosters/{{ rid }}">{{ rname }}</a> ({{ size }}) · {{ p.label("mgmt", role) }}</li>{% endfor %}</ul>
+</section>
+<section>
+  <h2>{{ p.t("character-lockouts") }}</h2>
+  {% if lockouts.is_empty() %}<p class="muted">{{ p.t("character-no-lockouts") }}</p>{% endif %}
+  {% for (inst, kills) in lockouts %}
+  <h3>{{ inst }}</h3>
+  <ul class="plain">{% for k in kills %}<li>{{ k.boss_name }} <span class="muted small">({{ p.label("source", k.source) }})</span></li>{% endfor %}</ul>
+  {% endfor %}
+</section>
+{% include "panels.html" %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE game_character SET user_id = NULL, claim_status = 'unclaimed', claim_method = NULL,\n                claimed_at = NULL, updated_at = ?\n         WHERE user_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "66c647ae265eb742a1241fcdd225495508b967323e2bf9d0a447e96dff424c23"
+}

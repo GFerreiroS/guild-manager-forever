@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT roster_id FROM event_series WHERE id = ? AND archived_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "roster_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "roster_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5dbf21facd6ae2e591697636c4aa585c6350694e7dd2add0639f1a840eba4732"
+}

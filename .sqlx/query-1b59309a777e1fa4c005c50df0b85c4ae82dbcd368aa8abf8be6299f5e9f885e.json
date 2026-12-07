@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE app_user SET bnet_account_id = NULL, battletag = NULL, discord_user_id = NULL, locale = NULL,\n                username = NULL, username_key = NULL, password_hash = NULL, anonymized_at = ?\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "1b59309a777e1fa4c005c50df0b85c4ae82dbcd368aa8abf8be6299f5e9f885e"
+}

@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT username, (SELECT COUNT(*) FROM user_identity WHERE user_id = app_user.id) AS \"identities!: i64\"\n         FROM app_user WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "username",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "identities!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "3d06488b4d5c5c150bf925e667bddf5e0fda8cb16da85ef1c996e13da10cbaf8"
+}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+{% if chars.is_empty() %}<p class="muted">{{ p.t("characters-empty") }}</p>{% endif %}
+<ul class="list">
+{% for row in chars %}
+  <li>
+    <a class="{{ p.class_css(row.c.class_id) }}" href="/characters/{{ row.c.id }}"><strong>{{ row.c.display() }}</strong></a>
+    {% if let Some(l) = row.c.level %}<span class="muted">{{ p.t1("character-level", "level", l) }}</span>{% endif %}
+    <span>{{ p.class_name(row.c.class_id) }}</span>
+    <span class="badge {% if row.c.claim_status == "approved" %}ok{% else %}warn{% endif %}">{{ p.label("claim", row.c.claim_status) }}</span>
+    {% if !row.c.in_guild %}<span class="badge danger">{{ p.t("character-left") }}</span>{% endif %}
+    {% for (rid, rname, size, role) in row.rosters %}<a class="tag" href="/rosters/{{ rid }}">{{ rname }} ({{ size }}) · {{ p.label("mgmt", role) }}</a>{% endfor %}
+  </li>
+{% endfor %}
+</ul>
+{% if !p.read_only() %}
+<form method="post" action="/characters/claim" class="card">
+  <h2>{{ p.t("characters-claim") }}</h2>
+  <p class="muted">{{ p.t("characters-claim-help") }}</p>
+  <label>{{ p.t("field-name") }} <input name="name" required maxlength="24" autocomplete="off"></label>
+  <label>{{ p.t("field-surname") }} <input name="surname" required maxlength="24" autocomplete="off"></label>
+  <button class="primary">{{ p.t("characters-claim-send") }}</button>
+</form>
+{% endif %}
+{% endblock %}

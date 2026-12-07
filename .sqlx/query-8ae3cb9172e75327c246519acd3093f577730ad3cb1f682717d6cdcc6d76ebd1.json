@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO guild_settings (id, region, guild_slug, guild_name, ruleset_id, timezone, default_locale, updated_at)\n         VALUES (1, ?, ?, ?, ?, ?, ?, ?)\n         ON CONFLICT (id) DO UPDATE SET region = excluded.region, guild_slug = excluded.guild_slug,\n           guild_name = excluded.guild_name, ruleset_id = excluded.ruleset_id, timezone = excluded.timezone,\n           default_locale = excluded.default_locale, updated_at = excluded.updated_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "8ae3cb9172e75327c246519acd3093f577730ad3cb1f682717d6cdcc6d76ebd1"
+}

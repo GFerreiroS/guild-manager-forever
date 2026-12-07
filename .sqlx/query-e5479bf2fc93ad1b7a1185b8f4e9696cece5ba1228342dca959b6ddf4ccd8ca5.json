@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT b.instance_id, k.period_start_at FROM lockout_kill k JOIN boss b ON b.id = k.boss_id WHERE k.character_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "instance_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "boss",
+            "name": "instance_id"
+          }
+        }
+      },
+      {
+        "name": "period_start_at",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lockout_kill",
+            "name": "period_start_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e5479bf2fc93ad1b7a1185b8f4e9696cece5ba1228342dca959b6ddf4ccd8ca5"
+}

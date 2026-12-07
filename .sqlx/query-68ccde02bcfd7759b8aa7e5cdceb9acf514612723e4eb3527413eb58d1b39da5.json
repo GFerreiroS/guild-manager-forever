@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO plugin_log (plugin_id, at, level, message) VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "68ccde02bcfd7759b8aa7e5cdceb9acf514612723e4eb3527413eb58d1b39da5"
+}

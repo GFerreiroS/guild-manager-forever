@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE user_identity SET display_name = COALESCE(?, display_name), last_login_at = ?\n         WHERE provider = ? AND account_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "3efd53196a6199b91fad747f799d5c03239efe54a5e215eb5087ae175e95ff8a"
+}

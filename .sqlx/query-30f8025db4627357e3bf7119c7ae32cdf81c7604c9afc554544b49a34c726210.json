@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE event_delivery SET attempts = attempts + 1, last_error = ?, next_attempt_at = ?\n             WHERE event_id = ? AND plugin_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "30f8025db4627357e3bf7119c7ae32cdf81c7604c9afc554544b49a34c726210"
+}

@@ -1,0 +1,42 @@
+# Plugin oficial de Battle.net para WoW Forever (F2).
+# Se instala copiando esta carpeta (con el .wasm) a plugins/raidmgr__blizzard-forever/.
+
+[plugin]
+id = "raidmgr/blizzard-forever"
+name = "Battle.net"
+version = "0.1.0"
+api = "0.1"
+description = "Entrar con Battle.net y sincronizar cada hora el roster de la guild (miembros, clase, nivel y rango) con la API de WoW Forever."
+license = "MIT"
+authors = ["Raid Manager"]
+wasm = "blizzard_forever.wasm"
+
+[permissions]
+read = ["guild", "characters"]
+# guild-sync: altas, cambios y bajas de la guild. identity: "Entrar con Battle.net" (solo en modo directo).
+write = ["guild-sync", "identity"]
+network = [
+    "oauth.battle.net",
+    "eu.api.blizzard.com",
+    "us.api.blizzard.com",
+    "kr.api.blizzard.com",
+    "tw.api.blizzard.com",
+]
+
+# Sincronización completa cada hora.
+[[schedule]]
+job = "sync-roster"
+every = "1h"
+
+# Atiende el botón "Sincronizar ahora" (la acción solo deja la petición; aquí hay más tiempo).
+[[schedule]]
+job = "sync-requested"
+every = "1m"
+
+# Cliente de https://develop.battle.net/access/clients
+# Redirect URL: <public_url>/plugins/raidmgr/blizzard-forever/hook/callback
+[secrets]
+names = ["client_id", "client_secret"]
+
+[ui]
+slots = ["guild-page"]

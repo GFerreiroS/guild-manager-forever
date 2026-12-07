@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+{% if items.is_empty() %}<p class="muted">{{ p.t("notifications-empty") }}</p>{% else %}
+{% if !p.read_only() %}<form method="post" action="/notifications/read"><button class="small">{{ p.t("notifications-read-all") }}</button></form>{% endif %}
+<ul class="list">
+{% for n in items %}
+  <li class="{% if !n.read %}unread{% endif %}">
+    <span class="muted small">{{ p.dt(n.created_at) }}</span>
+    {% if let Some(l) = n.link %}<a href="{{ l }}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}
+    {% if !n.read && !p.read_only() %}<form method="post" action="/notifications/read" class="inline"><input type="hidden" name="id" value="{{ n.id }}"><button class="link">{{ p.t("notifications-read") }}</button></form>{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

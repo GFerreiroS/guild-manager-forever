@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE instance SET name = ?, size = ?, reset_period_days = ?, reset_anchor_at = ?, lockout_group = ?, active = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "ea8911642003dee1b338d862efa56936ddf954d84da31f85f51e8130fc4908a2"
+}

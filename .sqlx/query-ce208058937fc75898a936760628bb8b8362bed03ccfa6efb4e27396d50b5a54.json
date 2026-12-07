@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT can_tank AS \"t: bool\", can_heal AS \"h: bool\", can_dps AS \"d: bool\" FROM roster_member\n           WHERE roster_id = ? AND character_id = ? AND left_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "t: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "can_tank"
+          }
+        }
+      },
+      {
+        "name": "h: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "can_heal"
+          }
+        }
+      },
+      {
+        "name": "d: bool",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "can_dps"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ce208058937fc75898a936760628bb8b8362bed03ccfa6efb4e27396d50b5a54"
+}

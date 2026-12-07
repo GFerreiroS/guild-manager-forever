@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT rank_index, name, app_role FROM guild_rank ORDER BY rank_index",
+  "describe": {
+    "columns": [
+      {
+        "name": "rank_index",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "guild_rank",
+            "name": "rank_index"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_rank",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "app_role",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_rank",
+            "name": "app_role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6b659893950ccc1eb241ec293427eeb0749b562211c04a8f6cd37afacfd7f3de"
+}

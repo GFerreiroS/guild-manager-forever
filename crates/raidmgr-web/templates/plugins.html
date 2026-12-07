@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+<p class="muted">{{ p.t("plugins-install-help") }}</p>
+{% if plugins.is_empty() %}<p class="muted">{{ p.t("plugins-empty") }}</p>{% endif %}
+<ul class="list">
+{% for pl in plugins %}
+  <li>
+    <a href="/admin/plugins/{{ pl.id }}"><strong>{{ pl.id }}</strong></a>
+    <span class="muted">v{{ pl.version }} · API {{ pl.api_version }}</span>
+    {% if pl.enabled %}<span class="badge ok">{{ p.t("active") }}</span>{% else %}<span class="badge warn">{{ p.t("inactive") }}</span>{% endif %}
+    {% if let Some(r) = pl.disabled_reason %}<span class="badge danger" title="{{ r }}">{{ p.t("plugins-auto-disabled") }}</span>{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

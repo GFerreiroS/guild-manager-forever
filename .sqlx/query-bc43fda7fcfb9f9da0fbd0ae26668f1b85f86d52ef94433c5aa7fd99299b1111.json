@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM plugin_kv WHERE plugin_id = ? AND key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "bc43fda7fcfb9f9da0fbd0ae26668f1b85f86d52ef94433c5aa7fd99299b1111"
+}

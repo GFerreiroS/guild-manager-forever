@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT m.roster_id, r.name, m.roster_size, m.mgmt_role FROM roster_member m JOIN roster r ON r.id = m.roster_id\n         WHERE m.character_id = ? AND m.left_at IS NULL ORDER BY m.roster_size",
+  "describe": {
+    "columns": [
+      {
+        "name": "roster_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "roster_size",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "roster_size"
+          }
+        }
+      },
+      {
+        "name": "mgmt_role",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "mgmt_role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fb029c3c6f889bc0d110bc438ba2e102574e59278fa5c29c447c6e3be942ce3d"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE external_login SET account_id = ?, display_name = ?, completed_at = ?, finish_hash = ?\n         WHERE state_hash = ? AND provider = ? AND completed_at IS NULL AND expires_at > ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "bac5e02b72b2def10a4af9a3b814c2463b15be9a56aa640837f6987bd0b2633e"
+}

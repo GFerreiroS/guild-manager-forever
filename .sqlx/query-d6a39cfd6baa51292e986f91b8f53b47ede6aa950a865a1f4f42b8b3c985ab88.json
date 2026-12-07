@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE signup SET withdrawn_at = ?\n         WHERE withdrawn_at IS NULL\n           AND character_id IN (SELECT id FROM game_character WHERE user_id = ?)\n           AND event_id IN (SELECT id FROM raid_event WHERE starts_at > ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "d6a39cfd6baa51292e986f91b8f53b47ede6aa950a865a1f4f42b8b3c985ab88"
+}

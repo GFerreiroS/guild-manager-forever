@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+<p class="muted">{{ p.t("users-help") }}</p>
+{% if pending.is_empty() %}<p class="muted">{{ p.t("users-none") }}</p>{% endif %}
+<ul class="list">
+{% for (u, accounts) in pending %}
+  <li>
+    <strong>{{ u.display() }}</strong>
+    <span class="muted small">{{ p.dt(u.created_at) }}</span>
+    {% for a in accounts %}<span class="badge">{{ a }}</span>{% endfor %}
+    {% if !p.read_only() %}
+    <form method="post" action="/admin/users/{{ u.id }}" class="inline"><input type="hidden" name="approve" value="1"><button class="small primary">{{ p.t("approve") }}</button></form>
+    <form method="post" action="/admin/users/{{ u.id }}" class="inline" hx-confirm="{{ p.t("users-reject-confirm") }}"><input type="hidden" name="approve" value="0"><button class="small">{{ p.t("reject") }}</button></form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

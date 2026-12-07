@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+<form method="get" action="/calendar" class="filters">
+  <input type="hidden" name="week" value="{{ week }}">
+  <label>{{ p.t("calendar-roster") }}
+    <select name="roster">
+      <option value="">{{ p.t("calendar-all") }}</option>
+      {% for (id, name) in rosters %}<option value="{{ id }}"{% if p.is(roster, id) %} selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="mine"{% if mine %} checked{% endif %}> {{ p.t("calendar-mine") }}</label>
+  <button class="small">{{ p.t("filter") }}</button>
+</form>
+<p class="pager">
+  <a href="/calendar?week={{ week - 1 }}{% if let Some(r) = roster %}&roster={{ r }}{% endif %}{% if mine %}&mine=on{% endif %}">← {{ p.t("calendar-prev") }}</a>
+  <a href="/calendar">{{ p.t("calendar-today") }}</a>
+  <a href="/calendar?week={{ week + 1 }}{% if let Some(r) = roster %}&roster={{ r }}{% endif %}{% if mine %}&mine=on{% endif %}">{{ p.t("calendar-next") }} →</a>
+</p>
+<div class="calendar">
+{% for d in days %}
+  <section class="day{% if d.today %} today{% endif %}{% if d.events.is_empty() %} empty{% endif %}">
+    <h2>{{ d.label }}</h2>
+    {% for c in d.events %}
+    <a class="cal-event {{ c.event.status }}" href="/events/{{ c.event.id }}">
+      <strong>{{ p.time(c.event.starts_at) }}</strong> {{ c.event.roster_name }}
+      {% if let Some(i) = c.event.instance_name %}<span class="muted">{{ i }}</span>{% endif %}
+      {% if c.event.status != "scheduled" %}<span class="badge">{{ p.label("event-status", c.event.status) }}</span>{% endif %}
+      <span class="roles"><span title="{{ p.t("role-tank") }}">🛡 {{ c.tanks }}</span> <span title="{{ p.t("role-heal") }}">✚ {{ c.heals }}</span> <span title="{{ p.t("role-dps") }}">⚔ {{ c.dps }}</span></span>
+    </a>
+    {% endfor %}
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

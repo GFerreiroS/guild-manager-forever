@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO lockout_kill (character_id, boss_id, period_start_at, source, killed_at, observed_at)\n         VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "b8f696c538884c70f8aa9897db46902dc1954f10fda7f2a5ed9311c8f6f24194"
+}

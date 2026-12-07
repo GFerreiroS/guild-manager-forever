@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE roster_member SET can_tank = ?, can_heal = ?, can_dps = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "427c56a0006cfd60d01988db3e70934031331369448f0c487f3e3ab12e24b989"
+}

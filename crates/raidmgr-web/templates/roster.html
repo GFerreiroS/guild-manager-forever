@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ r.name }} <span class="badge">{{ r.size }}</span>{% if r.archived_at.is_some() %} <span class="badge danger">{{ p.t("roster-archived") }}</span>{% endif %}</h1>
+<p>
+  {% if let Some(l) = leader %}{{ p.t1("rosters-leader", "name", l) }}{% else %}<span class="badge warn">{{ p.t("roster-vacant") }}</span>{% endif %}
+  · {{ p.t("field-min-tanks") }}: {{ r.min_tanks }} · {{ p.t("field-min-heals") }}: {{ r.min_heals }}
+</p>
+
+<section>
+  <h2>{{ p.t("roster-members") }} ({{ members.len() }})</h2>
+  <div class="scroll">
+  <table class="members">
+    <thead><tr><th>{{ p.t("field-character") }}</th><th>{{ p.t("field-class") }}</th><th>{{ p.t("field-mgmt") }}</th><th>{{ p.t("field-roles") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for row in members %}
+      <tr>
+        <td><a class="{{ p.class_css(row.m.class_id) }}" href="/characters/{{ row.m.character_id }}">{{ row.m.display() }}</a>{% if row.m.claim_status != "approved" %} <span class="badge">{{ p.t("character-unclaimed") }}</span>{% endif %}</td>
+        <td>{{ p.class_name(row.m.class_id) }}</td>
+        <td>
+          {% if !row.mgmt_options.is_empty() && !p.read_only() %}
+          <form method="post" action="/rosters/{{ r.id }}/members/{{ row.m.character_id }}/mgmt" class="inline">
+            <select name="mgmt_role" aria-label="{{ p.t("field-mgmt") }}">{% for o in row.mgmt_options %}<option value="{{ o }}"{% if row.m.mgmt_role == *o %} selected{% endif %}>{{ p.label("mgmt", o) }}</option>{% endfor %}</select>
+            <button class="small">{{ p.t("save") }}</button>
+          </form>
+          {% else %}{{ p.label("mgmt", row.m.mgmt_role) }}{% endif %}
+        </td>
+        <td>
+          {% if can_roles && !p.read_only() %}
+          <form method="post" action="/rosters/{{ r.id }}/members/{{ row.m.character_id }}/roles" class="inline roles-form">
+            <label class="check"><input type="checkbox" name="can_tank"{% if row.m.can_tank %} checked{% endif %}> {{ p.t("role-tank") }}</label>
+            <label class="check"><input type="checkbox" name="can_heal"{% if row.m.can_heal %} checked{% endif %}> {{ p.t("role-heal") }}</label>
+            <label class="check"><input type="checkbox" name="can_dps"{% if row.m.can_dps %} checked{% endif %}> {{ p.t("role-dps") }}</label>
+            <button class="small">{{ p.t("save") }}</button>
+          </form>
+          {% else %}
+            {% if row.m.can_tank %}{{ p.t("role-tank") }} {% endif %}{% if row.m.can_heal %}{{ p.t("role-heal") }} {% endif %}{% if row.m.can_dps %}{{ p.t("role-dps") }}{% endif %}
+          {% endif %}
+        </td>
+        <td>{% if row.can_remove && !p.read_only() %}<form method="post" action="/rosters/{{ r.id }}/members/{{ row.m.character_id }}/remove" hx-confirm="{{ p.t("confirm-remove") }}" class="inline"><button class="small danger">{{ p.t("remove") }}</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if can_members && !p.read_only() %}
+  <form method="post" action="/rosters/{{ r.id }}/members" class="card">
+    <h3>{{ p.t("roster-add-member") }}</h3>
+    <label>{{ p.t("field-character") }} <input name="character" list="candidates" required placeholder="{{ p.t("character-placeholder") }}" autocomplete="off"></label>
+    <datalist id="candidates">{% for c in candidates %}<option value="{{ c }}">{% endfor %}</datalist>
+    <fieldset><legend>{{ p.t("field-roles") }}</legend>
+      <label class="check"><input type="checkbox" name="can_tank"> {{ p.t("role-tank") }}</label>
+      <label class="check"><input type="checkbox" name="can_heal"> {{ p.t("role-heal") }}</label>
+      <label class="check"><input type="checkbox" name="can_dps" checked> {{ p.t("role-dps") }}</label>
+    </fieldset>
+    <label>{{ p.t("field-mgmt") }} <select name="mgmt_role">{% for o in add_roles %}<option value="{{ o }}">{{ p.label("mgmt", o) }}</option>{% endfor %}</select></label>
+    <button class="primary">{{ p.t("add") }}</button>
+  </form>
+  {% endif %}
+</section>
+
+<section>
+  <h2>{{ p.t("roster-upcoming") }}</h2>
+  {% if upcoming.is_empty() %}<p class="muted">{{ p.t("home-no-events") }}</p>{% endif %}
+  <ul class="list">{% for e in upcoming %}<li><a href="/events/{{ e.id }}">{{ p.dt(e.starts_at) }}{% if let Some(i) = e.instance_name %} · {{ i }}{% endif %}{% if let Some(t) = e.title %} · {{ t }}{% endif %}</a> {% if e.status != "scheduled" %}<span class="badge">{{ p.label("event-status", e.status) }}</span>{% endif %}</li>{% endfor %}</ul>
+</section>
+
+<section>
+  <h2>{{ p.t("roster-series") }}</h2>
+  <ul class="list">
+  {% for s in series %}
+    <li>{{ p.t(format!("wd-long-{}", s.weekday).as_str()) }} {{ s.local_time }} · {{ s.duration_min }} min{% if let Some(i) = s.instance_name %} · {{ i }}{% endif %}{% if let Some(t) = s.title %} · {{ t }}{% endif %}
+      <span class="muted">{{ p.t("field-from") }} {{ s.starts_on }}{% if let Some(e) = s.ends_on %} {{ p.t("field-to") }} {{ e }}{% endif %}</span>
+      {% if can_schedule && !p.read_only() %}<form method="post" action="/rosters/{{ r.id }}/series/{{ s.id }}/archive" hx-confirm="{{ p.t("confirm-archive-series") }}" class="inline"><button class="small danger">{{ p.t("archive") }}</button></form>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% if can_schedule && !p.read_only() %}
+  <div class="grid2">
+  <form method="post" action="/rosters/{{ r.id }}/series" class="card">
+    <h3>{{ p.t("roster-new-series") }}</h3>
+    <label>{{ p.t("field-weekday") }} <select name="weekday">{% for (n, name) in weekdays %}<option value="{{ n }}">{{ name }}</option>{% endfor %}</select></label>
+    <label>{{ p.t("field-time") }} <input name="local_time" type="time" required value="21:00"></label>
+    <label>{{ p.t("field-duration") }} <input name="duration_min" type="number" min="15" max="1440" value="180"></label>
+    <label>{{ p.t("field-instance") }} <select name="instance_id"><option value="">—</option>{% for i in instances %}<option value="{{ i.id }}">{{ i.name }} ({{ i.size }})</option>{% endfor %}</select></label>
+    <label>{{ p.t("field-title") }} <input name="title" maxlength="80"></label>
+    <label>{{ p.t("field-from") }} <input name="starts_on" type="date" required value="{{ today }}"></label>
+    <label>{{ p.t("field-to") }} <input name="ends_on" type="date"></label>
+    <button class="primary">{{ p.t("create") }}</button>
+  </form>
+  <form method="post" action="/rosters/{{ r.id }}/events" class="card">
+    <h3>{{ p.t("roster-new-event") }}</h3>
+    <label>{{ p.t("field-starts") }} ({{ p.tz_name }}) <input name="starts_at" type="datetime-local" required></label>
+    <label>{{ p.t("field-duration") }} <input name="duration_min" type="number" min="15" max="1440" value="180"></label>
+    <label>{{ p.t("field-instance") }} <select name="instance_id"><option value="">—</option>{% for i in instances %}<option value="{{ i.id }}">{{ i.name }} ({{ i.size }})</option>{% endfor %}</select></label>
+    <label>{{ p.t("field-title") }} <input name="title" maxlength="80"></label>
+    <label>{{ p.t("field-notes") }} <textarea name="notes" maxlength="2000"></textarea></label>
+    <button class="primary">{{ p.t("create") }}</button>
+  </form>
+  </div>
+  {% endif %}
+</section>
+
+{% if can_edit && !p.read_only() %}
+<form method="post" action="/rosters/{{ r.id }}" class="card">
+  <h2>{{ p.t("roster-edit") }}</h2>
+  <label>{{ p.t("field-name") }} <input name="name" required maxlength="60" value="{{ r.name }}"></label>
+  <input type="hidden" name="size" value="{{ r.size }}">
+  <label>{{ p.t("field-min-tanks") }} <input name="min_tanks" type="number" min="0" value="{{ r.min_tanks }}"></label>
+  <label>{{ p.t("field-min-heals") }} <input name="min_heals" type="number" min="0" value="{{ r.min_heals }}"></label>
+  <button>{{ p.t("save") }}</button>
+</form>
+{% endif %}
+{% if can_archive && !p.read_only() %}
+<form method="post" action="/rosters/{{ r.id }}/archive" hx-confirm="{{ p.t("confirm-archive-roster") }}"><button class="danger">{{ p.t("roster-archive") }}</button></form>
+{% endif %}
+{% let back = self.back() %}
+{% include "panels.html" %}
+{% endblock %}

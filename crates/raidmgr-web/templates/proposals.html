@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+<section>
+  <h2>{{ p.t("proposals-pending") }}</h2>
+  {% if pending.is_empty() %}<p class="muted">{{ p.t("proposals-none") }}</p>{% endif %}
+  {% for pr in pending %}
+  <article class="card">
+    <h3><span class="tag">{{ pr.plugin_id }}</span> <code>{{ pr.action }}</code></h3>
+    <p class="muted">{{ p.dt(pr.created_at) }}{% if let Some(r) = pr.scope_roster_id %} · <a href="/rosters/{{ r }}">{{ p.t("field-roster") }} #{{ r }}</a>{% endif %}</p>
+    {% if let Some(reason) = pr.reason %}<p>{{ reason }}</p>{% endif %}
+    <details><summary>{{ p.t("proposals-preview") }}</summary><pre>{{ pr.payload_json }}</pre></details>
+    {% if !p.read_only() %}
+    <form method="post" action="/proposals/{{ pr.id }}" class="inline"><input type="hidden" name="approve" value="1"><button class="primary small">{{ p.t("approve") }}</button></form>
+    <form method="post" action="/proposals/{{ pr.id }}" class="inline"><input type="hidden" name="approve" value="0"><button class="small">{{ p.t("reject") }}</button></form>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% if !decided.is_empty() %}
+<section>
+  <h2>{{ p.t("proposals-decided") }}</h2>
+  <ul class="list">
+  {% for pr in decided %}
+    <li><span class="tag">{{ pr.plugin_id }}</span> <code>{{ pr.action }}</code> <span class="badge {% if pr.status == "accepted" %}ok{% else %}warn{% endif %}">{{ p.label("proposal", pr.status) }}</span>{% if let Some(d) = pr.decided_at %} <span class="muted">{{ p.dt(d) }}</span>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+[package]
+name = "plugin-hola"
+description = "Plugin mínimo de ejemplo: un panel en la ficha del personaje, un evento y un botón. Se usa en los tests de contrato."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+raidmgr-plugin-sdk = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true

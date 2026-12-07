@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT r.plugin_id, r.job FROM plugin_schedule_run r JOIN plugin p ON p.id = r.plugin_id\n         WHERE p.enabled = 1 AND r.next_run_at <= ? ORDER BY r.next_run_at",
+  "describe": {
+    "columns": [
+      {
+        "name": "plugin_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "plugin_id"
+          }
+        }
+      },
+      {
+        "name": "job",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "job"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "3d49430823f1c7b21d01362eaea80375649d4699cb322a1bc3d28203b74ec87e"
+}

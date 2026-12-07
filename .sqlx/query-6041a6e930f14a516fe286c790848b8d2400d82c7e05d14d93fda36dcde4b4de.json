@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM event_delivery WHERE delivered_at IS NOT NULL AND delivered_at < ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "6041a6e930f14a516fe286c790848b8d2400d82c7e05d14d93fda36dcde4b4de"
+}

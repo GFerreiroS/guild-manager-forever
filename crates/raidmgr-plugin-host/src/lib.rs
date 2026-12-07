@@ -1,0 +1,286 @@
+//! Host de plugins: carga los componentes WASM de `plugins/`, aplica concesiones y límites,
+//! implementa el contrato (`wit/raidmgr-plugin.wit`) y pinta sus paneles declarativos.
+
+mod imports;
+pub mod manifest;
+mod runtime;
+pub mod secrets;
+pub mod view;
+pub mod write;
+
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+use raidmgr_db::Db;
+use raidmgr_db::outbox::OutboxEvent;
+use tracing::warn;
+
+pub use manifest::{API_VERSION, Manifest};
+pub use runtime::{HostConfig, HostError};
+pub use secrets::{SecretError, SecretKey};
+pub use view::{BadgeLevel, Component, PanelView, Slot, safe_link};
+pub use write::{WriteOp, WriteOutcome, decide_proposal, submit};
+
+use crate::runtime::{Shared, core_event, hook_response, panel_view, wit, wit_slot, wui};
+
+/// Cabecera con la URL pública del hook del plugin (la pone el host; nunca viene de fuera).
+pub const HOOK_BASE_HEADER: &str = "x-raidmgr-hook-base";
+
+/// Error de una llamada a un plugin.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallError {
+    /// El plugin no está cargado o está desactivado.
+    Unavailable,
+    /// El plugin devolvió un error o superó sus límites.
+    Failed(String),
+}
+
+/// Respuesta de un webhook (`on-http`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HookResponse {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+
+/// Host de plugins. `Host::default()` es un host sin plugins (tests, o sin carpeta `plugins/`).
+#[derive(Default)]
+pub struct Host {
+    shared: Option<Arc<Shared>>,
+}
+
+impl std::fmt::Debug for Host {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let n = self.shared.as_ref().map_or(0, |s| s.all().len());
+        f.debug_struct("Host").field("plugins", &n).finish()
+    }
+}
+
+impl Host {
+    /// Crea el motor, busca los plugins de `cfg.dir`, los registra y los compila.
+    pub async fn load(
+        db: Db,
+        cfg: HostConfig,
+        secret_key: Option<SecretKey>,
+    ) -> Result<Self, HostError> {
+        let shared = Shared::new(db, cfg, secret_key, tokio::runtime::Handle::current())?;
+        shared.scan().await?;
+        Ok(Self {
+            shared: Some(shared),
+        })
+    }
+
+    /// Plugins activos que ofrecen login con una cuenta externa: `(id, nombre)`.
+    /// Que completen un login exige además la concesión `write:identity` en modo directo.
+    pub fn identity_providers(&self) -> Vec<(String, String)> {
+        self.shared.as_ref().map_or_else(Vec::new, |s| {
+            s.all()
+                .into_iter()
+                .filter(|p| p.enabled.load(Ordering::Relaxed) && p.manifest.is_identity_provider())
+                .map(|p| (p.id.clone(), p.manifest.plugin.name.clone()))
+                .collect()
+        })
+    }
+
+    /// IDs de los plugins cargados.
+    pub fn loaded(&self) -> Vec<String> {
+        self.shared.as_ref().map_or_else(Vec::new, |s| {
+            s.all().into_iter().map(|p| p.id.clone()).collect()
+        })
+    }
+
+    async fn blocking<R: Send + 'static>(
+        &self,
+        id: &str,
+        timeout_kind: Timeout,
+        f: impl FnOnce(&Arc<Shared>, Duration) -> Result<R, CallError> + Send + 'static,
+    ) -> Result<R, CallError> {
+        let Some(sh) = self.shared.clone() else {
+            return Err(CallError::Unavailable);
+        };
+        let timeout = match timeout_kind {
+            Timeout::Interactive => sh.cfg.interactive_timeout,
+            Timeout::Job => sh.cfg.job_timeout,
+        };
+        let sh2 = sh.clone();
+        let res = tokio::task::spawn_blocking(move || f(&sh2, timeout))
+            .await
+            .unwrap_or_else(|e| Err(CallError::Failed(format!("tarea: {e}"))));
+        if let Err(CallError::Failed(msg)) = &res {
+            warn!(plugin = %id, error = %msg, "llamada a plugin fallida");
+            if matches!(timeout_kind, Timeout::Interactive) {
+                sh.record_failure(id, msg).await;
+            }
+        }
+        res
+    }
+
+    /// Paneles de los plugins activos para un hueco de la web.
+    pub async fn panels(
+        &self,
+        slot: Slot,
+        entity_id: i64,
+        viewer: Option<i64>,
+        locale: &str,
+    ) -> Vec<PanelView> {
+        let Some(sh) = &self.shared else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for p in sh.all() {
+            if !p.enabled.load(Ordering::Relaxed) || !p.manifest.has_slot(slot.as_str()) {
+                continue;
+            }
+            let ctx = wui::RenderContext {
+                slot: wit_slot(slot),
+                entity_id,
+                viewer_user_id: viewer,
+                locale: locale.to_owned(),
+            };
+            let id = p.id.clone();
+            let res = self
+                .blocking(&p.id, Timeout::Interactive, move |sh, t| {
+                    sh.call_with(&id, t, 0, false, |store, b| {
+                        b.raidmgr_plugin_handler().call_render_panel(store, &ctx)
+                    })
+                })
+                .await;
+            if let Ok(Some(panel)) = res {
+                out.push(panel_view(&p.id, panel));
+            }
+        }
+        out
+    }
+
+    /// Clic en un botón de un panel.
+    pub async fn action(
+        &self,
+        plugin_id: &str,
+        action_id: &str,
+        payload: Option<String>,
+        viewer: Option<i64>,
+    ) -> Result<(), CallError> {
+        let (id, action) = (plugin_id.to_owned(), action_id.to_owned());
+        self.blocking(plugin_id, Timeout::Interactive, move |sh, t| {
+            sh.call(&id, t, 0, |store, b| {
+                b.raidmgr_plugin_handler().call_on_action(
+                    store,
+                    &action,
+                    payload.as_deref(),
+                    viewer,
+                )
+            })
+        })
+        .await
+    }
+
+    /// Webhook entrante en `/plugins/<id>/hook/...`.
+    pub async fn hook(
+        &self,
+        plugin_id: &str,
+        method: &str,
+        path: &str,
+        headers: Vec<(String, String)>,
+        body: Vec<u8>,
+    ) -> Result<HookResponse, CallError> {
+        let id = plugin_id.to_owned();
+        let base = self.shared.as_ref().map_or_else(String::new, |sh| {
+            format!(
+                "{}/plugins/{plugin_id}/hook",
+                sh.cfg.public_url.trim_end_matches('/')
+            )
+        });
+        let mut headers: Vec<wit::HttpHeader> = headers
+            .into_iter()
+            .filter(|(name, _)| !name.eq_ignore_ascii_case(HOOK_BASE_HEADER))
+            .map(|(name, value)| wit::HttpHeader { name, value })
+            .collect();
+        headers.push(wit::HttpHeader {
+            name: HOOK_BASE_HEADER.to_owned(),
+            value: base,
+        });
+        let req = wit::HttpRequest {
+            method: method.to_owned(),
+            url: path.to_owned(),
+            headers,
+            body,
+        };
+        self.blocking(plugin_id, Timeout::Interactive, move |sh, t| {
+            sh.call(&id, t, 0, |store, b| {
+                b.raidmgr_plugin_handler().call_on_http(store, &req).map(Ok)
+            })
+        })
+        .await
+        .map(hook_response)
+    }
+
+    /// Relee el estado del plugin en la BD y descarta su instancia (se recrea con la config nueva).
+    pub async fn reload(&self, plugin_id: &str) {
+        let Some(sh) = &self.shared else { return };
+        let Some(p) = sh.get(plugin_id) else { return };
+        let enabled = raidmgr_db::plugins::get(&sh.db.read, plugin_id)
+            .await
+            .ok()
+            .flatten()
+            .is_some_and(|r| r.enabled);
+        p.enabled.store(enabled, Ordering::Relaxed);
+        if let Ok(mut g) = p.instance.lock() {
+            *g = None;
+        }
+    }
+
+    /// Plugins activos suscritos a un tipo de evento. Un plugin nunca recibe sus propios eventos.
+    pub fn subscribers(&self, kind: &str, origin: Option<&str>) -> Vec<String> {
+        let Some(sh) = &self.shared else {
+            return Vec::new();
+        };
+        sh.all()
+            .into_iter()
+            .filter(|p| {
+                p.enabled.load(Ordering::Relaxed)
+                    && p.manifest.subscribes(kind)
+                    && Some(p.id.as_str()) != origin
+            })
+            .map(|p| p.id.clone())
+            .collect()
+    }
+
+    /// Entrega un evento a un plugin (`on-event`).
+    pub async fn deliver(&self, plugin_id: &str, event: &OutboxEvent) -> Result<(), CallError> {
+        let (id, ev) = (plugin_id.to_owned(), core_event(event));
+        self.blocking(plugin_id, Timeout::Job, move |sh, t| {
+            sh.call(&id, t, 0, |store, b| {
+                b.raidmgr_plugin_handler().call_on_event(store, &ev)
+            })
+        })
+        .await
+    }
+
+    /// Ejecuta una tarea programada (`on-schedule`).
+    pub async fn run_job(&self, plugin_id: &str, job: &str) -> Result<(), CallError> {
+        let (id, job) = (plugin_id.to_owned(), job.to_owned());
+        self.blocking(plugin_id, Timeout::Job, move |sh, t| {
+            sh.call(&id, t, 0, |store, b| {
+                b.raidmgr_plugin_handler().call_on_schedule(store, &job)
+            })
+        })
+        .await
+    }
+
+    /// Periodo de una tarea programada según el manifiesto (ms).
+    pub fn job_every(&self, plugin_id: &str, job: &str) -> Option<i64> {
+        let p = self.shared.as_ref()?.get(plugin_id)?;
+        p.manifest
+            .schedule
+            .iter()
+            .find(|s| s.job == job)
+            .and_then(|s| manifest::parse_every(&s.every))
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Timeout {
+    Interactive,
+    Job,
+}

@@ -1,0 +1,45 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT s.event_id, s.role AS \"role!\", COUNT(*) AS \"n!: i64\" FROM signup s JOIN raid_event e ON e.id = s.event_id\n           WHERE e.starts_at >= ? AND e.starts_at < ? AND s.withdrawn_at IS NULL AND s.status IN ('yes', 'late')\n             AND s.role IS NOT NULL\n           GROUP BY s.event_id, s.role",
+  "describe": {
+    "columns": [
+      {
+        "name": "event_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "signup",
+            "name": "event_id"
+          }
+        }
+      },
+      {
+        "name": "role!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "signup",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "name": "n!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "a6bdb446c38cee63d3f5297d6d9b5965bf0f5ce59034cc8553793164fd2a7e83"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin_grant SET mode = ?, granted_by = ?, granted_at = ?\n             WHERE plugin_id = ? AND capability = ? AND COALESCE(roster_id, 0) = COALESCE(?, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "2ab812fd4cc03b58eb05c4995820feff091ee6618441758c5d0f5ec33eb82d85"
+}

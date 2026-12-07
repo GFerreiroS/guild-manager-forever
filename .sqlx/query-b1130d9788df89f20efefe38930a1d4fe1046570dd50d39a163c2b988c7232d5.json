@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT mode FROM plugin_grant WHERE plugin_id = ? AND capability = ? AND (roster_id IS NULL OR roster_id = ?)\n         ORDER BY roster_id IS NULL LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "mode",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_grant",
+            "name": "mode"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b1130d9788df89f20efefe38930a1d4fe1046570dd50d39a163c2b988c7232d5"
+}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+<ul class="list tiles">
+  {% if users %}<li><a href="/admin/users"><strong>{{ p.t("admin-users") }}</strong>{% if pending_users > 0 %} <span class="badge warn">{{ pending_users }}</span>{% endif %}</a><span class="muted">{{ p.t("admin-users-help") }}</span></li>{% endif %}
+  {% if guild %}<li><a href="/admin/guild"><strong>{{ p.t("admin-guild") }}</strong></a><span class="muted">{{ p.t("admin-guild-help") }}</span></li>{% endif %}
+  {% if characters %}<li><a href="/admin/characters"><strong>{{ p.t("admin-characters") }}</strong></a><span class="muted">{{ p.t("admin-characters-help") }}</span></li>{% endif %}
+  <li><a href="/admin/instances"><strong>{{ p.t("admin-instances") }}</strong></a><span class="muted">{{ p.t("admin-instances-help") }}</span></li>
+  {% if audit %}<li><a href="/admin/audit"><strong>{{ p.t("admin-audit") }}</strong></a><span class="muted">{{ p.t("admin-audit-help") }}</span></li>{% endif %}
+  {% if plugins %}<li><a href="/admin/plugins"><strong>{{ p.t("plugins-title") }}</strong></a><span class="muted">{{ p.t("plugins-help") }}</span></li>{% endif %}
+  {% if view_as %}<li><a href="/admin/view-as"><strong>{{ p.t("admin-view-as") }}</strong></a><span class="muted">{{ p.t("admin-view-as-help") }}</span></li>{% endif %}
+  {% if developers %}<li><a href="/admin/developers"><strong>{{ p.t("admin-developers") }}</strong></a><span class="muted">{{ p.t("admin-developers-help") }}</span></li>{% endif %}
+</ul>
+{% endblock %}

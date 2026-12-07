@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO boss (instance_id, name, ordinal) VALUES (?, ?, ?)\n         ON CONFLICT (instance_id, ordinal) DO UPDATE SET name = excluded.name",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "24b6d3748cf7e0d0918d21998745a90f82a9819a18d0b9c92b7aea9becb05f1e"
+}

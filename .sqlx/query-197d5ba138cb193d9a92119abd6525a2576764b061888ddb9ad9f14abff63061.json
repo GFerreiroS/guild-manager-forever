@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT name, surname, user_id, claim_status, in_guild FROM game_character WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "user_id",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "claim_status",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claim_status"
+          }
+        }
+      },
+      {
+        "name": "in_guild",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "in_guild"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "197d5ba138cb193d9a92119abd6525a2576764b061888ddb9ad9f14abff63061"
+}

@@ -1,0 +1,83 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT r.id AS \"id!\", r.name, r.size, r.archived_at,\n                  (SELECT c.name || ' ' || c.surname FROM roster_member m JOIN game_character c ON c.id = m.character_id\n                    WHERE m.roster_id = r.id AND m.left_at IS NULL AND m.mgmt_role = 'leader') AS \"leader_name: String\",\n                  (SELECT COUNT(*) FROM roster_member m WHERE m.roster_id = r.id AND m.left_at IS NULL) AS \"members!: i64\",\n                  (SELECT MIN(e.starts_at) FROM raid_event e WHERE e.roster_id = r.id AND e.status = 'scheduled' AND e.starts_at >= ?) AS \"next_event_at: i64\"\n           FROM roster r\n           WHERE (? = 1 OR r.archived_at IS NULL)\n           ORDER BY r.size, r.name COLLATE NOCASE",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "size",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "size"
+          }
+        }
+      },
+      {
+        "name": "archived_at",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "archived_at"
+          }
+        }
+      },
+      {
+        "name": "leader_name: String",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "members!: i64",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "next_event_at: i64",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "a932a0db0917d9f89c7edc110dd06287a2a729462e950d965219b95d6cce0881"
+}

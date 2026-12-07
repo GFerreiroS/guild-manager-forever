@@ -1,0 +1,230 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", region, name, surname, lookup_key, blizzard_id, class_id, level, user_id,\n                      claim_status, claim_method, claimed_at, in_guild AS \"in_guild: bool\", guild_rank_index,\n                      left_guild_at, created_by, created_at, updated_at\n               FROM game_character WHERE (lookup_key LIKE ? OR lookup_key LIKE ?) AND (? = 0 OR in_guild = 1) ORDER BY lookup_key LIMIT ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "region",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "lookup_key",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "lookup_key"
+          }
+        }
+      },
+      {
+        "name": "blizzard_id",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "blizzard_id"
+          }
+        }
+      },
+      {
+        "name": "class_id",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "class_id"
+          }
+        }
+      },
+      {
+        "name": "level",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "name": "user_id",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "claim_status",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claim_status"
+          }
+        }
+      },
+      {
+        "name": "claim_method",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claim_method"
+          }
+        }
+      },
+      {
+        "name": "claimed_at",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claimed_at"
+          }
+        }
+      },
+      {
+        "name": "in_guild: bool",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "in_guild"
+          }
+        }
+      },
+      {
+        "name": "guild_rank_index",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "guild_rank_index"
+          }
+        }
+      },
+      {
+        "name": "left_guild_at",
+        "ordinal": 14,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "left_guild_at"
+          }
+        }
+      },
+      {
+        "name": "created_by",
+        "ordinal": 15,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 16,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 17,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c5c420070e4859410cf733f31a41ab7d4def98600fcbdd8ec8b07941802f1613"
+}

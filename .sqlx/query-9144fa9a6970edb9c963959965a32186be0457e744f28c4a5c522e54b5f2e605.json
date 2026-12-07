@@ -1,0 +1,182 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT m.id AS \"id!\", m.roster_id, m.character_id, c.name, c.surname, c.class_id, c.level, c.user_id,\n                  c.claim_status, m.mgmt_role, m.can_tank AS \"can_tank: bool\", m.can_heal AS \"can_heal: bool\",\n                  m.can_dps AS \"can_dps: bool\", m.joined_at\n           FROM roster_member m JOIN game_character c ON c.id = m.character_id\n           WHERE m.roster_id = ? AND m.left_at IS NULL\n           ORDER BY CASE m.mgmt_role WHEN 'leader' THEN 0 WHEN 'officer' THEN 1 ELSE 2 END, c.name",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "roster_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "character_id",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "character_id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "class_id",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "class_id"
+          }
+        }
+      },
+      {
+        "name": "level",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "name": "user_id",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "claim_status",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claim_status"
+          }
+        }
+      },
+      {
+        "name": "mgmt_role",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "mgmt_role"
+          }
+        }
+      },
+      {
+        "name": "can_tank: bool",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "can_tank"
+          }
+        }
+      },
+      {
+        "name": "can_heal: bool",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "can_heal"
+          }
+        }
+      },
+      {
+        "name": "can_dps: bool",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "can_dps"
+          }
+        }
+      },
+      {
+        "name": "joined_at",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "joined_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9144fa9a6970edb9c963959965a32186be0457e744f28c4a5c522e54b5f2e605"
+}

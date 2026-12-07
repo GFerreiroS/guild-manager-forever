@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT data_json FROM plugin_data WHERE plugin_id = ?1 AND entity_kind = ?2 AND entity_id = ?3 AND key = ?4\n           AND (is_private = 0 OR plugin_id = ?5)",
+  "describe": {
+    "columns": [
+      {
+        "name": "data_json",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_data",
+            "name": "data_json"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "24bbdcbd62982c2dd2fd69d88c27e06966a44baedcd0d5e05a2a9cacb9a517e7"
+}

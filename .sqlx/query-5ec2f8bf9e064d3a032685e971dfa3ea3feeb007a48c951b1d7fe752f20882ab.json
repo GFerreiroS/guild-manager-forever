@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE raid_event SET starting_soon_sent_at = ?1\n           WHERE status = 'scheduled' AND starting_soon_sent_at IS NULL AND starts_at <= ?2 AND starts_at > ?1\n           RETURNING id AS \"id!\", roster_id, starts_at",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "roster_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "starts_at",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "starts_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5ec2f8bf9e064d3a032685e971dfa3ea3feeb007a48c951b1d7fe752f20882ab"
+}

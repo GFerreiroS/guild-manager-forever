@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+{% if list.is_empty() %}
+<p class="muted">{{ p.t("instances-empty") }}</p>
+{% if can_edit && !p.read_only() %}<form method="post" action="/admin/instances/seed"><button class="primary">{{ p.t("instances-seed") }}</button></form>{% endif %}
+{% endif %}
+{% for (i, bosses) in list %}
+<section class="card">
+  <h2>{{ i.name }} <span class="muted">({{ i.size }})</span>{% if !i.active %} <span class="badge warn">{{ p.t("inactive") }}</span>{% endif %}</h2>
+  <p class="muted">{{ p.t1("instances-reset", "days", i.reset_period_days) }} · {{ p.t("instances-anchor") }}: {{ p.full(i.reset_anchor_at) }}{% if let Some(g) = i.lockout_group %} · {{ p.t("field-lockout-group") }}: {{ g }}{% endif %}</p>
+  <ol class="bosses">
+  {% for b in bosses %}
+    <li>
+      {% if can_edit && !p.read_only() %}
+      <form method="post" action="/admin/instances/{{ i.id }}/bosses" class="inline">
+        <input type="hidden" name="ordinal" value="{{ b.ordinal }}">
+        <input name="name" value="{{ b.name }}" maxlength="60" aria-label="{{ p.t("field-name") }}">
+        <button class="small">{{ p.t("save") }}</button>
+      </form>
+      {% else %}{{ b.name }}{% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+  {% if can_edit && !p.read_only() %}
+  <details>
+    <summary>{{ p.t("edit") }}</summary>
+    <form method="post" action="/admin/instances">
+      <input type="hidden" name="id" value="{{ i.id }}">
+      <label>{{ p.t("field-name") }} <input name="name" value="{{ i.name }}" required maxlength="60"></label>
+      <label>{{ p.t("field-size") }} <input name="size" type="number" min="5" max="40" value="{{ i.size }}" required></label>
+      <label>{{ p.t("field-reset-days") }} <input name="reset_period_days" type="number" min="1" max="30" value="{{ i.reset_period_days }}" required></label>
+      <label>{{ p.t("instances-anchor") }} <input name="reset_anchor" type="datetime-local" value="{{ p.input_dt(i.reset_anchor_at) }}" required></label>
+      <label>{{ p.t("field-lockout-group") }} <input name="lockout_group" value="{% if let Some(g) = i.lockout_group %}{{ g }}{% endif %}" maxlength="40"></label>
+      <label class="check"><input type="checkbox" name="active" value="1"{% if i.active %} checked{% endif %}> {{ p.t("active") }}</label>
+      <button>{{ p.t("save") }}</button>
+    </form>
+    <form method="post" action="/admin/instances/{{ i.id }}/bosses" class="inline-form">
+      <label>{{ p.t("field-ordinal") }} <input name="ordinal" type="number" min="1" value="{{ bosses.len() + 1 }}" required></label>
+      <label>{{ p.t("field-boss") }} <input name="name" required maxlength="60"></label>
+      <button>{{ p.t("add") }}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if can_lockouts && !list.is_empty() && !p.read_only() %}
+<form method="post" action="/admin/lockouts" class="card">
+  <h2>{{ p.t("lockouts-record") }}</h2>
+  <p class="muted">{{ p.t("lockouts-record-help") }}</p>
+  <label>{{ p.t("field-character") }} <input name="character" required placeholder="{{ p.t("character-placeholder") }}" autocomplete="off"></label>
+  <label>{{ p.t("field-boss") }}
+    <select name="boss_id" required>
+    {% for (i, bosses) in list %}<optgroup label="{{ i.name }}">{% for b in bosses %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </label>
+  <button class="primary">{{ p.t("save") }}</button>
+</form>
+{% endif %}
+
+{% if can_edit && !p.read_only() %}
+<details class="card">
+  <summary>{{ p.t("instances-create") }}</summary>
+  <form method="post" action="/admin/instances">
+    <label>{{ p.t("field-name") }} <input name="name" required maxlength="60"></label>
+    <label>{{ p.t("field-size") }} <input name="size" type="number" min="5" max="40" value="10" required></label>
+    <label>{{ p.t("field-reset-days") }} <input name="reset_period_days" type="number" min="1" max="30" value="7" required></label>
+    <label>{{ p.t("instances-anchor") }} <input name="reset_anchor" type="datetime-local" required></label>
+    <label>{{ p.t("field-lockout-group") }} <input name="lockout_group" maxlength="40"></label>
+    <label class="check"><input type="checkbox" name="active" value="1" checked> {{ p.t("active") }}</label>
+    <button class="primary">{{ p.t("create") }}</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

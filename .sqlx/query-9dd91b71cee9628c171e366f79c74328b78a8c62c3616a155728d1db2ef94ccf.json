@@ -1,0 +1,158 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT l.event_id, l.character_id, c.name, c.surname, c.class_id, c.user_id, c.claim_status, l.role, l.source,\n                    l.loan_status, l.attendance, l.added_at\n             FROM lineup_slot l JOIN game_character c ON c.id = l.character_id\n             WHERE l.event_id = ? AND l.removed_at IS NULL\n             ORDER BY CASE l.role WHEN 'tank' THEN 0 WHEN 'heal' THEN 1 ELSE 2 END, l.added_at",
+  "describe": {
+    "columns": [
+      {
+        "name": "event_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "event_id"
+          }
+        }
+      },
+      {
+        "name": "character_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "character_id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "surname",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "surname"
+          }
+        }
+      },
+      {
+        "name": "class_id",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "class_id"
+          }
+        }
+      },
+      {
+        "name": "user_id",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "claim_status",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "claim_status"
+          }
+        }
+      },
+      {
+        "name": "role",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "name": "source",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "name": "loan_status",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "loan_status"
+          }
+        }
+      },
+      {
+        "name": "attendance",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "attendance"
+          }
+        }
+      },
+      {
+        "name": "added_at",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "added_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "9dd91b71cee9628c171e366f79c74328b78a8c62c3616a155728d1db2ef94ccf"
+}

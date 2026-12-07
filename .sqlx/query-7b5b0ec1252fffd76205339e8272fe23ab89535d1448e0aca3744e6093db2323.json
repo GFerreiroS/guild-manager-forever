@@ -1,0 +1,206 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT e.id AS \"id!\", e.roster_id, r.name AS roster_name, r.size AS roster_size, r.min_tanks, r.min_heals,\n                      e.series_id, e.occurrence_date, e.instance_id, i.name AS \"instance_name: String\", e.title,\n                      e.starts_at, e.duration_min, e.status, e.lineup_published_at, e.notes\n               FROM raid_event e JOIN roster r ON r.id = e.roster_id LEFT JOIN instance i ON i.id = e.instance_id WHERE e.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "roster_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "roster_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "roster_size",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "size"
+          }
+        }
+      },
+      {
+        "name": "min_tanks",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "min_tanks"
+          }
+        }
+      },
+      {
+        "name": "min_heals",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "min_heals"
+          }
+        }
+      },
+      {
+        "name": "series_id",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "series_id"
+          }
+        }
+      },
+      {
+        "name": "occurrence_date",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "occurrence_date"
+          }
+        }
+      },
+      {
+        "name": "instance_id",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "instance_id"
+          }
+        }
+      },
+      {
+        "name": "instance_name: String",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "starts_at",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "starts_at"
+          }
+        }
+      },
+      {
+        "name": "duration_min",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "duration_min"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "lineup_published_at",
+        "ordinal": 14,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "lineup_published_at"
+          }
+        }
+      },
+      {
+        "name": "notes",
+        "ordinal": 15,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "notes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "7b5b0ec1252fffd76205339e8272fe23ab89535d1448e0aca3744e6093db2323"
+}

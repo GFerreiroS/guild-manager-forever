@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+{% if groups.is_empty() %}<p class="muted">{{ p.t("rosters-empty") }}</p>{% endif %}
+{% for g in groups %}
+<section>
+  <h2>{{ p.t1("rosters-size", "size", g.size) }}</h2>
+  <ul class="list">
+  {% for r in g.rosters %}
+    <li>
+      <a href="/rosters/{{ r.id }}"><strong>{{ r.name }}</strong></a>
+      <span>{% if let Some(l) = r.leader_name %}{{ p.t1("rosters-leader", "name", l) }}{% else %}<span class="badge warn">{{ p.t("roster-vacant") }}</span>{% endif %}</span>
+      <span class="muted">{{ p.t1("rosters-members", "count", r.members) }}</span>
+      {% if let Some(n) = r.next_event_at %}<span class="muted">{{ p.t("rosters-next") }}: {{ p.dt(n) }}</span>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% if can_create && !p.read_only() %}
+<form method="post" action="/rosters" class="card">
+  <h2>{{ p.t("rosters-create") }}</h2>
+  <label>{{ p.t("field-name") }} <input name="name" required maxlength="60"></label>
+  <label>{{ p.t("field-size") }} <select name="size">{% for s in sizes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
+  <label>{{ p.t("field-min-tanks") }} <input name="min_tanks" type="number" min="0" value="0"></label>
+  <label>{{ p.t("field-min-heals") }} <input name="min_heals" type="number" min="0" value="0"></label>
+  <button class="primary">{{ p.t("create") }}</button>
+</form>
+{% endif %}
+{% endblock %}

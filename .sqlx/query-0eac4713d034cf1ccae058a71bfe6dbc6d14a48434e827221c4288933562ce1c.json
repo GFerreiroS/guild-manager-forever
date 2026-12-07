@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT in_guild FROM game_character WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "in_guild",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "in_guild"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0eac4713d034cf1ccae058a71bfe6dbc6d14a48434e827221c4288933562ce1c"
+}

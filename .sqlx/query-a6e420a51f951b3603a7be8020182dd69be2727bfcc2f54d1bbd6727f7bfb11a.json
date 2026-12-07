@@ -1,0 +1,182 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.id AS \"id!\", a.at, a.actor_kind, a.actor_user_id, u.username,\n                  a.actor_is_developer, a.actor_plugin_id, a.view_as_user_id, a.action,\n                  a.entity_kind, a.entity_id, a.before_json, a.after_json, a.request_id\n           FROM audit_log a LEFT JOIN app_user u ON u.id = a.actor_user_id\n           WHERE (?1 IS NULL OR a.entity_kind = ?1)\n             AND (?2 IS NULL OR a.entity_id = ?2)\n             AND (?3 IS NULL OR a.actor_user_id = ?3)\n             AND (?4 IS NULL OR a.action LIKE ?4)\n             AND (?5 IS NULL OR a.at >= ?5)\n             AND (?6 IS NULL OR a.at < ?6)\n             AND (?7 IS NULL OR (a.entity_kind = 'roster' AND a.entity_id = ?7)\n                  OR CAST(json_extract(COALESCE(a.after_json, a.before_json), '$.roster_id') AS TEXT) = ?7)\n             AND (?8 IS NULL OR a.id < ?8)\n           ORDER BY a.id DESC\n           LIMIT ?9",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "at",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "at"
+          }
+        }
+      },
+      {
+        "name": "actor_kind",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "actor_kind"
+          }
+        }
+      },
+      {
+        "name": "actor_user_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "actor_user_id"
+          }
+        }
+      },
+      {
+        "name": "username",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "actor_is_developer",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "actor_is_developer"
+          }
+        }
+      },
+      {
+        "name": "actor_plugin_id",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "actor_plugin_id"
+          }
+        }
+      },
+      {
+        "name": "view_as_user_id",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "view_as_user_id"
+          }
+        }
+      },
+      {
+        "name": "action",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "name": "entity_kind",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "entity_kind"
+          }
+        }
+      },
+      {
+        "name": "entity_id",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "entity_id"
+          }
+        }
+      },
+      {
+        "name": "before_json",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "before_json"
+          }
+        }
+      },
+      {
+        "name": "after_json",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "after_json"
+          }
+        }
+      },
+      {
+        "name": "request_id",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "request_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "a6e420a51f951b3603a7be8020182dd69be2727bfcc2f54d1bbd6727f7bfb11a"
+}

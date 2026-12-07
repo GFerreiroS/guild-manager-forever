@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT archived_at FROM roster WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "archived_at",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "archived_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "c26945ea29f9a0ade3844f129d8d1d07a48dc637d3cbb310b5af80ede748de71"
+}

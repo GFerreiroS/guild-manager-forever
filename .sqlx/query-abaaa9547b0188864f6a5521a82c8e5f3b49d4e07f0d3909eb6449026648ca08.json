@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT nonce, ciphertext FROM plugin_secret WHERE plugin_id = ? AND name = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "nonce",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "plugin_secret",
+            "name": "nonce"
+          }
+        }
+      },
+      {
+        "name": "ciphertext",
+        "ordinal": 1,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "plugin_secret",
+            "name": "ciphertext"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "abaaa9547b0188864f6a5521a82c8e5f3b49d4e07f0d3909eb6449026648ca08"
+}

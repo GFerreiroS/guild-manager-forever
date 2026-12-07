@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT k.character_id, b.instance_id, k.period_start_at FROM lockout_kill k JOIN boss b ON b.id = k.boss_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "character_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lockout_kill",
+            "name": "character_id"
+          }
+        }
+      },
+      {
+        "name": "instance_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "boss",
+            "name": "instance_id"
+          }
+        }
+      },
+      {
+        "name": "period_start_at",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lockout_kill",
+            "name": "period_start_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e1018ec0e5e76b8ae767689fa1d018d700231f4c96a71e2c903f9e070bc5a1b5"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO roster_member (roster_id, roster_size, character_id, mgmt_role, can_tank, can_heal, can_dps, joined_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "a9f2d52c371af008a59cbda80ab97be026e1fbe5f0dd81a05d94e513e44ede9d"
+}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+{% if can_approve %}
+<section>
+  <h2>{{ p.t("claims-pending") }}</h2>
+  {% if pending.is_empty() %}<p class="muted">{{ p.t("claims-none") }}</p>{% endif %}
+  <ul class="list">
+  {% for (c, who) in pending %}
+    <li>
+      <strong class="{{ p.class_css(c.class_id) }}">{{ c.display() }}</strong>
+      <span class="muted">{{ p.t1("claims-by", "name", who) }}</span>
+      {% if !c.in_guild %}<span class="badge danger">{{ p.t("character-left") }}</span>{% endif %}
+      {% if !p.read_only() %}
+      <form method="post" action="/admin/characters/{{ c.id }}/claim" class="inline"><input type="hidden" name="approve" value="1"><button class="small primary">{{ p.t("approve") }}</button></form>
+      <form method="post" action="/admin/characters/{{ c.id }}/claim" class="inline"><input type="hidden" name="approve" value="0"><button class="small">{{ p.t("reject") }}</button></form>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section>
+  <h2>{{ p.t("admin-characters-all") }}</h2>
+  <form method="get" action="/admin/characters" class="inline-form">
+    <label>{{ p.t("search") }} <input name="q" value="{{ q }}" type="search"></label>
+    <button>{{ p.t("search") }}</button>
+  </form>
+  <div class="scroll"><table>
+    <thead><tr><th>{{ p.t("field-character") }}</th><th>{{ p.t("field-class") }}</th><th>{{ p.t("field-level") }}</th><th>{{ p.t("field-rank") }}</th><th>{{ p.t("field-claim") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for c in all %}
+    <tr>
+      <td><a class="{{ p.class_css(c.class_id) }}" href="/characters/{{ c.id }}">{{ c.display() }}</a>{% if !c.in_guild %} <span class="badge danger">{{ p.t("character-left") }}</span>{% endif %}</td>
+      <td>{{ p.class_name(c.class_id) }}</td>
+      <td>{% if let Some(l) = c.level %}{{ l }}{% endif %}</td>
+      <td>
+        <form method="post" action="/admin/characters/{{ c.id }}/rank" class="inline">
+          <select name="rank_index" aria-label="{{ p.t("field-rank") }}"{% if p.read_only() %} disabled{% endif %}>
+            <option value="">—</option>
+            {% for r in ranks %}<option value="{{ r.rank_index }}"{% if p.is(c.guild_rank_index, r.rank_index) %} selected{% endif %}>{{ r.rank_index }} · {{ r.name }}</option>{% endfor %}
+          </select>
+          {% if !p.read_only() %}<button class="small">{{ p.t("save") }}</button>{% endif %}
+        </form>
+      </td>
+      <td>{{ p.label("claim", c.claim_status) }}</td>
+      <td>{% if can_manage && c.in_guild && !p.read_only() %}<form method="post" action="/admin/characters/{{ c.id }}/left" class="inline" hx-confirm="{{ p.t("character-left-confirm") }}"><button class="small danger">{{ p.t("character-mark-left") }}</button></form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{% if can_manage && !p.read_only() %}
+<form method="post" action="/admin/characters" class="card">
+  <h2>{{ p.t("admin-characters-create") }}</h2>
+  <p class="muted">{{ p.t("admin-characters-create-help") }}</p>
+  <label>{{ p.t("field-name") }} <input name="name" required maxlength="24"></label>
+  <label>{{ p.t("field-surname") }} <input name="surname" required maxlength="24"></label>
+  <label>{{ p.t("field-class") }}
+    <select name="class_id"><option value="">—</option>{% for i in 1..12 %}{% if i != 10 %}<option value="{{ i }}">{{ p.t(&format!("class-{i}")) }}</option>{% endif %}{% endfor %}</select>
+  </label>
+  <label>{{ p.t("field-level") }} <input name="level" type="number" min="1" max="80"></label>
+  <label>{{ p.t("field-rank") }} <select name="rank_index"><option value="">—</option>{% for r in ranks %}<option value="{{ r.rank_index }}">{{ r.rank_index }} · {{ r.name }}</option>{% endfor %}</select></label>
+  <button class="primary">{{ p.t("create") }}</button>
+</form>
+{% endif %}
+{% endblock %}

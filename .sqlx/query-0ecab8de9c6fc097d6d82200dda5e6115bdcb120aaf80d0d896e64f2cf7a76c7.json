@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE roster_member SET mgmt_role = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "0ecab8de9c6fc097d6d82200dda5e6115bdcb120aaf80d0d896e64f2cf7a76c7"
+}

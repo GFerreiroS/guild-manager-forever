@@ -1,0 +1,183 @@
+# 05 · Plugins
+
+Todo lo que habla con servicios externos es un plugin: Blizzard, Warcraft Logs, Discord, BIS, sims, loot… Los escriben el responsable del proyecto y terceros.
+
+- Contrato: [`wit/raidmgr-plugin.wit`](../wit/raidmgr-plugin.wit) (borrador v0.1, validado con `wasm-tools`).
+- Manifiesto de ejemplo: [`docs/ejemplos/plugin.toml`](ejemplos/plugin.toml).
+- Reglas para quien toque el contrato: skill `raidmgr-contrato-plugins`.
+
+## Tecnología
+
+- **WebAssembly Component Model**, ejecutado con **wasmtime** dentro del proceso del core.
+- Plugins oficiales en **Rust**, compilados a `wasm32-wasip2` (el compilador de Rust produce componentes directamente para ese target).
+- Otros lenguajes pueden compilar al mismo contrato (por ejemplo, Python con `componentize-py`, JS con `jco`), aunque no son prioridad.
+- WASI 0.3 (async nativo en el Component Model) salió en junio de 2026. Se empieza con WASI 0.2 (`wasm32-wasip2`), que es lo maduro en Rust, y se migrará cuando el soporte de Rust para 0.3 esté estable.
+
+Por qué WASM y no procesos externos: rendimiento casi nativo, sin contenedores por plugin (cabe en una Raspberry Pi), aislamiento real y permisos por capacidad.
+
+## Anatomía de un plugin
+
+```
+plugins/raidmgr__warcraftlogs/
+  plugin.toml          Manifiesto
+  warcraftlogs.wasm    Componente
+  schemas/*.json       Esquemas de configuración y de datos
+  locales/<idioma>/    Textos Fluent del plugin
+```
+
+### Manifiesto (`plugin.toml`)
+
+| Sección | Contenido |
+|---|---|
+| `[plugin]` | `id` (`editor/nombre`), nombre, versión, `api` (versión del contrato), descripción, licencia, autores, archivo `.wasm` |
+| `[permissions]` | `read`, `write` (capacidades) y `network` (dominios permitidos) |
+| `[events]` | Eventos a los que se suscribe |
+| `[[schedule]]` | Tareas programadas (`job`, `every`) |
+| `[secrets]` | Nombres de los secretos que necesita |
+| `[config]` | Esquema JSON de su configuración (la web genera el formulario) |
+| `[data.<entidad>.<clave>]` | Esquema de los datos que publica y si son privados |
+| `[ui]` | Huecos de la web donde muestra paneles |
+| `[i18n]` | Carpeta de textos |
+| `[exports]` | Funciones que ofrece a otros plugins |
+| `[dependencies]` | Otros plugins de los que depende, con versión |
+
+### Capacidades (v0.1)
+
+| Lectura | Escritura |
+|---|---|
+| `guild`, `characters`, `rosters`, `instances`, `events`, `signups`, `lineup`, `lockouts` | `guild-sync`, `characters`, `lockouts`, `signups`, `attendance`, `notifications`, `identity` |
+
+Cada capacidad de escritura se concede en un modo: **directo**, **proponer** o **nada**. Por defecto, **proponer**. La concesión puede ser global o por roster.
+
+Excepción (D-85): `guild-sync`, `characters` e `identity` solo admiten **directo** o **nada**, y al instalar el plugin empiezan en **nada** (el GM las activa a mano). Una sincronización no se revisa cambio a cambio (282 miembros serían 282 propuestas, y aceptarlas tarde aplicaría datos viejos), y un login no puede esperar a que alguien lo acepte (D-77). Si una concesión antigua sigue en "proponer", el host la trata como "nada" (`denied`). La regla vive en `GrantMode::allowed_for` (`raidmgr-domain`).
+
+## Lo que exporta un plugin (`handler`)
+
+| Función | Cuándo la llama el core |
+|---|---|
+| `init(config)` | Al cargar y al cambiar la configuración |
+| `on-event(evento)` | Por cada evento al que esté suscrito |
+| `on-schedule(job)` | Según sus tareas programadas |
+| `on-http(petición)` | Webhooks entrantes en `/plugins/<id>/hook/...` (p. ej. interacciones de Discord o la vuelta de un OAuth). `url` lleva la ruta y la query; la cabecera `x-raidmgr-hook-base` trae la URL pública del hook (la pone el host) |
+| `render-panel(contexto)` | Al pintar un hueco de la web donde el plugin tiene panel |
+| `on-action(id, payload, usuario)` | Clic en un botón de su panel |
+| `call(función, args)` | Otro plugin le llama (plugins-framework) |
+
+## Lo que le da el core (imports)
+
+| Interfaz | Para qué |
+|---|---|
+| `domain-read` | Leer guild, personajes, rosters, instancias, eventos, sign-ups, convocatoria, lockouts |
+| `domain-write` | Escribir con las mismas reglas y auditoría que un usuario; devuelve `applied`, `proposed(id)` o `denied` |
+| `plugin-data` | Sus datos colgados de entidades; leer los públicos de otros plugins |
+| `kv` | Almacén privado |
+| `secrets` | Secretos configurados por el GM |
+| `outbound-http` | HTTP saliente, solo a los dominios del manifiesto |
+| `events` | Emitir eventos propios (`plugin.<id>.<nombre>`) |
+| `plugins` | Llamar a funciones de otros plugins |
+| `identity` | Confirmar un login externo (`complete-login(state, cuenta)`); ver D-77 y `04-arquitectura.md` → Autenticación |
+| `logging` | Logs (aparecen en la ficha del plugin) |
+
+**HTTP saliente por una interfaz propia del host** (y no `wasi:http` directo): el host aplica la lista de dominios, el timeout y el tamaño máximo, y el contrato es síncrono y sencillo.
+
+## Eventos del core (v0.1)
+
+| Evento | Payload (resumen) |
+|---|---|
+| `character.created`, `character.claimed`, `character.left_guild` | `character_id` |
+| `roster.created`, `roster.updated`, `roster.archived` | `roster_id` |
+| `roster.leader_vacant` | `roster_id` |
+| `roster_member.joined`, `roster_member.left`, `roster_member.role_changed` | `roster_id`, `character_id` |
+| `event.created`, `event.updated`, `event.cancelled` | `event_id` |
+| `event.starting_soon` | `event_id`, minutos que faltan |
+| `event.finished` | `event_id` |
+| `signup.changed` | `event_id`, `character_id`, estado |
+| `lineup.changed`, `lineup.published` | `event_id` |
+| `loan.requested`, `loan.answered` | `event_id`, `character_id`, respuesta |
+| `proposal.decided` | `proposal_id`, decisión |
+| `lockout.recorded` | `character_id`, `boss_id` |
+| `notification.created` | `user_id`, `kind` (para que Discord u otros la reenvíen) |
+| `plugin.<id>.<nombre>` | Lo que defina el plugin |
+
+Garantías:
+- **Al menos una vez**: si el plugin falla, se reintenta con backoff. Usa `uid` para ignorar duplicados.
+- **Un plugin no recibe sus propios eventos** (evita bucles).
+- El evento se crea en la misma transacción que el cambio: nunca hay eventos de cambios que no ocurrieron.
+
+## UI declarativa
+
+El plugin devuelve un `panel` con componentes: `heading`, `text`, `pairs` (clave-valor), `badge`, `table`, `link` (solo http/https) y `button` (con confirmación opcional). El core lo pinta con sus propias plantillas. Un plugin **nunca** envía HTML ni scripts.
+
+Huecos: página de la guild, ficha de personaje, roster, evento y fila de la convocatoria (para badges como "lockout" o "sim de hace 3 días").
+
+En el futuro, el addon (F3) podría pintar estos mismos paneles.
+
+## Datos y plugins-framework
+
+- `plugin-data` de un plugin es **legible por todos los plugins** sin pedir permiso, salvo lo que su dueño marque como privado.
+- El almacén privado (`kv`) y los secretos **nunca** se comparten.
+- **Solo el dueño escribe** en sus datos. Para que otro plugin cambie algo, llama a una función que el dueño exporta.
+- Un plugin puede ser un framework para otros (por ejemplo, un "BIS framework" que usan varios plugins de BIS por fuente).
+
+## Límites y estabilidad
+
+| Límite | Por defecto (configurable) |
+|---|---|
+| Tiempo por llamada interactiva (`render-panel`, `on-action`, `on-http`) | 2 s |
+| Tiempo por tarea (`on-event`, `on-schedule`) | 30 s |
+| Memoria por instancia | 64 MB |
+| Respuesta HTTP saliente | 10 MB |
+| Fallos seguidos antes de desactivar | 5 (avisa al GM) |
+
+Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al instante.
+
+## Ciclo de vida
+
+1. **Instalar.** Hoy: copiar la carpeta del plugin en `plugins/` y reiniciar (o recargar desde la web). Mañana: marketplace.
+2. **Revisar permisos.** El GM (o el desarrollador) ve lo que pide el manifiesto y concede cada capacidad en un modo.
+3. **Configurar.** Formulario generado del esquema; secretos aparte. Configuración global y overrides por roster.
+4. **Activar.** Global o por roster.
+5. **Funcionar.** Eventos, tareas, paneles. Su ficha muestra estado, últimos errores y logs.
+6. **Actualizar.** Si la nueva versión pide permisos nuevos, quedan sin conceder hasta que el GM los apruebe.
+7. **Desactivar o desinstalar.** Sus datos se conservan hasta que se borren a propósito.
+
+## Marketplace (futuro, F4)
+
+- Un índice (por ejemplo, un repositorio de GitHub) con plugins firmados por su editor.
+- Instalan desde la web **solo el desarrollador y el GM**.
+- Antes de instalar: verificar firma y hash, y mostrar los permisos que pide.
+- Toda instalación, actualización y desinstalación queda en la auditoría.
+
+## Versionado del contrato
+
+- Paquete `raidmgr:plugin@<versión>`. Mientras sea 0.x puede romper.
+- Desde 1.0: añadir es versión menor; cambiar o quitar es mayor, y el host soporta la mayor anterior durante un periodo de transición.
+- Cada cambio actualiza a la vez el WIT, el host, el SDK, el testkit y los tests de contrato.
+
+### Cambios del contrato
+
+| Fecha | Versión | Tipo | Cambio |
+|---|---|---|---|
+| 07-12-2026 | 0.1 (borrador) | Política | `write:guild-sync`, `write:characters` y `write:identity` ya no se pueden conceder en "proponer" (D-85): esas escrituras devuelven `applied` o `denied`, nunca `proposed`. Los tipos del WIT no cambian; un plugin que ya trataba `denied` sigue funcionando. |
+| 07-12-2026 | 0.1 (borrador) | Añadido | Interfaz `identity` (`complete-login`) y capacidad de escritura `identity`. `on-http` recibe la query en `url` y la cabecera `x-raidmgr-hook-base`. Los componentes compilados antes siguen cargando (no importan `identity`). |
+
+## SDK y testkit
+
+- `raidmgr-plugin-sdk`: bindings del WIT, tipos cómodos, macro de registro, utilidades (JSON, errores, i18n).
+- `raidmgr-plugin-testkit`: el host real sobre una SQLite temporal (con la guild configurada) para probar un plugin sin levantar el core (D-35).
+- Exportar desde un plugin: `raidmgr_plugin_sdk::export_plugin!(MiPlugin with_types_in raidmgr_plugin_sdk::bindings);`. Compilar con `cargo build --target wasm32-wasip2 --release`.
+- Tests de contrato: `crates/raidmgr-plugin-testkit/tests/contract.rs` compila `plugin-hola` a `wasm32-wasip2` (en `target/contract`) y lo ejecuta en el host.
+- `plugins-examples/hola`: plugin mínimo (un panel en la ficha del personaje y un evento) usado en los tests de contrato.
+- `plugins-official/<nombre>`: plugins oficiales. Sus tests de contrato están en `crates/raidmgr-plugin-testkit/tests/<nombre>.rs`. `scripts/install-plugins.sh` los compila y los deja en `plugins/<editor>__<nombre>/`.
+- El SDK trae utilidades para hooks y OAuth: `query_param` y `path` (petición entrante), `header`, `redirect`, `url::{encode, decode, form}`, `basic_auth` y la constante `HOOK_BASE_HEADER`.
+
+## Plugins previstos
+
+| Plugin | Fase | Qué hace |
+|---|---|---|
+| `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con panel en Administración → Guild. **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas, reclamo automático (D-72). Código en `plugins-official/blizzard-forever`. Ver `11-forever-referencia.md`. |
+| `raidmgr/warcraftlogs` | F2 | Lockouts por boss desde los reports de `forever.warcraftlogs.com`, mostrados como badge "lockout" en la convocatoria. No marca ausencias (decidido). |
+| `raidmgr/discord` | F2 | Avisos (convocatoria publicada, préstamos, eventos que empiezan), comandos por interacciones HTTP, vinculación de usuarios. |
+| BIS | F4 | Listas de BIS por clase; badges en la convocatoria. Necesita una fuente de datos de items distinta de la API de Blizzard (falta casi la mitad de los items de Forever). |
+| Sims | F4 | Bloqueado: SimulationCraft/Raidbots no soportan Forever. Alternativa a estudiar: el motor de MythicSim. |
+| Loot | F4 | Sistema de loot de la guild. |

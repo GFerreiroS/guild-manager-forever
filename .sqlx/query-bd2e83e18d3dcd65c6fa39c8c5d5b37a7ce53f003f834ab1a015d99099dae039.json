@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO lineup_slot (event_id, character_id, role, source, loan_status, added_by, added_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?)\n         ON CONFLICT (event_id, character_id) DO UPDATE SET role = excluded.role, source = excluded.source,\n           loan_status = excluded.loan_status, attendance = NULL, added_by = excluded.added_by,\n           added_at = excluded.added_at, removed_at = NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "bd2e83e18d3dcd65c6fa39c8c5d5b37a7ce53f003f834ab1a015d99099dae039"
+}

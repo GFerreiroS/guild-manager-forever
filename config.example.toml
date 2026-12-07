@@ -1,0 +1,52 @@
+# Configuración de ejemplo del servidor · BORRADOR v0.1
+# Copia este archivo a config.toml (ignorado por git) y ajústalo.
+#
+# Los secretos NO van aquí, sino en variables de entorno:
+#   RAIDMGR_SECRET_KEY   32 bytes en base64 (openssl rand -base64 32). Cifra los secretos de plugins.
+#
+# Lo que se configura desde la web (no aquí): zona horaria de la guild, mapeo de rangos,
+# instancias y bosses, permisos, configuración y secretos de plugins (p. ej. el cliente de
+# Battle.net del plugin blizzard-forever).
+
+[server]
+bind = "127.0.0.1:8080"                     # detrás de Cloudflare Tunnel o de un proxy
+public_url = "https://raid.example.com"     # URL pública (cookies seguras, webhooks y logins de plugins)
+
+[database]
+path = "data/raidmgr.db"
+read_pool_size = 4
+
+[guild]
+region = "eu"                               # eu | us | kr | tw
+slug = "mi-hermandad"                       # slug de la guild en la API de Forever
+
+[security]
+# Rol desarrollador: todos los permisos. Solo se asigna aquí.
+# Nombres de usuario (sin distinguir mayúsculas). Su registro se activa sin aprobación, así que
+# regístralos nada más instalar: es la forma de tener a alguien que apruebe al resto.
+developers = []
+session_ttl_days = 30
+
+[rosters]
+allowed_sizes = [10, 20, 40]
+
+[events]
+materialize_weeks = 4                       # semanas de eventos que se generan por adelantado
+starting_soon_minutes = 60                  # cuándo se emite event.starting_soon
+
+[plugins]
+dir = "plugins"
+cache_dir = "data/wasm-cache"
+interactive_timeout_ms = 2000               # render-panel, on-action, on-http
+job_timeout_ms = 30000                      # on-event, on-schedule
+memory_limit_mb = 64
+max_http_response_mb = 10
+max_consecutive_failures = 5
+proposal_expiry_days = 14
+
+[i18n]
+fallback_locale = "en"                      # el idioma por defecto de la guild se elige en la web
+
+[log]
+level = "info"                              # trace | debug | info | warn | error
+format = "pretty"                           # pretty | json

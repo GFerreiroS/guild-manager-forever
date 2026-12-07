@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE raid_event SET status = 'cancelled', updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "9e60e8dfe0d15541f5d26e530e6b735804251d12db6b56267a79fac95d5d1677"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT character_id FROM roster_member WHERE roster_id = ? AND mgmt_role = 'leader' AND left_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "character_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "character_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f7d2ba1e5750003d61e7d3fb9e51b90c93e6464db18b5dfb9347e3c50cab2e93"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE roster_member SET left_at = ?, left_reason = 'roster_archived' WHERE roster_id = ? AND left_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "48eeccc6d0cdae68af3e05dd630a770143eb92bd8233571a8d2bbccfe9036f48"
+}

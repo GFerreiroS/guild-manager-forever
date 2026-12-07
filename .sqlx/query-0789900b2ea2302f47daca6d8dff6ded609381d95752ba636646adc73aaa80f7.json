@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin SET version = ?, api_version = ?, wasm_sha256 = ?, manifest_json = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "0789900b2ea2302f47daca6d8dff6ded609381d95752ba636646adc73aaa80f7"
+}

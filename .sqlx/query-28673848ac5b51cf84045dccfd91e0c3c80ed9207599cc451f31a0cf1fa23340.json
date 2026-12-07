@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT region, guild_slug, guild_name, ruleset_id, timezone, default_locale, updated_at\n         FROM guild_settings WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "region",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_settings",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "name": "guild_slug",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_settings",
+            "name": "guild_slug"
+          }
+        }
+      },
+      {
+        "name": "guild_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_settings",
+            "name": "guild_name"
+          }
+        }
+      },
+      {
+        "name": "ruleset_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "guild_settings",
+            "name": "ruleset_id"
+          }
+        }
+      },
+      {
+        "name": "timezone",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_settings",
+            "name": "timezone"
+          }
+        }
+      },
+      {
+        "name": "default_locale",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_settings",
+            "name": "default_locale"
+          }
+        }
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "guild_settings",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "28673848ac5b51cf84045dccfd91e0c3c80ed9207599cc451f31a0cf1fa23340"
+}

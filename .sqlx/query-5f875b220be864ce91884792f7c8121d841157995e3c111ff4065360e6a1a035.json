@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin SET consecutive_failures = consecutive_failures + 1 WHERE id = ? RETURNING consecutive_failures",
+  "describe": {
+    "columns": [
+      {
+        "name": "consecutive_failures",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "consecutive_failures"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5f875b220be864ce91884792f7c8121d841157995e3c111ff4065360e6a1a035"
+}

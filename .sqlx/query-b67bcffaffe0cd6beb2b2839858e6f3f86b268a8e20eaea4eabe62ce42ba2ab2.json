@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin SET consecutive_failures = 0 WHERE id = ? AND consecutive_failures <> 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "b67bcffaffe0cd6beb2b2839858e6f3f86b268a8e20eaea4eabe62ce42ba2ab2"
+}

@@ -1,0 +1,444 @@
+// Contrato de plugins del Raid Manager · BORRADOR v0.1
+//
+// Mientras la versión sea 0.x, el contrato puede cambiar sin compatibilidad.
+// A partir de 1.0: lo que se añade es versión menor; lo que rompe es mayor (ver docs/05-plugins.md).
+//
+// Convenciones:
+//   * Identificadores de entidades: s64 (los INTEGER de SQLite).
+//   * Instantes: milisegundos Unix en UTC (s64, sufijo -ms).
+//   * JSON: string (sufijo -json), validado por el host contra el esquema declarado en el manifiesto.
+//   * Todas las funciones del host comprueban las concesiones del GM antes de actuar.
+
+package raidmgr:plugin@0.1.0;
+
+/// Tipos compartidos por todo el contrato.
+interface types {
+    type entity-id = s64;
+
+    enum entity-kind { guild, character, roster, event }
+
+    enum role { tank, heal, dps }
+
+    enum mgmt-role { leader, officer, member }
+
+    enum signup-status { yes, no, late, tentative, bench }
+
+    enum signup-kind { member, volunteer }
+
+    enum lineup-source { member, loan }
+
+    enum attendance { present, late, no-show, excused }
+
+    enum event-status { scheduled, cancelled, done }
+
+    enum lockout-source { wcl, addon, blizzard, manual }
+
+    /// Errores que devuelve el host.
+    variant plugin-error {
+        not-found,
+        /// La concesión no permite esta operación.
+        permission-denied(string),
+        /// Los datos no cumplen el esquema o una regla del dominio.
+        invalid(string),
+        rate-limited,
+        timeout,
+        internal(string),
+    }
+
+    /// Resultado de cualquier escritura. El modo lo decide la concesión del GM, no el plugin.
+    variant write-outcome {
+        applied,
+        /// Se creó una propuesta con este id; una persona la aceptará o rechazará.
+        proposed(s64),
+        denied(string),
+    }
+
+    record guild-info {
+        region: string,
+        slug: string,
+        name: string,
+        ruleset-id: option<u32>,
+        /// Zona IANA de la guild, p. ej. "Europe/Madrid".
+        timezone: string,
+        default-locale: string,
+    }
+
+    record character {
+        id: entity-id,
+        region: string,
+        name: string,
+        surname: string,
+        blizzard-id: option<s64>,
+        class-id: option<u32>,
+        level: option<u32>,
+        claimed: bool,
+        in-guild: bool,
+        guild-rank-index: option<u8>,
+    }
+
+    record roster {
+        id: entity-id,
+        name: string,
+        size: u32,
+        min-tanks: u32,
+        min-heals: u32,
+        archived: bool,
+    }
+
+    record roster-member {
+        roster-id: entity-id,
+        character-id: entity-id,
+        mgmt-role: mgmt-role,
+        can-tank: bool,
+        can-heal: bool,
+        can-dps: bool,
+    }
+
+    record instance {
+        id: entity-id,
+        name: string,
+        size: u32,
+        reset-period-days: u32,
+        reset-anchor-ms: s64,
+        lockout-group: option<string>,
+    }
+
+    record boss {
+        id: entity-id,
+        instance-id: entity-id,
+        name: string,
+        ordinal: u32,
+    }
+
+    record raid-event {
+        id: entity-id,
+        roster-id: entity-id,
+        instance-id: option<entity-id>,
+        title: option<string>,
+        starts-at-ms: s64,
+        duration-min: u32,
+        status: event-status,
+        lineup-published: bool,
+    }
+
+    record signup {
+        event-id: entity-id,
+        character-id: entity-id,
+        kind: signup-kind,
+        status: signup-status,
+        role: option<role>,
+        comment: option<string>,
+    }
+
+    record lineup-slot {
+        event-id: entity-id,
+        character-id: entity-id,
+        role: role,
+        source: lineup-source,
+        attendance: option<attendance>,
+    }
+
+    record lockout-kill {
+        character-id: entity-id,
+        boss-id: entity-id,
+        killed-at-ms: option<s64>,
+        source: lockout-source,
+    }
+
+    /// Evento del core o de otro plugin.
+    record core-event {
+        /// ULID único: úsalo para ignorar entregas repetidas.
+        uid: string,
+        /// p. ej. "signup.changed", "lineup.published", "plugin.bis.updated".
+        kind: string,
+        occurred-at-ms: s64,
+        payload-json: string,
+        /// Plugin que lo originó. Un plugin nunca recibe sus propios eventos.
+        origin-plugin: option<string>,
+    }
+
+    record http-header {
+        name: string,
+        value: string,
+    }
+
+    record http-request {
+        method: string,
+        /// URL completa (salida) o ruta bajo /plugins/<id>/hook (entrada).
+        url: string,
+        headers: list<http-header>,
+        body: list<u8>,
+    }
+
+    record http-response {
+        status: u16,
+        headers: list<http-header>,
+        body: list<u8>,
+    }
+}
+
+/// UI declarativa: el plugin describe, el core pinta. Nunca HTML.
+interface ui {
+    use types.{entity-id};
+
+    /// Huecos de la web donde un plugin puede mostrar un panel.
+    enum slot { guild-page, character-page, roster-page, event-page, lineup-row }
+
+    enum badge-level { info, ok, warn, danger }
+
+    record badge {
+        label: string,
+        level: badge-level,
+    }
+
+    record data-table {
+        columns: list<string>,
+        rows: list<list<string>>,
+    }
+
+    record web-link {
+        label: string,
+        /// Solo http(s).
+        url: string,
+    }
+
+    record action-button {
+        label: string,
+        /// Se recibe en handler.on-action.
+        action-id: string,
+        payload-json: option<string>,
+        /// Si existe, se pide confirmación con este texto.
+        confirm: option<string>,
+    }
+
+    record key-value {
+        key: string,
+        value: string,
+    }
+
+    variant component {
+        heading(string),
+        text(string),
+        pairs(list<key-value>),
+        badge(badge),
+        table(data-table),
+        link(web-link),
+        button(action-button),
+    }
+
+    record panel {
+        title: string,
+        components: list<component>,
+    }
+
+    record render-context {
+        slot: slot,
+        entity-id: entity-id,
+        /// Usuario que mira (ninguno en tareas del sistema).
+        viewer-user-id: option<entity-id>,
+        /// Idioma de quien mira: es, en, de, fr, it, pt, ru.
+        locale: string,
+    }
+}
+
+/// Lecturas del dominio. Cada una exige su concesión de lectura.
+interface domain-read {
+    use types.{entity-id, plugin-error, guild-info, character, roster, roster-member, instance, boss, raid-event, signup, lineup-slot, lockout-kill};
+
+    get-guild: func() -> result<guild-info, plugin-error>;
+
+    get-character: func(id: entity-id) -> result<character, plugin-error>;
+    find-character: func(region: string, name: string, surname: string) -> result<option<character>, plugin-error>;
+    find-character-by-blizzard-id: func(blizzard-id: s64) -> result<option<character>, plugin-error>;
+    /// Paginado por id ascendente.
+    list-characters: func(after-id: option<entity-id>, limit: u32) -> result<list<character>, plugin-error>;
+
+    list-rosters: func() -> result<list<roster>, plugin-error>;
+    get-roster: func(id: entity-id) -> result<roster, plugin-error>;
+    list-roster-members: func(roster-id: entity-id) -> result<list<roster-member>, plugin-error>;
+
+    list-instances: func() -> result<list<instance>, plugin-error>;
+    list-bosses: func(instance-id: entity-id) -> result<list<boss>, plugin-error>;
+
+    get-event: func(id: entity-id) -> result<raid-event, plugin-error>;
+    list-events: func(from-ms: s64, to-ms: s64) -> result<list<raid-event>, plugin-error>;
+    list-signups: func(event-id: entity-id) -> result<list<signup>, plugin-error>;
+    list-lineup: func(event-id: entity-id) -> result<list<lineup-slot>, plugin-error>;
+
+    /// Lockouts del periodo actual del pj para una instancia (y su grupo de lockout).
+    list-current-lockouts: func(character-id: entity-id, instance-id: entity-id) -> result<list<lockout-kill>, plugin-error>;
+}
+
+/// Escrituras del dominio. Pasan por las mismas reglas y la misma auditoría que las de un usuario.
+interface domain-write {
+    use types.{entity-id, plugin-error, write-outcome, lockout-kill, signup-status, role, attendance};
+
+    record guild-member-sync {
+        region: string,
+        name: string,
+        surname: string,
+        blizzard-id: option<s64>,
+        class-id: option<u32>,
+        level: option<u32>,
+        rank-index: u8,
+    }
+
+    record character-profile {
+        character-id: entity-id,
+        blizzard-id: option<s64>,
+        name: option<string>,
+        surname: option<string>,
+        class-id: option<u32>,
+        level: option<u32>,
+    }
+
+    record signup-input {
+        event-id: entity-id,
+        character-id: entity-id,
+        status: signup-status,
+        role: option<role>,
+        comment: option<string>,
+        /// Usuario en cuyo nombre actúa (p. ej. un comando de Discord). El host comprueba que el pj es suyo.
+        on-behalf-of-user: entity-id,
+    }
+
+    /// Alta o actualización de un miembro visto en el roster de la guild (capacidad write:guild-sync).
+    sync-guild-member: func(member: guild-member-sync) -> result<write-outcome, plugin-error>;
+    /// El pj ya no está en la guild: se cierran sus pertenencias y se retiran sus sign-ups futuros.
+    mark-left-guild: func(character-id: entity-id) -> result<write-outcome, plugin-error>;
+    update-character-profile: func(profile: character-profile) -> result<write-outcome, plugin-error>;
+
+    /// Capacidad write:lockouts.
+    record-lockout-kill: func(kill: lockout-kill) -> result<write-outcome, plugin-error>;
+
+    /// Capacidad write:signups.
+    set-signup: func(input: signup-input) -> result<write-outcome, plugin-error>;
+
+    /// Capacidad write:attendance.
+    set-attendance: func(event-id: entity-id, character-id: entity-id, value: attendance) -> result<write-outcome, plugin-error>;
+
+    /// Notificación dentro de la web (capacidad write:notifications). kind es una clave Fluent del plugin.
+    notify-user: func(user-id: entity-id, kind: string, params-json: string, link: option<string>) -> result<write-outcome, plugin-error>;
+}
+
+/// Datos del plugin colgados de entidades. Legibles por todos los plugins salvo los privados.
+interface plugin-data {
+    use types.{entity-id, entity-kind, plugin-error};
+
+    /// plugin = none lee los datos propios; some("editor/nombre") lee los públicos de otro plugin.
+    get: func(plugin: option<string>, kind: entity-kind, id: entity-id, key: string) -> result<option<string>, plugin-error>;
+    /// Solo sobre los datos propios. El JSON se valida contra el esquema del manifiesto.
+    put: func(kind: entity-kind, id: entity-id, key: string, data-json: string, private: bool) -> result<_, plugin-error>;
+    delete: func(kind: entity-kind, id: entity-id, key: string) -> result<_, plugin-error>;
+    list-keys: func(plugin: option<string>, kind: entity-kind, id: entity-id) -> result<list<string>, plugin-error>;
+}
+
+/// Almacén privado del plugin (nunca compartido).
+interface kv {
+    use types.{plugin-error};
+
+    get: func(key: string) -> result<option<list<u8>>, plugin-error>;
+    set: func(key: string, value: list<u8>) -> result<_, plugin-error>;
+    delete: func(key: string) -> result<_, plugin-error>;
+}
+
+/// Secretos que el GM configuró para este plugin (declarados en el manifiesto).
+interface secrets {
+    use types.{plugin-error};
+
+    get: func(name: string) -> result<option<string>, plugin-error>;
+}
+
+/// HTTP saliente. El host solo permite los dominios del manifiesto y aplica timeout y tamaño máximo.
+interface outbound-http {
+    use types.{plugin-error, http-request, http-response};
+
+    send: func(request: http-request) -> result<http-response, plugin-error>;
+}
+
+/// Eventos propios del plugin. El host los publica como "plugin.<id>.<name>".
+interface events {
+    use types.{plugin-error};
+
+    emit: func(name: string, payload-json: string) -> result<_, plugin-error>;
+}
+
+/// Llamadas a funciones que exporta otro plugin (plugins-framework). Mediadas por el host.
+interface plugins {
+    use types.{plugin-error};
+
+    call: func(plugin: string, function: string, args-json: string) -> result<string, plugin-error>;
+}
+
+/// Login con una cuenta externa (capacidad write:identity, solo en modo directo).
+///
+/// Flujo: la web abre el intento y manda al navegador a /plugins/<id>/hook/login?state=<state>.
+/// El plugin verifica la cuenta (p. ej. OAuth con Battle.net, usando `state` como su state) y,
+/// en el hook de vuelta, llama a complete-login. Responde al navegador con un 303 a la ruta que
+/// devuelve. La web vincula la cuenta, entra con ella o crea un registro pendiente de aprobación.
+/// El plugin nunca crea sesiones ni usuarios: solo afirma «el navegador de este state es dueño
+/// de esta cuenta externa».
+interface identity {
+    use types.{plugin-error};
+
+    record external-account {
+        /// Id estable de la cuenta en el proveedor (p. ej. el id de cuenta de Battle.net).
+        account-id: string,
+        /// Nombre visible (p. ej. el BattleTag). Se usa como nombre de usuario si se crea la cuenta.
+        display-name: option<string>,
+    }
+
+    /// Devuelve la ruta de la web (empieza por "/") a la que redirigir al navegador.
+    /// not-found / invalid: el state no existe, es de otro plugin, ya se usó o caducó.
+    complete-login: func(state: string, account: external-account) -> result<string, plugin-error>;
+}
+
+interface logging {
+    enum level { trace, debug, info, warn, error }
+
+    log: func(level: level, message: string);
+}
+
+/// Lo que implementa cada plugin.
+interface handler {
+    use types.{entity-id, plugin-error, core-event, http-request, http-response};
+    use ui.{panel, render-context};
+
+    /// Al cargar o al cambiar la configuración (global fusionada con la del roster, si aplica).
+    init: func(config-json: string) -> result<_, plugin-error>;
+
+    /// Eventos a los que se suscribió en el manifiesto.
+    on-event: func(event: core-event) -> result<_, plugin-error>;
+
+    /// Tareas programadas declaradas en el manifiesto.
+    on-schedule: func(job: string) -> result<_, plugin-error>;
+
+    /// Webhooks entrantes en /plugins/<id>/hook/... (p. ej. interacciones de Discord).
+    /// request.url es la ruta bajo el hook con su query (p. ej. "/callback?code=…&state=…").
+    /// La cabecera x-raidmgr-hook-base trae la URL pública del hook (para redirect URIs).
+    on-http: func(request: http-request) -> http-response;
+
+    /// Panel para un hueco de la web. none = no mostrar nada.
+    render-panel: func(context: render-context) -> result<option<panel>, plugin-error>;
+
+    /// Clic en un botón de un panel del plugin.
+    on-action: func(action-id: string, payload-json: option<string>, viewer-user-id: option<entity-id>) -> result<_, plugin-error>;
+
+    /// Funciones que el plugin ofrece a otros plugins (declaradas en el manifiesto).
+    call: func(function: string, args-json: string) -> result<string, plugin-error>;
+}
+
+world plugin {
+    import domain-read;
+    import domain-write;
+    import plugin-data;
+    import kv;
+    import secrets;
+    import outbound-http;
+    import events;
+    import plugins;
+    import identity;
+    import logging;
+
+    export handler;
+}

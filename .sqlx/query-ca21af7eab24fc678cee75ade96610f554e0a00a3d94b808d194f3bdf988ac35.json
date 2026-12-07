@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT c.user_id AS \"user_id!\" FROM game_character c\n           JOIN guild_rank r ON r.rank_index = c.guild_rank_index\n           WHERE r.app_role = 'gm' AND c.claim_status = 'approved' AND c.in_guild = 1 AND c.user_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "ca21af7eab24fc678cee75ade96610f554e0a00a3d94b808d194f3bdf988ac35"
+}

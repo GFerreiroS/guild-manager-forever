@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT r.app_role FROM game_character c JOIN guild_rank r ON r.rank_index = c.guild_rank_index\n         WHERE c.user_id = ? AND c.claim_status = 'approved' AND c.in_guild = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "app_role",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guild_rank",
+            "name": "app_role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "06613fdc4c211da04952481f4da6ab58983ea6df5ecb0de91d2551efcc4eeb23"
+}

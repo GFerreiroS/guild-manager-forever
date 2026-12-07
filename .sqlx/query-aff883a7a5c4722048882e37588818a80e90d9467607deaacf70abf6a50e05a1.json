@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM plugin_data WHERE plugin_id = ? AND entity_kind = ? AND entity_id = ? AND key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "aff883a7a5c4722048882e37588818a80e90d9467607deaacf70abf6a50e05a1"
+}

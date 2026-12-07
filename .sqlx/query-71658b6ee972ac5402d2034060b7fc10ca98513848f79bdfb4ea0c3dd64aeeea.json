@@ -1,0 +1,146 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT s.id AS \"id!\", s.roster_id, s.instance_id, i.name AS \"instance_name: String\", s.title, s.weekday,\n                  s.local_time, s.duration_min, s.starts_on, s.ends_on, s.archived_at\n           FROM event_series s LEFT JOIN instance i ON i.id = s.instance_id\n           WHERE s.roster_id = ? AND s.archived_at IS NULL ORDER BY s.weekday, s.local_time",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "roster_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "instance_id",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "instance_id"
+          }
+        }
+      },
+      {
+        "name": "instance_name: String",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "weekday",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "weekday"
+          }
+        }
+      },
+      {
+        "name": "local_time",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "local_time"
+          }
+        }
+      },
+      {
+        "name": "duration_min",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "duration_min"
+          }
+        }
+      },
+      {
+        "name": "starts_on",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "starts_on"
+          }
+        }
+      },
+      {
+        "name": "ends_on",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "ends_on"
+          }
+        }
+      },
+      {
+        "name": "archived_at",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "archived_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "71658b6ee972ac5402d2034060b7fc10ca98513848f79bdfb4ea0c3dd64aeeea"
+}

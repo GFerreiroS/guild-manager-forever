@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE game_character SET user_id = ?, claim_status = 'pending', updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "c756155aeccaf85f9158d7b375cd942191033817a8d04746df1dec33a27298aa"
+}

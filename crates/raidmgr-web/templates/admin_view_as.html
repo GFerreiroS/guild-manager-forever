@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+<p class="muted">{{ p.t("viewas-help") }}</p>
+{% if users.is_empty() %}<p class="muted">{{ p.t("viewas-none") }}</p>{% endif %}
+<ul class="list">
+{% for u in users %}
+  <li>
+    <strong>{{ u.display() }}</strong>
+    {% if let Some(l) = u.last_login_at %}<span class="muted">{{ p.t("viewas-last-login") }}: {{ p.dt(l) }}</span>{% endif %}
+    {% if p.view_as_name.is_none() %}
+    <form method="post" action="/admin/view-as" class="inline"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="small">{{ p.t("viewas-start") }}</button></form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE roster_member SET left_at = ?, left_reason = 'left_guild' WHERE character_id = ? AND left_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "a7284c99682c5bf3bac2133dacb138d8883692c3a3fce87b12dc9798580078bc"
+}

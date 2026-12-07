@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO plugin_config (plugin_id, roster_id, enabled, config_json, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "c540ddc08117cffe962befd3f813044694cb43f47ca347b7f71c90d870e16ae0"
+}

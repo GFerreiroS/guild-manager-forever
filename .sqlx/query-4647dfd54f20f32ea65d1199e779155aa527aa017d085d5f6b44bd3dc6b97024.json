@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT enabled AS \"enabled: bool\", config_json FROM plugin_config WHERE plugin_id = ? AND COALESCE(roster_id, 0) = COALESCE(?, 0)",
+  "describe": {
+    "columns": [
+      {
+        "name": "enabled: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin_config",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "name": "config_json",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_config",
+            "name": "config_json"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "4647dfd54f20f32ea65d1199e779155aa527aa017d085d5f6b44bd3dc6b97024"
+}

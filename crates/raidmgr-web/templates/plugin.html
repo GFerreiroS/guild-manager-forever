@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ name }} <span class="muted small">{{ pl.id }} · v{{ pl.version }}</span></h1>
+{% if !description.is_empty() %}<p>{{ description }}</p>{% endif %}
+<p class="muted small">SHA-256 <code>{{ pl.wasm_sha256 }}</code> · {{ p.t("plugins-installed") }} {{ p.dt(pl.installed_at) }}</p>
+
+<form method="post" action="/admin/plugins/{{ pl.id }}/enable" class="card inline-form">
+  {% if let Some(r) = pl.disabled_reason %}<p class="flash error">{{ p.t("plugins-auto-disabled") }}: {{ r }}</p>{% endif %}
+  <label class="check"><input type="checkbox" name="enabled" value="1"{% if pl.enabled %} checked{% endif %}{% if p.read_only() %} disabled{% endif %}> {{ p.t("active") }}</label>
+  {% if !p.read_only() %}<button>{{ p.t("save") }}</button>{% endif %}
+</form>
+
+<section class="card">
+  <h2>{{ p.t("plugins-permissions") }}</h2>
+  <p class="muted">{{ p.t("plugins-permissions-help") }}</p>
+  <h3>{{ p.t("plugins-read") }}</h3>
+  <p>{% for c in read %}<span class="tag">{{ c }}</span> {% endfor %}{% if read.is_empty() %}—{% endif %}</p>
+  <h3>{{ p.t("plugins-write") }}</h3>
+  {% if write.is_empty() %}<p>—</p>{% endif %}
+  {% for (c, modes) in write %}
+  <form method="post" action="/admin/plugins/{{ pl.id }}/grant" class="inline-form">
+    <input type="hidden" name="capability" value="write:{{ c }}">
+    <strong>{{ c }}</strong>
+    <select name="mode" aria-label="{{ c }}"{% if p.read_only() %} disabled{% endif %}>{% for m in modes %}<option value="{{ m }}"{% if self.grant_mode(&format!("write:{c}")) == *m %} selected{% endif %}>{{ p.label("grant", m) }}</option>{% endfor %}</select>
+    <select name="roster_id" aria-label="{{ p.t("field-roster") }}"{% if p.read_only() %} disabled{% endif %}><option value="">{{ p.t("plugins-global") }}</option>{% for r in rosters %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+    {% if !p.read_only() %}<button class="small">{{ p.t("save") }}</button>{% endif %}
+  </form>
+  {% endfor %}
+  {% if !grants.is_empty() %}
+  <details><summary>{{ p.t("plugins-grants") }}</summary>
+    <ul>{% for (g, rname) in grants %}<li><code>{{ g.capability }}</code> · {{ p.label("grant", g.mode) }}{% if !rname.is_empty() %} · {{ rname }}{% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <h3>{{ p.t("plugins-network") }}</h3>
+  <p>{% for d in network %}<code>{{ d }}</code> {% endfor %}{% if network.is_empty() %}—{% endif %}</p>
+  <h3>{{ p.t("plugins-events") }}</h3>
+  <p>{% for e in events %}<code>{{ e }}</code> {% endfor %}{% if events.is_empty() %}—{% endif %}</p>
+</section>
+
+<section class="card">
+  <h2>{{ p.t("plugins-config") }}</h2>
+  {% for (c, rname) in configs %}
+  <form method="post" action="/admin/plugins/{{ pl.id }}/config">
+    <h3>{% if let Some(rid) = c.roster_id %}{{ rname }}<input type="hidden" name="roster_id" value="{{ rid }}">{% else %}{{ p.t("plugins-global") }}{% endif %}</h3>
+    <label class="check"><input type="checkbox" name="enabled" value="1"{% if c.enabled %} checked{% endif %}> {{ p.t("active") }}</label>
+    <label>JSON <textarea name="config_json" rows="6" spellcheck="false">{{ c.config_json }}</textarea></label>
+    {% if !p.read_only() %}<button class="small">{{ p.t("save") }}</button>{% endif %}
+  </form>
+  {% endfor %}
+  {% if !p.read_only() %}
+  <details><summary>{{ p.t("plugins-config-add") }}</summary>
+  <form method="post" action="/admin/plugins/{{ pl.id }}/config">
+    <label>{{ p.t("field-roster") }} <select name="roster_id"><option value="">{{ p.t("plugins-global") }}</option>{% for r in rosters %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="enabled" value="1" checked> {{ p.t("active") }}</label>
+    <label>JSON <textarea name="config_json" rows="6" spellcheck="false">{}</textarea></label>
+    <button class="small">{{ p.t("save") }}</button>
+  </form>
+  </details>
+  {% endif %}
+</section>
+
+{% if !secret_declared.is_empty() %}
+<section class="card">
+  <h2>{{ p.t("plugins-secrets") }}</h2>
+  <p class="muted">{{ p.t("plugins-secrets-help") }}</p>
+  {% for s in secret_declared %}
+  <form method="post" action="/admin/plugins/{{ pl.id }}/secret" class="inline-form">
+    <input type="hidden" name="name" value="{{ s }}">
+    <strong>{{ s }}</strong>
+    {% if secret_set.contains(s) %}<span class="badge ok">{{ p.t("plugins-secret-set") }}</span>{% else %}<span class="badge warn">{{ p.t("plugins-secret-missing") }}</span>{% endif %}
+    {% if !p.read_only() %}<input name="value" type="password" autocomplete="off" required aria-label="{{ s }}"><button class="small">{{ p.t("save") }}</button>{% endif %}
+  </form>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{{ p.t("plugins-logs") }}</h2>
+  {% if logs.is_empty() %}<p class="muted">{{ p.t("plugins-logs-empty") }}</p>{% endif %}
+  <ul class="logs">{% for l in logs %}<li class="log-{{ l.level }}"><span class="muted">{{ p.dt(l.at) }}</span> <strong>{{ l.level }}</strong> {{ l.message }}</li>{% endfor %}</ul>
+</section>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+{% if !pending.is_empty() %}
+<section class="card warn">
+  <h2>{{ p.t("home-pending") }}</h2>
+  <ul class="plain">
+  {% for e in pending %}
+    <li><a href="/events/{{ e.id }}">{{ p.dt(e.starts_at) }} · {{ e.roster_name }}{% if let Some(i) = e.instance_name %} · {{ i }}{% endif %}</a></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+<section>
+  <h2>{{ p.t("home-upcoming") }}</h2>
+  {% if rows.is_empty() %}<p class="muted">{{ p.t("home-no-events") }}</p>{% endif %}
+  <ul class="events">
+  {% for r in rows %}
+    <li class="event-row{% if r.event.status == "cancelled" %} cancelled{% endif %}">
+      <a href="/events/{{ r.event.id }}">
+        <span class="when">{{ p.dt(r.event.starts_at) }}</span>
+        <span class="what">{{ r.event.roster_name }}{% if let Some(i) = r.event.instance_name %} · {{ i }}{% endif %}{% if let Some(t) = r.event.title %} · {{ t }}{% endif %}</span>
+      </a>
+      <span class="mine">
+      {% for m in r.mine %}
+        <span class="tag">{{ m.name }}: {% if let Some(s) = m.status %}{{ p.label("status", s) }}{% else %}{{ p.t("home-no-answer") }}{% endif %}{% if m.convoked %} · <strong>{{ p.t("home-convoked") }}</strong>{% endif %}</span>
+      {% endfor %}
+      {% if r.event.status == "cancelled" %}<span class="badge danger">{{ p.label("event-status", r.event.status) }}</span>{% endif %}
+      </span>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% if !notifications.is_empty() %}
+<section>
+  <h2>{{ p.t("home-unread") }}</h2>
+  <ul class="plain">{% for n in notifications %}<li>{% if let Some(l) = n.link %}<a href="{{ l }}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}</li>{% endfor %}</ul>
+  <p><a href="/notifications">{{ p.t("home-all-notifications") }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

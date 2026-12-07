@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT e.id AS \"id!\" FROM raid_event e JOIN signup s ON s.event_id = e.id\n           WHERE s.character_id = ? AND e.starts_at > ? AND s.withdrawn_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a14f4729b755a81eb07c37b023c6f5c8711b642034e5e774520ac5b303ad6ee4"
+}

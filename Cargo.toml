@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/raidmgr-domain",
+    "crates/raidmgr-db",
+    "crates/raidmgr-plugin-host",
+    "crates/raidmgr-web",
+    "crates/raidmgr-server",
+    "crates/raidmgr-plugin-sdk",
+    "crates/raidmgr-plugin-testkit",
+    "plugins-examples/hola",
+    "plugins-official/blizzard-forever",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+raidmgr-domain = { path = "crates/raidmgr-domain" }
+raidmgr-db = { path = "crates/raidmgr-db" }
+raidmgr-plugin-host = { path = "crates/raidmgr-plugin-host" }
+raidmgr-web = { path = "crates/raidmgr-web" }
+raidmgr-plugin-sdk = { path = "crates/raidmgr-plugin-sdk" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+# Ruido de pedantic que no aporta en este proyecto.
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+too_many_lines = "allow"
+struct_excessive_bools = "allow"
+fn_params_excessive_bools = "allow"
+similar_names = "allow"
+too_many_arguments = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 1

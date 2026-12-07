@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin SET enabled = ?, consecutive_failures = CASE WHEN ? THEN 0 ELSE consecutive_failures END,\n                disabled_reason = CASE WHEN ? THEN NULL ELSE disabled_reason END, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "2bf6f1236d64bb72fccbcc3241c65dbc63cbbb5868837595a706505256635ea0"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE lineup_slot SET attendance = ? WHERE event_id = ? AND character_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "16c0f11ab8286145d418b21e670b8214de1df3c3ace76a5b35e45ee6e20cdf7a"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO signup (event_id, character_id, kind, status, role, comment, created_at, updated_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)\n         ON CONFLICT (event_id, character_id) DO UPDATE SET kind = excluded.kind, status = excluded.status,\n           role = excluded.role, comment = excluded.comment, updated_at = excluded.updated_at, withdrawn_at = NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "e3b1a97e458318e081a7ed47df996d6366f5edb17b8f2949289c54038323a352"
+}

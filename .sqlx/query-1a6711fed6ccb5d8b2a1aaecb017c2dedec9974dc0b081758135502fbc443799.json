@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT c.user_id AS \"user_id!\" FROM game_character c\n           WHERE c.user_id IS NOT NULL AND c.claim_status = 'approved' AND (\n             c.id IN (SELECT character_id FROM signup WHERE event_id = ?1 AND withdrawn_at IS NULL AND status <> 'no')\n             OR c.id IN (SELECT character_id FROM lineup_slot WHERE event_id = ?1 AND removed_at IS NULL))",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "1a6711fed6ccb5d8b2a1aaecb017c2dedec9974dc0b081758135502fbc443799"
+}

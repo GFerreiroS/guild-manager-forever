@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE raid_event SET lineup_published_at = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "6f378e6aa588f4d0055788120fc24a396a1c85fd5f5b6ae6ceb58c64e0899c3e"
+}

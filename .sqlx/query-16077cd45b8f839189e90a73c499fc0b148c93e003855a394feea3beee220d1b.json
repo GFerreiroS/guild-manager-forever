@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE raid_event SET status = 'done', finished_sent_at = ?1, updated_at = ?1\n           WHERE status = 'scheduled' AND finished_sent_at IS NULL AND starts_at + duration_min * 60000 <= ?1\n           RETURNING id AS \"id!\", roster_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "roster_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "raid_event",
+            "name": "roster_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "16077cd45b8f839189e90a73c499fc0b148c93e003855a394feea3beee220d1b"
+}

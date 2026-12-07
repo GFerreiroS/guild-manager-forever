@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT r.id AS \"id!\", r.name FROM roster r WHERE r.archived_at IS NULL AND NOT EXISTS\n           (SELECT 1 FROM roster_member m WHERE m.roster_id = r.id AND m.mgmt_role = 'leader' AND m.left_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "53050e80de92fe3a000e2eae09ab173cdaeaf816cd02fff159e59844ff6f05c2"
+}

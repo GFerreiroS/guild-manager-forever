@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE game_character SET name = ?, surname = ?, lookup_key = ?, blizzard_id = COALESCE(?, blizzard_id),\n                class_id = COALESCE(?, class_id), level = COALESCE(?, level), updated_at = ?\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "0f8ceeafa53a47c2ddd7d9b3f8a0ecf7623ba6be4f04274147121f7ba60886d4"
+}

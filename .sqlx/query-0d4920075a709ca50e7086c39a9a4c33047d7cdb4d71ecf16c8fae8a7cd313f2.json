@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE roster SET name = ?, size = ?, min_tanks = ?, min_heals = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "0d4920075a709ca50e7086c39a9a4c33047d7cdb4d71ecf16c8fae8a7cd313f2"
+}

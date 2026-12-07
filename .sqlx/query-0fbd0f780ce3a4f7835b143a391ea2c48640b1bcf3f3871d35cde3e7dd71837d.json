@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT plugin_id, key, data_json FROM plugin_data WHERE entity_kind = ? AND entity_id = ? AND is_private = 0 ORDER BY plugin_id, key",
+  "describe": {
+    "columns": [
+      {
+        "name": "plugin_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_data",
+            "name": "plugin_id"
+          }
+        }
+      },
+      {
+        "name": "key",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_data",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "name": "data_json",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_data",
+            "name": "data_json"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0fbd0f780ce3a4f7835b143a391ea2c48640b1bcf3f3871d35cde3e7dd71837d"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO game_character (region, name, surname, lookup_key, blizzard_id, class_id, level,\n                                          guild_rank_index, created_by, created_at, updated_at)\n               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'sync', ?, ?) RETURNING id AS \"id!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "game_character",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 10
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b7b0b984bed120d61a8adb20ef275c165ebd3d855e059184e8d921de6b115ed0"
+}

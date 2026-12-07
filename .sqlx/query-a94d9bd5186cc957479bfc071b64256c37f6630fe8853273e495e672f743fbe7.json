@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin_config SET enabled = ?, config_json = ?, updated_by = ?, updated_at = ?\n             WHERE plugin_id = ? AND COALESCE(roster_id, 0) = COALESCE(?, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "a94d9bd5186cc957479bfc071b64256c37f6630fe8853273e495e672f743fbe7"
+}

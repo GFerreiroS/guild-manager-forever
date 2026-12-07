@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title }}</h1>
+<p class="muted">{{ p.t("developers-help") }}</p>
+<ul class="list">
+{% for (name, active) in devs %}
+  <li><strong>{{ name }}</strong> {% match active %}{% when Some(true) %}{% when Some(false) %}<span class="badge warn">{{ p.t("developers-inactive") }}</span>{% when None %}<span class="muted">{{ p.t("developers-never") }}</span>{% endmatch %}</li>
+{% endfor %}
+</ul>
+{% endblock %}

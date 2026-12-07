@@ -1,0 +1,146 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", version, api_version, wasm_sha256, manifest_json, source, enabled AS \"enabled: bool\",\n                  installed_at, updated_at, consecutive_failures, disabled_reason\n           FROM plugin WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "version",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "name": "api_version",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "api_version"
+          }
+        }
+      },
+      {
+        "name": "wasm_sha256",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "wasm_sha256"
+          }
+        }
+      },
+      {
+        "name": "manifest_json",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "manifest_json"
+          }
+        }
+      },
+      {
+        "name": "source",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "name": "enabled: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "name": "installed_at",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "installed_at"
+          }
+        }
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "name": "consecutive_failures",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "consecutive_failures"
+          }
+        }
+      },
+      {
+        "name": "disabled_reason",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "disabled_reason"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "9f7430ebe661c50b633c5eff7acba28e89e1eff5eec7b9439a9bf56c2dc7ae7d"
+}

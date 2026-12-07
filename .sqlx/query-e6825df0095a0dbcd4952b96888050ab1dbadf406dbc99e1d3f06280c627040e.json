@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT s.id AS \"id!\" FROM event_series s JOIN roster r ON r.id = s.roster_id\n           WHERE s.archived_at IS NULL AND r.archived_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event_series",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e6825df0095a0dbcd4952b96888050ab1dbadf406dbc99e1d3f06280c627040e"
+}

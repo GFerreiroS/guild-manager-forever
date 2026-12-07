@@ -1,0 +1,31 @@
+# Plugin de ejemplo (y de los tests de contrato).
+[plugin]
+id = "raidmgr/hola"
+name = "Hola"
+version = "0.1.0"
+api = "0.1"
+description = "Saluda en la ficha del personaje y cuenta las convocatorias publicadas."
+license = "MIT"
+authors = ["Raid Manager"]
+wasm = "hola.wasm"
+
+[permissions]
+read = ["guild", "characters", "events"]
+write = ["notifications", "identity"]
+network = []
+
+[events]
+subscribe = ["lineup.published"]
+
+[[schedule]]
+job = "tick"
+every = "1h"
+
+[data.event.hola]
+private = false
+
+[ui]
+slots = ["character-page"]
+
+[exports]
+functions = ["greet"]

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT key FROM plugin_data WHERE plugin_id = ?1 AND entity_kind = ?2 AND entity_id = ?3 AND (is_private = 0 OR plugin_id = ?4)\n         ORDER BY key",
+  "describe": {
+    "columns": [
+      {
+        "name": "key",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_data",
+            "name": "key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "568c838d1d7e534fda9bec7209f2caed4bd4c0b507b9643827e5322bf44a4c82"
+}

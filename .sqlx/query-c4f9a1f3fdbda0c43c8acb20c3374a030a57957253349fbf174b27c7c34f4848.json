@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT roster_id, enabled AS \"enabled: bool\", config_json FROM plugin_config WHERE plugin_id = ? ORDER BY roster_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "roster_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin_config",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "enabled: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin_config",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "name": "config_json",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_config",
+            "name": "config_json"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "c4f9a1f3fdbda0c43c8acb20c3374a030a57957253349fbf174b27c7c34f4848"
+}

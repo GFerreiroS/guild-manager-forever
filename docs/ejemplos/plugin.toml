@@ -1,0 +1,62 @@
+# Manifiesto de ejemplo: plugin de Warcraft Logs (Fase 2) · BORRADOR v0.1
+# Va junto al .wasm en plugins/<editor>__<nombre>/plugin.toml
+
+[plugin]
+id = "raidmgr/warcraftlogs"            # editor/nombre, único
+name = "Warcraft Logs"
+version = "0.1.0"
+api = "0.1"                            # versión del contrato WIT
+description = "Lockouts por boss a partir de los logs de forever.warcraftlogs.com"
+license = "MIT"
+authors = ["Raid Manager"]
+homepage = "https://github.com/<editor>/<repo>"
+wasm = "warcraftlogs.wasm"
+
+# Lo que pide. El GM concede cada capacidad y elige el modo (directo / proponer / nada).
+[permissions]
+read = ["guild", "characters", "rosters", "instances", "events", "lineup"]
+write = ["lockouts"]
+network = ["forever.warcraftlogs.com"]
+
+# Eventos del core a los que se suscribe.
+[events]
+subscribe = ["event.finished", "lineup.published"]
+
+# Tareas programadas.
+[[schedule]]
+job = "sync-lockouts"
+every = "30m"
+
+
+# Secretos que el GM rellena en la web (se guardan cifrados).
+[secrets]
+names = ["wcl_client_id", "wcl_client_secret"]
+
+# Esquema JSON de la configuración. La web genera el formulario a partir de él.
+[config]
+schema = "schemas/config.json"
+
+# Datos que publica colgados de entidades. private = true los oculta a los demás plugins.
+[data.character.wcl-profile]
+schema = "schemas/wcl-profile.json"
+private = false
+
+[data.event.wcl-report]
+schema = "schemas/wcl-report.json"
+private = false
+
+# Huecos de la web donde muestra paneles.
+[ui]
+slots = ["character-page", "event-page", "lineup-row"]
+
+# Textos del plugin (Fluent), por idioma.
+[i18n]
+dir = "locales"
+
+# Funciones que ofrece a otros plugins (opcional).
+[exports]
+functions = []
+
+# Plugins de los que depende (opcional).
+[dependencies]
+# "raidmgr/bis-framework" = "^1"

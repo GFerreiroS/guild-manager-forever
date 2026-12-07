@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT enabled AS \"e: bool\" FROM plugin WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "e: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "enabled"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "29b3301a098b92b116b1c19d60839e9c3df85ece4631f3488bef7933b93c0955"
+}

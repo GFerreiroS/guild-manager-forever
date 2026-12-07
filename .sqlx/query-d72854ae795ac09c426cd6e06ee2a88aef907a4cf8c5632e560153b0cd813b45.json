@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT m.roster_id, m.mgmt_role FROM roster_member m\n         JOIN game_character c ON c.id = m.character_id\n         JOIN roster r ON r.id = m.roster_id\n         WHERE c.user_id = ? AND c.claim_status = 'approved' AND c.in_guild = 1\n           AND m.left_at IS NULL AND r.archived_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "roster_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "roster_id"
+          }
+        }
+      },
+      {
+        "name": "mgmt_role",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roster_member",
+            "name": "mgmt_role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d72854ae795ac09c426cd6e06ee2a88aef907a4cf8c5632e560153b0cd813b45"
+}
