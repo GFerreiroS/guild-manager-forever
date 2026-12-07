@@ -5,7 +5,6 @@ nav-calendar = Calendar
 nav-rosters = Rosters
 nav-characters = My characters
 nav-admin = Admin
-nav-proposals = Proposals
 nav-notifications = Notifications
 footer-tz = Times in { $tz }
 save = Save
@@ -221,12 +220,7 @@ developers-help = Usernames from config.toml (security.developers); changed ther
 developers-never = Not registered yet
 developers-inactive = Account not active
 
-## Proposals and plugins
-proposals-title = Plugin proposals
-proposals-pending = Pending
-proposals-none = No pending proposals.
-proposals-decided = Recently decided
-proposals-preview = Show the change
+## Plugins
 plugins-title = Plugins
 plugins-help = Permissions, configuration, secrets and status.
 plugins-install-help = To install a plugin, copy its folder into plugins/ and restart the server.
@@ -234,7 +228,7 @@ plugins-empty = No plugins installed.
 plugins-auto-disabled = Disabled after failures
 plugins-installed = Installed
 plugins-permissions = Permissions
-plugins-permissions-help = Reads are granted on install. Each write is granted as direct, propose or none, globally or per roster.
+plugins-permissions-help = Reads are granted on install. Each write is granted as direct or none, globally or per roster; it starts as none.
 plugins-read = Read
 plugins-write = Write
 plugins-grants = Current grants

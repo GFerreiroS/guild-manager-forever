@@ -9,7 +9,6 @@ pub mod home;
 pub mod live;
 pub mod me;
 pub mod plugins;
-pub mod proposals;
 pub mod rosters;
 pub mod v1;
 
@@ -70,9 +69,6 @@ pub fn routes() -> Router<AppState> {
         .route("/profile/accounts/{editor}/{name}/unlink", post(me::unlink_account))
         .route("/profile/export", get(me::export))
         .route("/profile/delete", post(me::delete))
-        // Propuestas de plugins
-        .route("/proposals", get(proposals::list))
-        .route("/proposals/{id}", post(proposals::decide))
         // Administración
         .route("/admin", get(admin::index))
         .route("/admin/guild", get(admin::guild).post(admin::save_guild))

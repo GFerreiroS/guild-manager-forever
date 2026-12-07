@@ -1,6 +1,6 @@
 //! Escrituras de los plugins (`domain-write`): las mismas reglas y la misma auditoría que las de
-//! un usuario. Se aplican al momento (concesión **directo**) o se guardan como propuesta
-//! (**proponer**) y se aplican cuando una persona la acepta.
+//! un usuario. Se aplican al momento (concesión **directo**) o se deniegan (**nada**); no hay
+//! propuestas (D-86).
 
 use raidmgr_db::characters::{GuildMemberSync, ProfileUpdate};
 use raidmgr_db::{
@@ -8,12 +8,12 @@ use raidmgr_db::{
 };
 use raidmgr_domain::signup::SignupInput;
 use raidmgr_domain::{
-    Attendance, DomainError, GrantMode, LockoutSource, ProposalStatus, Region, Role, SignupStatus,
+    Attendance, DomainError, GrantMode, LockoutSource, Region, Role, SignupStatus,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 
-/// Una escritura pedida por un plugin. Se serializa tal cual en `proposal.payload_json`.
+/// Una escritura pedida por un plugin.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "op", rename_all = "kebab-case")]
 pub enum WriteOp {
@@ -68,7 +68,6 @@ pub enum WriteOp {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WriteOutcome {
     Applied,
-    Proposed(i64),
     Denied(String),
 }
 
@@ -230,7 +229,6 @@ pub async fn submit(
     pool: &sqlx::SqlitePool,
     plugin_id: &str,
     op: &WriteOp,
-    reason: Option<&str>,
 ) -> DbResult<WriteOutcome> {
     let roster = op.roster_scope(pool).await?;
     let cap = format!("write:{}", op.capability());
@@ -240,41 +238,8 @@ pub async fn submit(
             op.apply(tx).await?;
             Ok(WriteOutcome::Applied)
         }
-        Some(GrantMode::Propose) if GrantMode::Propose.allowed_for(&cap) => {
-            let payload = serde_json::to_value(op)?;
-            let id = plugins::propose(tx, op.name(), &payload, reason, roster).await?;
-            Ok(WriteOutcome::Proposed(id))
-        }
-        Some(GrantMode::Propose | GrantMode::Deny) | None => Ok(WriteOutcome::Denied(cap)),
+        Some(GrantMode::Deny) | None => Ok(WriteOutcome::Denied(cap)),
     }
-}
-
-/// Acepta o rechaza una propuesta. Al aceptar, la escritura se aplica en la misma transacción
-/// con la persona como actor. Si el dominio la rechaza (p. ej. el evento ya pasó), el error se
-/// devuelve y la propuesta sigue pendiente: la persona puede rechazarla.
-pub async fn decide_proposal(
-    tx: &mut Tx<'_>,
-    pool: &sqlx::SqlitePool,
-    id: i64,
-    approve: bool,
-) -> DbResult<ProposalStatus> {
-    let row = plugins::get_proposal(pool, id)
-        .await?
-        .ok_or(DomainError::NotFound)?;
-    if !approve {
-        plugins::decide(tx, id, ProposalStatus::Rejected, None).await?;
-        return Ok(ProposalStatus::Rejected);
-    }
-    let op: WriteOp = serde_json::from_str(&row.payload_json)?;
-    op.apply(tx).await?;
-    plugins::decide(
-        tx,
-        id,
-        ProposalStatus::Accepted,
-        Some(&json!({ "applied": true, "plugin_id": row.plugin_id })),
-    )
-    .await?;
-    Ok(ProposalStatus::Accepted)
 }
 
 #[cfg(test)]

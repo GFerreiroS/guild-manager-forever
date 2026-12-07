@@ -96,13 +96,13 @@ Reglas que se comprueban en la aplicación (no se pueden expresar bien en SQL):
 | Tabla | Para qué |
 |---|---|
 | `plugin` | Instalado: id `editor/nombre`, versión, versión del contrato, hash, firma, manifiesto, origen, activado, fallos seguidos. |
-| `plugin_grant` | Concesiones del GM: capacidad, ámbito (global o roster) y modo (`direct`, `propose`, `deny`). |
+| `plugin_grant` | Concesiones del GM: capacidad, ámbito (global o roster) y modo (`direct` o `deny`; `propose` desapareció en la migración 0005, D-86). |
 | `plugin_config` | Configuración global y overrides por roster, y si está activo en ese ámbito. |
 | `plugin_secret` | Secretos cifrados (nonce + texto cifrado). La clave maestra está fuera de la base de datos. |
 | `plugin_data` | Datos del plugin colgados de una entidad. Legibles por todos los plugins salvo `is_private`. |
 | `plugin_kv` | Almacén privado del plugin (tokens en caché, cursores…). |
 | `plugin_schedule_run` | Última y próxima ejecución de cada tarea programada. |
-| `proposal` | Cola de propuestas: acción, payload, motivo, ámbito, estado y resultado. |
+| ~~`proposal`~~ | Borrada en la migración 0005 (D-86): ya no hay propuestas. |
 
 ### Outbox
 

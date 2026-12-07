@@ -14,7 +14,6 @@ pub struct Page {
     pub view_as_name: Option<String>,
     pub is_developer: bool,
     pub show_admin: bool,
-    pub show_proposals: bool,
     pub unread: i64,
     pub asset_v: &'static str,
     pub tz: TimeZone,
@@ -30,7 +29,6 @@ impl Page {
             || p.can(Action::ApproveClaims)
             || p.can(Action::ViewAuditAll)
             || p.can(Action::ViewAs);
-        let show_proposals = p.can(Action::DecideGlobalProposal) || p.staffs_any();
         Self {
             tr: ctx.tr.clone(),
             title: ctx.tr.t(title_key),
@@ -38,7 +36,6 @@ impl Page {
             view_as_name: ctx.view_as.as_ref().map(raidmgr_db::users::User::display),
             is_developer: ctx.is_developer,
             show_admin,
-            show_proposals,
             unread: ctx.unread,
             asset_v: crate::assets::VERSION.as_str(),
             tz: ctx.tz.clone(),

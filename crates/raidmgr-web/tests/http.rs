@@ -257,7 +257,6 @@ async fn pages_render_for_every_role() {
         "/admin/audit",
         "/admin/view-as",
         "/admin/plugins",
-        "/proposals",
     ] {
         let (s, _, body) = app.get(path, Some(&gm)).await;
         assert_eq!(s, StatusCode::OK, "{path}: {body}");

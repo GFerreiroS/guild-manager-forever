@@ -23,8 +23,7 @@
 | **Voluntario** | Un pj que no es del roster y se ofrece para un evento. |
 | **Convocatoria** | Quién entra en un evento concreto y con qué rol. La monta quien convoca. |
 | **Préstamo** | Un pj de fuera del roster en la convocatoria. |
-| **Propuesta** | Un cambio que un plugin pide hacer y que una persona acepta o rechaza. |
-| **Concesión** | Lo que el GM permite a un plugin: leer, proponer o escribir directamente. |
+| **Concesión** | Lo que el GM permite a un plugin: leer y, por cada escritura, "directo" o "nada" (D-86). |
 
 ## Reglas
 
@@ -99,8 +98,6 @@ Estas reglas también están en el skill `raidmgr-invariantes`. Si cambias una, 
 | Marcar asistencia | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
 | Aprobar reclamos manuales de pjs | — | — | — | ✅ **P** | ✅ **P** | ✅ |
 | Alta manual de pjs (sin API) | — | — | — | ✅ **P** | ✅ **P** | ✅ |
-| Decidir propuestas de plugins del roster | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
-| Decidir propuestas de plugins globales | — | — | — | ✅ **P** | ✅ **P** | ✅ |
 | Activar y configurar un plugin en su roster | — | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
 | Conceder permisos a plugins y configuración global | — | — | — | — | ✅ | ✅ |
 | Instalar plugins desde el marketplace (futuro) | — | — | — | — | ✅ | ✅ |

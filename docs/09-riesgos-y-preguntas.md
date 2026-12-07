@@ -26,7 +26,7 @@ Marcadas como **P** en `02-dominio.md` o como "Propuesta" en `01-decisiones.md`.
 | Q1 | Mínimos de tanks y heals sin cubrir: ¿bloquean publicar la convocatoria o solo avisan? | Solo avisar (el RL puede tener motivos) |
 | Q2 | ¿Quién nombra al RL y quién a los oficiales del roster? | RL: oficiales de guild y GM. Oficiales del roster: el RL, oficiales de guild y GM |
 | Q3 | ¿Quién añade y quita miembros del roster? | RL, oficiales del roster, oficiales de guild y GM |
-| Q4 | ¿Quién decide las propuestas de plugins? | Las de un roster: RL, oficiales del roster, oficiales de guild y GM. Las globales: oficiales de guild y GM |
+| Q4 | ~~¿Quién decide las propuestas de plugins?~~ | Ya no aplica: no hay propuestas (D-86) |
 | Q5 | ¿Quién aprueba los reclamos manuales y da de alta pjs a mano? | Oficiales de guild y GM |
 | Q6 | ¿Puede el RL activar y configurar un plugin en su roster (dentro de lo que concedió el GM)? | Sí |
 | Q7 | ¿Quién ve la auditoría? | Oficiales de guild y GM todo; el RL la de su roster |

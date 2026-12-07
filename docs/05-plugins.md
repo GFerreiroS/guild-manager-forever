@@ -47,9 +47,7 @@ plugins/raidmgr__warcraftlogs/
 |---|---|
 | `guild`, `characters`, `rosters`, `instances`, `events`, `signups`, `lineup`, `lockouts` | `guild-sync`, `characters`, `lockouts`, `signups`, `attendance`, `notifications`, `identity` |
 
-Cada capacidad de escritura se concede en un modo: **directo**, **proponer** o **nada**. Por defecto, **proponer**. La concesión puede ser global o por roster.
-
-Excepción (D-85): `guild-sync`, `characters` e `identity` solo admiten **directo** o **nada**, y al instalar el plugin empiezan en **nada** (el GM las activa a mano). Una sincronización no se revisa cambio a cambio (282 miembros serían 282 propuestas, y aceptarlas tarde aplicaría datos viejos), y un login no puede esperar a que alguien lo acepte (D-77). Si una concesión antigua sigue en "proponer", el host la trata como "nada" (`denied`). La regla vive en `GrantMode::allowed_for` (`raidmgr-domain`).
+Cada capacidad de escritura se concede en un modo: **directo** (se aplica) o **nada** (se deniega). No hay propuestas (D-86). Al instalar un plugin, todas sus escrituras empiezan en **nada** y el GM las activa a mano. La concesión puede ser global o por roster. Toda escritura aplicada queda auditada con el plugin como actor.
 
 ## Lo que exporta un plugin (`handler`)
 
@@ -68,7 +66,7 @@ Excepción (D-85): `guild-sync`, `characters` e `identity` solo admiten **direct
 | Interfaz | Para qué |
 |---|---|
 | `domain-read` | Leer guild, personajes, rosters, instancias, eventos, sign-ups, convocatoria, lockouts |
-| `domain-write` | Escribir con las mismas reglas y auditoría que un usuario; devuelve `applied`, `proposed(id)` o `denied` |
+| `domain-write` | Escribir con las mismas reglas y auditoría que un usuario; devuelve `applied` o `denied` |
 | `plugin-data` | Sus datos colgados de entidades; leer los públicos de otros plugins |
 | `kv` | Almacén privado |
 | `secrets` | Secretos configurados por el GM |
@@ -94,7 +92,6 @@ Excepción (D-85): `guild-sync`, `characters` e `identity` solo admiten **direct
 | `signup.changed` | `event_id`, `character_id`, estado |
 | `lineup.changed`, `lineup.published` | `event_id` |
 | `loan.requested`, `loan.answered` | `event_id`, `character_id`, respuesta |
-| `proposal.decided` | `proposal_id`, decisión |
 | `lockout.recorded` | `character_id`, `boss_id` |
 | `notification.created` | `user_id`, `kind` (para que Discord u otros la reenvíen) |
 | `plugin.<id>.<nombre>` | Lo que defina el plugin |
@@ -158,6 +155,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 
 | Fecha | Versión | Tipo | Cambio |
 |---|---|---|---|
+| 07-12-2026 | 0.1 (borrador) | Rotura | Fuera las propuestas (D-86): `write-outcome` pierde el caso `proposed(s64)` y queda `applied \| denied`; desaparece el evento `proposal.decided`. Sin subir la versión porque el contrato sigue en borrador y solo lo usan los plugins de este repositorio (recompilados). |
 | 07-12-2026 | 0.1 (borrador) | Política | `write:guild-sync`, `write:characters` y `write:identity` ya no se pueden conceder en "proponer" (D-85): esas escrituras devuelven `applied` o `denied`, nunca `proposed`. Los tipos del WIT no cambian; un plugin que ya trataba `denied` sigue funcionando. |
 | 07-12-2026 | 0.1 (borrador) | Añadido | Interfaz `identity` (`complete-login`) y capacidad de escritura `identity`. `on-http` recibe la query en `url` y la cabecera `x-raidmgr-hook-base`. Los componentes compilados antes siguen cargando (no importan `identity`). |
 

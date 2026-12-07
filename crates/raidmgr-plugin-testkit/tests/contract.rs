@@ -132,8 +132,8 @@ async fn action_emits_namespaced_event_and_respects_write_mode() {
         t.emitted().await.unwrap(),
         vec!["plugin.raidmgr/hola.waved".to_owned()]
     );
-    // Con la escritura en "proponer", el aviso queda como propuesta.
-    t.grant("write:notifications", GrantMode::Propose)
+    // Con la escritura en "nada", el aviso no se crea (y la acción no falla).
+    t.grant("write:notifications", GrantMode::Deny)
         .await
         .unwrap();
     let user = {
@@ -152,9 +152,10 @@ async fn action_emits_namespaced_event_and_respects_write_mode() {
         u.id
     };
     t.action("wave", None, Some(user)).await.unwrap();
-    let props = t.proposals().await.unwrap();
-    assert_eq!(props.len(), 1);
-    assert_eq!(props[0].action, "notify-user");
+    let unread = raidmgr_db::notifications::unread_count(&t.db.read, user)
+        .await
+        .unwrap();
+    assert_eq!(unread, 0);
     // Acción desconocida: error del plugin.
     assert!(matches!(
         t.action("nope", None, None).await,
@@ -228,8 +229,7 @@ async fn identity_login_needs_a_direct_grant_and_a_live_state() {
             .unwrap();
     let login = format!("/login?state={state}");
 
-    // "Proponer" ni siquiera se puede conceder (D-85); en "nada" no vale.
-    assert!(t.grant("write:identity", GrantMode::Propose).await.is_err());
+    // En "nada" no vale.
     t.grant("write:identity", GrantMode::Deny).await.unwrap();
     let r = t
         .host

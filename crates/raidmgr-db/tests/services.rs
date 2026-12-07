@@ -762,7 +762,7 @@ async fn audited_writes_announce_their_area_after_commit() {
 }
 
 #[tokio::test]
-async fn syncs_install_off_and_cannot_be_proposed() {
+async fn plugin_writes_install_off() {
     let f = fx().await;
     let mut tx = f.db.begin(&f.sys).await.unwrap();
     raidmgr_db::plugins::register(
@@ -772,36 +772,20 @@ async fn syncs_install_off_and_cannot_be_proposed() {
         "0.1",
         "abc",
         &serde_json::json!({}),
-        &[],
+        &["guild".into()],
         &["guild-sync".into(), "signups".into()],
     )
     .await
     .unwrap();
-    assert_eq!(
-        domain(
-            &raidmgr_db::plugins::set_grant(
-                &mut tx,
-                "x/sync",
-                "write:guild-sync",
-                None,
-                GrantMode::Propose
-            )
-            .await
-            .unwrap_err()
-        ),
-        DomainError::ProposeNotAllowed
-    );
     tx.commit(&f.db).await.unwrap();
     let mode =
         |cap: &'static str| raidmgr_db::plugins::effective_mode(&f.db.read, "x/sync", cap, None);
+    assert_eq!(mode("read:guild").await.unwrap(), Some(GrantMode::Direct));
     assert_eq!(
         mode("write:guild-sync").await.unwrap(),
         Some(GrantMode::Deny)
     );
-    assert_eq!(
-        mode("write:signups").await.unwrap(),
-        Some(GrantMode::Propose)
-    );
+    assert_eq!(mode("write:signups").await.unwrap(), Some(GrantMode::Deny));
 }
 
 #[tokio::test]

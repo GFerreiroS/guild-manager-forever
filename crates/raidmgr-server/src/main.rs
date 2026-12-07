@@ -127,7 +127,6 @@ async fn run(cfg: Config, secrets: Secrets) -> Result<()> {
     let job_cfg = jobs::JobConfig {
         materialize_weeks: cfg.events.materialize_weeks,
         starting_soon_minutes: cfg.events.starting_soon_minutes,
-        proposal_expiry_days: cfg.plugins.proposal_expiry_days,
         max_consecutive_failures: cfg.plugins.max_consecutive_failures,
     };
     let handles = jobs::spawn_all(&db, &host, &job_cfg, &shutdown_rx);

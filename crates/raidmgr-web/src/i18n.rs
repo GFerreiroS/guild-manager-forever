@@ -157,7 +157,7 @@ mod tests {
     fn every_used_key_exists() {
         use raidmgr_domain::{
             Attendance, ClaimStatus, EventStatus, GrantMode, GuildRole, LoanStatus, LockoutSource,
-            MgmtRole, ProposalStatus, Role, SignupStatus,
+            MgmtRole, Role, SignupStatus,
         };
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut used = std::collections::BTreeSet::new();
@@ -217,10 +217,6 @@ mod tests {
                 LockoutSource::ALL.iter().map(|v| v.as_str()).collect(),
             ),
             ("grant", GrantMode::ALL.iter().map(|v| v.as_str()).collect()),
-            (
-                "proposal",
-                ProposalStatus::ALL.iter().map(|v| v.as_str()).collect(),
-            ),
             ("actor", vec!["user", "plugin", "system"]),
             ("lang", raidmgr_domain::LOCALES.to_vec()),
         ];

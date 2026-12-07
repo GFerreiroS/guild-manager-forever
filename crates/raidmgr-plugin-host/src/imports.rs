@@ -98,7 +98,7 @@ impl State {
             ))
             .map_err(map_db)?;
         match mode {
-            Some(GrantMode::Direct | GrantMode::Propose) => Ok(()),
+            Some(GrantMode::Direct) => Ok(()),
             _ => Err(wit::PluginError::PermissionDenied(format!("read:{cap}"))),
         }
     }
@@ -123,14 +123,13 @@ impl State {
             .block_on(async {
                 let actor = Actor::plugin(&id);
                 let mut tx = sh.db.begin(&actor).await?;
-                let out = submit(&mut tx, &sh.db.read, &id, op, None).await?;
+                let out = submit(&mut tx, &sh.db.read, &id, op).await?;
                 tx.commit(&sh.db).await?;
                 Ok::<_, DbError>(out)
             })
             .map_err(map_db)?;
         Ok(match outcome {
             WriteOutcome::Applied => wit::WriteOutcome::Applied,
-            WriteOutcome::Proposed(p) => wit::WriteOutcome::Proposed(p),
             WriteOutcome::Denied(c) => wit::WriteOutcome::Denied(c),
         })
     }
@@ -775,7 +774,7 @@ impl identity::Host for State {
             return Err(wit::PluginError::PermissionDenied("write:identity".into()));
         }
         let sh = self.shared()?;
-        // Crear o abrir cuentas no admite "proponer": solo vale la concesión en modo directo.
+        // Crear o abrir cuentas exige la concesión en modo directo.
         let mode = self.block(plugins::effective_mode(
             &sh.db.read,
             &self.id,

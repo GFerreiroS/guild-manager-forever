@@ -60,19 +60,17 @@ pub enum Area {
     Characters,
     Users,
     Plugins,
-    Proposals,
     Instances,
     /// Cualquier escritura auditada.
     Audit,
 }
 
 impl Area {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 6] = [
         Self::Guild,
         Self::Characters,
         Self::Users,
         Self::Plugins,
-        Self::Proposals,
         Self::Instances,
         Self::Audit,
     ];
@@ -83,7 +81,6 @@ impl Area {
             Self::Characters => "characters",
             Self::Users => "users",
             Self::Plugins => "plugins",
-            Self::Proposals => "proposals",
             Self::Instances => "instances",
             Self::Audit => "audit",
         }
@@ -96,7 +93,6 @@ impl Area {
             "character" => Some(Self::Characters),
             "app_user" => Some(Self::Users),
             "plugin" => Some(Self::Plugins),
-            "proposal" => Some(Self::Proposals),
             "instance" => Some(Self::Instances),
             _ => None,
         }

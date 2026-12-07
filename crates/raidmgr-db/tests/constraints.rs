@@ -259,10 +259,11 @@ async fn plugin_and_audit_constraints() {
             "INSERT INTO plugin_grant (plugin_id, capability, roster_id, mode, granted_at) VALUES ('raidmgr/wcl','write:lockouts',{roster},'{mode}',1)"
         )
     };
-    ok(p, "concesión global", &grant("NULL", "propose")).await;
+    ok(p, "concesión global", &grant("NULL", "deny")).await;
     rejected(p, "concesión global duplicada", &grant("NULL", "direct")).await;
     ok(p, "override por roster", &grant("2", "direct")).await;
     rejected(p, "modo inválido", &grant("3", "maybe")).await;
+    rejected(p, "ya no se propone", &grant("3", "propose")).await;
     ok(p, "auditoría", "INSERT INTO audit_log (at, actor_kind, actor_user_id, action) VALUES (1, 'user', 1, 'test')").await;
     rejected(
         p,
@@ -283,13 +284,7 @@ async fn plugin_and_audit_constraints() {
         "INSERT INTO audit_log (at, actor_kind, action) VALUES (1, 'plugin', 'x')",
     )
     .await;
-    ok(p, "propuesta", "INSERT INTO proposal (plugin_id, action, payload_json, created_at) VALUES ('raidmgr/wcl','x','{}',1)").await;
-    rejected(
-        p,
-        "propuesta decidida sin fecha",
-        "UPDATE proposal SET status = 'accepted'",
-    )
-    .await;
+    rejected(p, "sin tabla de propuestas", "INSERT INTO proposal (plugin_id, action, payload_json, created_at) VALUES ('raidmgr/wcl','x','{}',1)").await;
 }
 
 #[tokio::test]

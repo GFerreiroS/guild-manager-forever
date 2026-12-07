@@ -16,7 +16,7 @@ Un **core fino en Rust** (rosters, eventos, convocatorias, permisos, auditoría)
 - Cada roster tiene un raid líder (RL) y oficiales. Todos son miembros: el RL elige quién entra en cada raid.
 - Eventos con horario por roster (eventos recurrentes incluidos), sign-ups (sí / no / tarde / tentative / bench + comentario) y convocatoria con préstamos entre rosters.
 - Permisos por rango de la guild, rol de desarrollador, "ver como" en solo lectura y auditoría de todo.
-- Plataforma de plugins: permisos concedidos por el GM, cola de propuestas, UI declarativa.
+- Plataforma de plugins: permisos concedidos por el GM (directo o nada), UI declarativa.
 
 ## Stack
 

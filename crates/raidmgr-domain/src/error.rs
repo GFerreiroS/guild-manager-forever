@@ -113,14 +113,10 @@ pub enum DomainError {
     AttendanceTooEarly,
 
     // Plugins
-    #[error("la propuesta ya está decidida")]
-    ProposalDecided,
     #[error("el plugin no está disponible")]
     PluginUnavailable,
     #[error("el plugin ha fallado")]
     PluginFailed,
-    #[error("esta capacidad solo admite directo o nada")]
-    ProposeNotAllowed,
 }
 
 impl DomainError {
@@ -174,10 +170,8 @@ impl DomainError {
             Self::LoanAlreadyAnswered => "err-loan-already-answered",
             Self::NotALoan => "err-not-a-loan",
             Self::AttendanceTooEarly => "err-attendance-too-early",
-            Self::ProposalDecided => "err-proposal-decided",
             Self::PluginUnavailable => "err-plugin-unavailable",
             Self::PluginFailed => "err-plugin-failed",
-            Self::ProposeNotAllowed => "err-propose-not-allowed",
         }
     }
 

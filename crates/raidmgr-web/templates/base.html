@@ -26,7 +26,6 @@
     <a href="/rosters"{% if p.nav == "rosters" %} aria-current="page"{% endif %}>{{ p.t("nav-rosters") }}</a>
     <a href="/characters"{% if p.nav == "characters" %} aria-current="page"{% endif %}>{{ p.t("nav-characters") }}</a>
     {% if p.show_admin %}<a href="/admin"{% if p.nav == "admin" %} aria-current="page"{% endif %}>{{ p.t("nav-admin") }}</a>{% endif %}
-    {% if p.show_proposals %}<a href="/proposals"{% if p.nav == "proposals" %} aria-current="page"{% endif %}>{{ p.t("nav-proposals") }}</a>{% endif %}
     <a href="/notifications"{% if p.nav == "notifications" %} aria-current="page"{% endif %}>{{ p.t("nav-notifications") }}{% if p.unread > 0 %} <span class="count">{{ p.unread }}</span>{% endif %}</a>
     <a href="/profile"{% if p.nav == "profile" %} aria-current="page"{% endif %}>{{ p.user_name }}</a>
   </nav>

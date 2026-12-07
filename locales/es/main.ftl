@@ -5,7 +5,6 @@ nav-calendar = Calendario
 nav-rosters = Rosters
 nav-characters = Mis personajes
 nav-admin = Administración
-nav-proposals = Propuestas
 nav-notifications = Avisos
 footer-tz = Horas en { $tz }
 save = Guardar
@@ -221,12 +220,7 @@ developers-help = Nombres de usuario de config.toml (security.developers); se ca
 developers-never = Todavía no se ha registrado
 developers-inactive = Cuenta no activa
 
-## Propuestas y plugins
-proposals-title = Propuestas de plugins
-proposals-pending = Pendientes
-proposals-none = No hay propuestas pendientes.
-proposals-decided = Decididas recientemente
-proposals-preview = Ver el cambio
+## Plugins
 plugins-title = Plugins
 plugins-help = Permisos, configuración, secretos y estado.
 plugins-install-help = Para instalar un plugin, copia su carpeta en plugins/ y reinicia el servidor.
@@ -234,7 +228,7 @@ plugins-empty = No hay plugins instalados.
 plugins-auto-disabled = Desactivado por fallos
 plugins-installed = Instalado
 plugins-permissions = Permisos
-plugins-permissions-help = Las lecturas se conceden al instalar. Cada escritura se concede en modo directo, proponer o nada, de forma global o por roster.
+plugins-permissions-help = Las lecturas se conceden al instalar. Cada escritura se concede en modo directo o nada, de forma global o por roster; empieza en nada.
 plugins-read = Lectura
 plugins-write = Escritura
 plugins-grants = Concesiones actuales

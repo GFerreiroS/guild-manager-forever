@@ -45,7 +45,7 @@ impl Topic {
 /// Temas de una página, por su ruta. `users` son los usuarios cuyos avisos y perfil se muestran
 /// (el de la sesión y, en "ver como", el observado). Una ruta desconocida solo vigila a esos.
 pub fn topics_for(path: &str, users: &[i64]) -> Vec<Topic> {
-    use Area::{Audit, Characters, Guild, Instances, Plugins, Proposals, Users};
+    use Area::{Audit, Characters, Guild, Instances, Plugins, Users};
     use Topic::{AnyEvent, AnyRoster};
     let a = Topic::Area;
     let segs: Vec<&str> = path
@@ -75,8 +75,7 @@ pub fn topics_for(path: &str, users: &[i64]) -> Vec<Topic> {
         ["characters"] => vec![a(Characters)],
         ["characters", ..] => vec![a(Characters), AnyRoster, a(Plugins), a(Instances)],
         ["profile", ..] => vec![a(Characters), a(Plugins)],
-        ["proposals", ..] => vec![a(Proposals)],
-        ["admin"] => vec![a(Users), a(Characters), a(Proposals), a(Plugins)],
+        ["admin"] => vec![a(Users), a(Characters), a(Plugins)],
         ["admin", "guild", ..] => vec![a(Guild), a(Characters), a(Plugins)],
         ["admin", "users" | "view-as" | "developers", ..] => vec![a(Users)],
         ["admin", "characters", ..] => vec![a(Characters), a(Guild)],

@@ -42,7 +42,6 @@ job_timeout_ms = 30000                      # on-event, on-schedule
 memory_limit_mb = 64
 max_http_response_mb = 10
 max_consecutive_failures = 5
-proposal_expiry_days = 14
 
 [i18n]
 fallback_locale = "en"                      # el idioma por defecto de la guild se elige en la web

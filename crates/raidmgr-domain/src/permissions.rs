@@ -50,10 +50,6 @@ pub enum Action {
     ManageCharacters,
     /// Lockouts manuales.
     RecordLockouts,
-    /// Decidir propuestas de plugins de un roster.
-    DecideRosterProposal(i64),
-    /// Decidir propuestas de plugins globales.
-    DecideGlobalProposal,
     /// Activar y configurar un plugin en su roster.
     ConfigureRosterPlugin(i64),
     /// Conceder permisos a plugins y configuración global.
@@ -138,17 +134,15 @@ impl Principal {
             | Action::ApproveUsers
             | Action::ManageCharacters
             | Action::RecordLockouts
-            | Action::DecideGlobalProposal
             | Action::ViewAuditAll
             | Action::ViewAs => officer,
             Action::AssignOfficer(r)
             | Action::SetMinimums(r)
             | Action::ConfigureRosterPlugin(r)
             | Action::ViewAuditRoster(r) => officer || self.is_leader_of(r),
-            Action::ManageMembers(r)
-            | Action::ManageLineup(r)
-            | Action::MarkAttendance(r)
-            | Action::DecideRosterProposal(r) => officer || self.is_staff_of(r),
+            Action::ManageMembers(r) | Action::ManageLineup(r) | Action::MarkAttendance(r) => {
+                officer || self.is_staff_of(r)
+            }
             Action::ManageSchedule {
                 roster_id,
                 has_leader,
@@ -321,14 +315,6 @@ mod tests {
     #[test]
     fn manual_characters() {
         row(Action::ManageCharacters, [N, N, N, Y, Y, Y]);
-    }
-    #[test]
-    fn roster_proposals() {
-        row(Action::DecideRosterProposal(R), [N, Y, Y, Y, Y, Y]);
-    }
-    #[test]
-    fn global_proposals() {
-        row(Action::DecideGlobalProposal, [N, N, N, Y, Y, Y]);
     }
     #[test]
     fn roster_plugins() {

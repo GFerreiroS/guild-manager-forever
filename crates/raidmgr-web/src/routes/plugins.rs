@@ -72,8 +72,8 @@ struct DetailPage {
     name: String,
     description: String,
     read: Vec<String>,
-    /// Escrituras que pide, con los modos que admite cada una (D-85).
-    write: Vec<(String, Vec<&'static str>)>,
+    write: Vec<String>,
+    modes: Vec<&'static str>,
     network: Vec<String>,
     events: Vec<String>,
     /// Concesiones con el nombre de su roster (vacío si es global).
@@ -122,16 +122,8 @@ pub async fn detail(
             .unwrap_or_default()
             .to_owned(),
         read: strings(&m, &["permissions", "read"]),
-        write: strings(&m, &["permissions", "write"])
-            .into_iter()
-            .map(|c| {
-                let modes = GrantMode::options_for(&c)
-                    .into_iter()
-                    .map(GrantMode::as_str)
-                    .collect();
-                (c, modes)
-            })
-            .collect(),
+        write: strings(&m, &["permissions", "write"]),
+        modes: GrantMode::ALL.iter().map(|m| m.as_str()).collect(),
         network: strings(&m, &["permissions", "network"]),
         events: strings(&m, &["events", "subscribe"]),
         secret_declared: strings(&m, &["secrets", "names"]),

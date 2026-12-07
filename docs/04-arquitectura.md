@@ -45,14 +45,13 @@ Regla: la lógica de negocio vive en `domain`. Los handlers de `web` solo valida
 ## Escrituras de plugins
 
 El plugin llama a una función de escritura del host. El host:
-1. Comprueba la concesión (`direct`, `propose` o `deny`) para esa capacidad y ese ámbito.
-2. `deny` → devuelve `denied`.
-3. `propose` → crea una fila en `proposal` y devuelve `proposed(id)`. Cuando una persona la acepta, se ejecuta como una escritura normal, auditada con el plugin y la persona.
-4. `direct` → ejecuta el mismo flujo que una escritura de usuario (validación de dominio, transacción, auditoría con `actor_kind = 'plugin'`) y devuelve `applied`.
+1. Comprueba la concesión (`direct` o `deny`) para esa capacidad y ese ámbito. No hay propuestas (D-86).
+2. `deny` (o sin concesión) → devuelve `denied`.
+3. `direct` → ejecuta el mismo flujo que una escritura de usuario (validación de dominio, transacción, auditoría con `actor_kind = 'plugin'`) y devuelve `applied`.
 
 ## Tiempo real (SSE)
 
-- Tras cada commit, la BD publica en un `tokio::sync::broadcast` qué cambió (`Change`): `event:<id>`, `roster:<id>`, `user:<id>` o una zona (`guild`, `characters`, `users`, `plugins`, `proposals`, `instances`, `audit`). Las zonas salen solas de la auditoría por el tipo de entidad; el almacén de un plugin avisa de `plugins` cuando escribe (no al pintar un panel, para no entrar en bucle).
+- Tras cada commit, la BD publica en un `tokio::sync::broadcast` qué cambió (`Change`): `event:<id>`, `roster:<id>`, `user:<id>` o una zona (`guild`, `characters`, `users`, `plugins`, `instances`, `audit`). Las zonas salen solas de la auditoría por el tipo de entidad; el almacén de un plugin avisa de `plugins` cuando escribe (no al pintar un panel, para no entrar en bucle).
 - Cada pestaña abre **un** stream: `GET /live?path=<ruta>`. `routes/live.rs` traduce la ruta a los temas que esa página muestra (p. ej. `/rosters/3` → `roster:3`, cualquier evento, personajes, plugins, instancias; siempre el `user:<id>` propio para los avisos de la cabecera).
 - El stream solo envía el nombre del tema, nunca datos. `assets/app.js` vuelve a pedir la página con la sesión y cambia el `<main>` y la cabecera. Así los permisos y el "ver como" se comprueban como en cualquier petición.
 - No pisa al usuario: si está escribiendo (foco o formulario con cambios sin guardar), arrastrando o esperando una respuesta, espera. Mientras, las zonas marcadas `data-live-part` (la convocatoria de un evento) se refrescan por su cuenta.
@@ -66,7 +65,6 @@ El plugin llama a una función de escritura del host. El host:
 | Generar eventos de las series | Al arrancar y cada día |
 | Repartir eventos del outbox a plugins | Continuo (despierta tras cada commit), con backoff exponencial por fallo |
 | Tareas programadas de plugins | Según su manifiesto |
-| Caducar propuestas antiguas | Cada hora |
 | Avisar de rosters sin RL | Al quedar vacante y cada día |
 | Limpieza de outbox entregado | Cada día |
 

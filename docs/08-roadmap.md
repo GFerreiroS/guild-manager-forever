@@ -96,11 +96,11 @@ Cada paso deja el proyecto compilando y con el CI en verde.
 - SSE en las páginas de evento y convocatoria.
 
 ### 15. Plataforma de plugins
-- Host wasmtime: carga, precompilación, límites, concesiones, propuestas, `plugin-data`, `kv`, secretos cifrados, `outbound-http` con lista de dominios, eventos y tareas programadas.
+- Host wasmtime: carga, precompilación, límites, concesiones, `plugin-data`, `kv`, secretos cifrados, `outbound-http` con lista de dominios, eventos y tareas programadas.
 - UI declarativa pintada en los huecos de la web.
-- Pantallas: plugins (permisos, configuración, estado) y bandeja de propuestas.
+- Pantallas: plugins (permisos, configuración, estado). (La bandeja de propuestas se quitó después, D-86.)
 - `raidmgr-plugin-sdk`, `raidmgr-plugin-testkit` y `plugins-examples/hola`.
-- **Hecho cuando:** el plugin de ejemplo muestra un panel, recibe un evento y una escritura suya en modo "proponer" aparece en la bandeja.
+- **Hecho cuando:** el plugin de ejemplo muestra un panel, recibe un evento y una escritura suya respeta la concesión.
 
 ### 16. RGPD e idiomas
 - Exportar y anonimizar un usuario.

@@ -13,7 +13,6 @@ use tokio::sync::watch;
 use tracing::{Instrument, info, info_span, warn};
 
 const MINUTE: Duration = Duration::from_mins(1);
-const HOUR: Duration = Duration::from_hours(1);
 const DAY: Duration = Duration::from_hours(24);
 const DAY_MS: i64 = 86_400_000;
 
@@ -21,7 +20,6 @@ const DAY_MS: i64 = 86_400_000;
 pub struct JobConfig {
     pub materialize_weeks: u32,
     pub starting_soon_minutes: i64,
-    pub proposal_expiry_days: i64,
     pub max_consecutive_failures: i64,
 }
 
@@ -45,13 +43,6 @@ pub fn spawn_all(
         handles.push(periodic("tick", MINUTE, shutdown.clone(), move || {
             let (db, cfg) = (db.clone(), cfg.clone());
             async move { tick(&db, &cfg).await }
-        }));
-    }
-    {
-        let (db, cfg) = (db.clone(), cfg.clone());
-        handles.push(periodic("proposals", HOUR, shutdown.clone(), move || {
-            let (db, cfg) = (db.clone(), cfg.clone());
-            async move { expire_proposals(&db, &cfg).await }
         }));
     }
     {
@@ -141,17 +132,6 @@ async fn tick(db: &Db, cfg: &JobConfig) -> anyhow::Result<()> {
     let mut tx = db.begin(&actor).await?;
     events::tick(&mut tx, cfg.starting_soon_minutes).await?;
     tx.commit(db).await?;
-    Ok(())
-}
-
-async fn expire_proposals(db: &Db, cfg: &JobConfig) -> anyhow::Result<()> {
-    let actor = Actor::system();
-    let mut tx = db.begin(&actor).await?;
-    let n = plugins::expire_proposals(&mut tx, cfg.proposal_expiry_days * DAY_MS).await?;
-    tx.commit(db).await?;
-    if n > 0 {
-        info!(expired = n, "propuestas caducadas");
-    }
     Ok(())
 }
 

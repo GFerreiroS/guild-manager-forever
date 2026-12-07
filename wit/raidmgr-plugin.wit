@@ -45,11 +45,10 @@ interface types {
         internal(string),
     }
 
-    /// Resultado de cualquier escritura. El modo lo decide la concesión del GM, no el plugin.
+    /// Resultado de cualquier escritura: se aplica o se deniega según la concesión del GM
+    /// ("directo" o "nada"), nunca según el plugin.
     variant write-outcome {
         applied,
-        /// Se creó una propuesta con este id; una persona la aceptará o rechazará.
-        proposed(s64),
         denied(string),
     }
 

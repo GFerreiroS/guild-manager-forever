@@ -48,7 +48,7 @@ pub struct TestHost {
 
 impl TestHost {
     /// Instala el plugin (manifiesto + `.wasm`), lo activa y concede sus escrituras en modo
-    /// **directo** (cámbialo con [`TestHost::grant`] para probar propuestas).
+    /// **directo** (cámbialo con [`TestHost::grant`] para probar el modo "nada").
     pub async fn new(manifest_path: impl AsRef<Path>, wasm_path: impl AsRef<Path>) -> Result<Self> {
         Self::with_config(manifest_path, wasm_path, HostConfig::default()).await
     }
@@ -245,15 +245,6 @@ impl TestHost {
             .into_iter()
             .filter(|e| e.origin_plugin_id.as_deref() == Some(self.plugin_id.as_str()))
             .map(|e| e.kind)
-            .collect())
-    }
-
-    /// Propuestas pendientes creadas por el plugin.
-    pub async fn proposals(&self) -> Result<Vec<plugins::Proposal>> {
-        Ok(plugins::proposals(&self.db.read, true, 100)
-            .await?
-            .into_iter()
-            .filter(|p| p.plugin_id == self.plugin_id)
             .collect())
     }
 }

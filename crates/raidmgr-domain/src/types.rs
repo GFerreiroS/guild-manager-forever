@@ -116,45 +116,8 @@ text_enum!(
 );
 
 text_enum!(
-    /// Modo de una concesión a un plugin.
-    GrantMode { Direct => "direct", Propose => "propose", Deny => "deny" }
-);
-
-/// Escrituras de plugin que solo admiten "directo" o "nada", nunca "proponer" (D-85): las
-/// sincronizaciones masivas (una propuesta por pj llenaría la bandeja y aceptarlas tarde
-/// aplicaría datos viejos) y la identidad (un login no puede esperar a que alguien lo acepte).
-pub const DIRECT_ONLY_WRITES: [&str; 3] = ["guild-sync", "characters", "identity"];
-
-impl GrantMode {
-    /// ¿Se puede conceder este modo a esta capacidad (`write:x` o `x`)?
-    pub fn allowed_for(self, capability: &str) -> bool {
-        let cap = capability.strip_prefix("write:").unwrap_or(capability);
-        self != Self::Propose || !DIRECT_ONLY_WRITES.contains(&cap)
-    }
-
-    /// Modo con el que se instala un plugin nuevo para una escritura: "proponer", o "nada" si
-    /// la capacidad no admite proponer (el GM la activa a mano).
-    pub fn default_for_write(capability: &str) -> Self {
-        if Self::Propose.allowed_for(capability) {
-            Self::Propose
-        } else {
-            Self::Deny
-        }
-    }
-
-    /// Modos que se ofrecen para una capacidad.
-    pub fn options_for(capability: &str) -> Vec<Self> {
-        Self::ALL
-            .iter()
-            .copied()
-            .filter(|m| m.allowed_for(capability))
-            .collect()
-    }
-}
-
-text_enum!(
-    /// Estado de una propuesta de plugin.
-    ProposalStatus { Pending => "pending", Accepted => "accepted", Rejected => "rejected", Expired => "expired", Failed => "failed" }
+    /// Modo de una concesión a un plugin: la escritura se aplica o se deniega (D-86).
+    GrantMode { Direct => "direct", Deny => "deny" }
 );
 
 /// Roles posibles de un personaje en un roster. Al menos uno.
@@ -207,34 +170,6 @@ mod tests {
             assert_eq!(r.as_str().parse::<Attendance>().ok(), Some(*r));
         }
         assert!("x".parse::<Role>().is_err());
-    }
-
-    #[test]
-    fn syncs_and_identity_cannot_be_proposed() {
-        for cap in [
-            "guild-sync",
-            "write:guild-sync",
-            "write:characters",
-            "write:identity",
-        ] {
-            assert!(!GrantMode::Propose.allowed_for(cap), "{cap}");
-            assert!(GrantMode::Direct.allowed_for(cap));
-            assert!(GrantMode::Deny.allowed_for(cap));
-            assert_eq!(GrantMode::default_for_write(cap), GrantMode::Deny);
-            assert_eq!(
-                GrantMode::options_for(cap),
-                vec![GrantMode::Direct, GrantMode::Deny]
-            );
-        }
-        for cap in [
-            "write:signups",
-            "attendance",
-            "write:lockouts",
-            "notifications",
-        ] {
-            assert!(GrantMode::Propose.allowed_for(cap), "{cap}");
-            assert_eq!(GrantMode::default_for_write(cap), GrantMode::Propose);
-        }
     }
 
     #[test]

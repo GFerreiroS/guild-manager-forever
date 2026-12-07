@@ -81,7 +81,6 @@ pub struct Plugins {
     pub memory_limit_mb: u64,
     pub max_http_response_mb: u64,
     pub max_consecutive_failures: i64,
-    pub proposal_expiry_days: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -154,7 +153,6 @@ impl Default for Plugins {
             memory_limit_mb: 64,
             max_http_response_mb: 10,
             max_consecutive_failures: 5,
-            proposal_expiry_days: 14,
         }
     }
 }

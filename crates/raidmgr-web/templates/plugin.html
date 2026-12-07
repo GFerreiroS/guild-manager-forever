@@ -17,11 +17,11 @@
   <p>{% for c in read %}<span class="tag">{{ c }}</span> {% endfor %}{% if read.is_empty() %}—{% endif %}</p>
   <h3>{{ p.t("plugins-write") }}</h3>
   {% if write.is_empty() %}<p>—</p>{% endif %}
-  {% for (c, modes) in write %}
+  {% for c in write %}
   <form method="post" action="/admin/plugins/{{ pl.id }}/grant" class="inline-form">
     <input type="hidden" name="capability" value="write:{{ c }}">
     <strong>{{ c }}</strong>
-    <select name="mode" aria-label="{{ c }}"{% if p.read_only() %} disabled{% endif %}>{% for m in modes %}<option value="{{ m }}"{% if self.grant_mode(&format!("write:{c}")) == *m %} selected{% endif %}>{{ p.label("grant", m) }}</option>{% endfor %}</select>
+    <select name="mode" aria-label="{{ c }}"{% if p.read_only() %} disabled{% endif %}>{% for m in modes %}<option value="{{ m }}"{% if self.grant_mode(&format!("write:{c}")) == **m %} selected{% endif %}>{{ p.label("grant", m) }}</option>{% endfor %}</select>
     <select name="roster_id" aria-label="{{ p.t("field-roster") }}"{% if p.read_only() %} disabled{% endif %}><option value="">{{ p.t("plugins-global") }}</option>{% for r in rosters %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
     {% if !p.read_only() %}<button class="small">{{ p.t("save") }}</button>{% endif %}
   </form>

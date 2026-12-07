@@ -23,7 +23,7 @@ Un gestor de raids para una hermandad grande de **World of Warcraft: Forever**: 
 2. **Self-hosting trivial.** Un binario y un archivo de base de datos.
 3. **No reimplementar.** APIs públicas y servicios de terceros, siempre detrás de un plugin.
 4. **Core fino, plugins potentes.** El core sabe de rosters y raids; el resto, plugins.
-5. **Los humanos deciden.** Los plugins pueden proponer cambios; el GM decide qué pueden hacer directamente.
+5. **Los humanos deciden.** El GM decide qué puede escribir cada plugin; lo que escribe queda auditado.
 6. **Transparencia.** Todo queda auditado. Hasta el rol de desarrollador es visible para el GM.
 7. **Nada se pierde.** El historial se conserva siempre.
 

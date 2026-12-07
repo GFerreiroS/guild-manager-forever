@@ -20,7 +20,7 @@ pub use manifest::{API_VERSION, Manifest};
 pub use runtime::{HostConfig, HostError};
 pub use secrets::{SecretError, SecretKey};
 pub use view::{BadgeLevel, Component, PanelView, Slot, safe_link};
-pub use write::{WriteOp, WriteOutcome, decide_proposal, submit};
+pub use write::{WriteOp, WriteOutcome, submit};
 
 use crate::runtime::{Shared, core_event, hook_response, panel_view, wit, wit_slot, wui};
 

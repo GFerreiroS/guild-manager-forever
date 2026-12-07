@@ -1,11 +1,11 @@
 //! Plugins: instalación, concesiones, configuración, secretos (cifrados fuera de aquí),
 //! datos, almacén privado, tareas programadas, propuestas y logs.
 
-use raidmgr_domain::{DomainError, GrantMode, ProposalStatus};
+use raidmgr_domain::{DomainError, GrantMode};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::{DbResult, Tx, audit, outbox};
+use crate::{DbResult, Tx, audit};
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct PluginRow {
@@ -56,7 +56,7 @@ pub enum Registered {
 /// Registra o actualiza un plugin copiado a mano en `plugins/`.
 ///
 /// Un plugin nuevo queda **desactivado**, con lecturas concedidas y escrituras en modo
-/// **proponer**; el GM revisa y lo activa. En una actualización, las capacidades nuevas quedan
+/// **nada** (D-86); el GM revisa y las activa. En una actualización, las capacidades nuevas quedan
 /// sin conceder (equivale a `deny`) hasta que el GM las apruebe.
 pub async fn register(
     tx: &mut Tx<'_>,
@@ -92,9 +92,8 @@ pub async fn register(
                 insert_grant(tx, id, &format!("read:{cap}"), None, GrantMode::Direct).await?;
             }
             for cap in write_caps {
-                let cap = format!("write:{cap}");
-                let mode = GrantMode::default_for_write(&cap);
-                insert_grant(tx, id, &cap, None, mode).await?;
+                // Las escrituras empiezan en "nada": el GM las activa a mano (D-86).
+                insert_grant(tx, id, &format!("write:{cap}"), None, GrantMode::Deny).await?;
             }
             audit::record(
                 tx,
@@ -293,9 +292,6 @@ pub async fn set_grant(
     roster_id: Option<i64>,
     mode: GrantMode,
 ) -> DbResult<()> {
-    if !mode.allowed_for(capability) {
-        return Err(DomainError::ProposeNotAllowed.into());
-    }
     let before = sqlx::query_scalar!(
         "SELECT mode FROM plugin_grant WHERE plugin_id = ? AND capability = ? AND COALESCE(roster_id, 0) = COALESCE(?, 0)",
         plugin_id,
@@ -715,152 +711,4 @@ pub async fn prune_logs(pool: &sqlx::SqlitePool, before: i64) -> DbResult<u64> {
         .execute(pool)
         .await?
         .rows_affected())
-}
-
-// ---------------------------------------------------------------------------
-// Propuestas
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-pub struct Proposal {
-    pub id: i64,
-    pub plugin_id: String,
-    pub action: String,
-    pub payload_json: String,
-    pub reason: Option<String>,
-    pub scope_roster_id: Option<i64>,
-    pub status: String,
-    pub created_at: i64,
-    pub decided_by: Option<i64>,
-    pub decided_at: Option<i64>,
-    pub result_json: Option<String>,
-}
-
-/// Crea una propuesta (el actor de `tx` es el plugin).
-pub async fn propose(
-    tx: &mut Tx<'_>,
-    action: &str,
-    payload: &Value,
-    reason: Option<&str>,
-    scope_roster_id: Option<i64>,
-) -> DbResult<i64> {
-    let plugin_id = tx
-        .actor
-        .plugin_id()
-        .ok_or(DomainError::Forbidden)?
-        .to_owned();
-    let p = payload.to_string();
-    let now = tx.now;
-    let id = sqlx::query_scalar!(
-        r#"INSERT INTO proposal (plugin_id, action, payload_json, reason, scope_roster_id, created_at)
-           VALUES (?, ?, ?, ?, ?, ?) RETURNING id AS "id!""#,
-        plugin_id,
-        action,
-        p,
-        reason,
-        scope_roster_id,
-        now
-    )
-    .fetch_one(&mut *tx.tx)
-    .await?;
-    audit::record(
-        tx,
-        "proposal.create",
-        "proposal",
-        id,
-        None,
-        Some(&json!({ "action": action, "payload": payload, "roster_id": scope_roster_id })),
-    )
-    .await?;
-    Ok(id)
-}
-
-pub async fn get_proposal(pool: &sqlx::SqlitePool, id: i64) -> DbResult<Option<Proposal>> {
-    Ok(sqlx::query_as!(
-        Proposal,
-        "SELECT id, plugin_id, action, payload_json, reason, scope_roster_id, status, created_at, decided_by, decided_at, result_json
-         FROM proposal WHERE id = ?",
-        id
-    )
-    .fetch_optional(pool)
-    .await?)
-}
-
-/// Propuestas (pendientes o todas) más recientes primero.
-pub async fn proposals(
-    pool: &sqlx::SqlitePool,
-    only_pending: bool,
-    limit: i64,
-) -> DbResult<Vec<Proposal>> {
-    let p = i64::from(only_pending);
-    Ok(sqlx::query_as!(
-        Proposal,
-        "SELECT id, plugin_id, action, payload_json, reason, scope_roster_id, status, created_at, decided_by, decided_at, result_json
-         FROM proposal WHERE (? = 0 OR status = 'pending') ORDER BY id DESC LIMIT ?",
-        p,
-        limit
-    )
-    .fetch_all(pool)
-    .await?)
-}
-
-/// Marca la decisión (el cambio en sí lo aplica el host de plugins en la misma transacción).
-pub async fn decide(
-    tx: &mut Tx<'_>,
-    id: i64,
-    status: ProposalStatus,
-    result: Option<&Value>,
-) -> DbResult<()> {
-    let current = sqlx::query_scalar!("SELECT status FROM proposal WHERE id = ?", id)
-        .fetch_optional(&mut *tx.tx)
-        .await?
-        .ok_or(DomainError::NotFound)?;
-    if current != ProposalStatus::Pending.as_str() {
-        return Err(DomainError::ProposalDecided.into());
-    }
-    let s = status.as_str();
-    let now = tx.now;
-    let by = tx.actor.user_id();
-    let r = result.map(Value::to_string);
-    sqlx::query!(
-        "UPDATE proposal SET status = ?, decided_by = ?, decided_at = ?, result_json = ? WHERE id = ?",
-        s,
-        by,
-        now,
-        r,
-        id
-    )
-    .execute(&mut *tx.tx)
-    .await?;
-    audit::record(
-        tx,
-        "proposal.decide",
-        "proposal",
-        id,
-        Some(&json!({ "status": "pending" })),
-        Some(&json!({ "status": s, "result": result })),
-    )
-    .await?;
-    outbox::emit(
-        tx,
-        "proposal.decided",
-        &json!({ "proposal_id": id, "decision": s }),
-    )
-    .await?;
-    Ok(())
-}
-
-/// Caduca las propuestas pendientes más antiguas que `max_age_ms`.
-pub async fn expire_proposals(tx: &mut Tx<'_>, max_age_ms: i64) -> DbResult<usize> {
-    let cutoff = tx.now - max_age_ms;
-    let ids = sqlx::query_scalar!(
-        r#"SELECT id AS "id!" FROM proposal WHERE status = 'pending' AND created_at < ?"#,
-        cutoff
-    )
-    .fetch_all(&mut *tx.tx)
-    .await?;
-    for id in &ids {
-        decide(tx, *id, ProposalStatus::Expired, None).await?;
-    }
-    Ok(ids.len())
 }

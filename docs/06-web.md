@@ -14,7 +14,7 @@
 ## Navegación
 
 ```
-Inicio · Calendario · Rosters · Mis personajes · [Administración] · [Bandeja de propuestas] · Avisos · Perfil
+Inicio · Calendario · Rosters · Mis personajes · [Administración] · Avisos · Perfil
 ```
 
 Lo que va entre corchetes solo aparece con permisos.
@@ -76,10 +76,6 @@ Lo que va entre corchetes solo aparece con permisos.
 - Idioma.
 - Vincular Discord (Fase 2).
 - Exportar mis datos (JSON) y borrar mi cuenta (RGPD).
-
-### Bandeja de propuestas
-- Propuestas de plugins pendientes de mi ámbito (mis rosters o globales): plugin, acción, motivo, vista previa del cambio.
-- Aceptar / Rechazar (con comentario opcional). Historial.
 
 ### Administración
 | Sección | Quién | Contenido |
