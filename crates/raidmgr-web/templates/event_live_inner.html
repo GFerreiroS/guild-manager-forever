@@ -2,40 +2,45 @@
 <div id="live" data-live-part hx-get="/events/{{ e.id }}/live" hx-trigger="refresh-live from:body" hx-swap="outerHTML">
 {% if live.show_lineup %}
 <section class="lineup" data-event="{{ e.id }}">
-  <h2>{{ p.t("event-lineup") }} <span class="counter">{{ live.count }} / {{ e.roster_size }}</span>
-    {% if let Some(at) = e.lineup_published_at %}<span class="badge ok">{{ p.t1("event-published", "when", p.dt(at)) }}</span>{% else %}<span class="badge">{{ p.t("event-draft") }}</span>{% endif %}
-  </h2>
-  {% for w in live.warnings %}<p class="flash warn">{{ w }}</p>{% endfor %}
+  <div class="lineup-head">
+    <h2>{{ p.icon("megaphone")|safe }}{{ p.t("event-lineup") }} <span class="counter{% if live.full() %} full{% endif %}">{{ live.count }} / {{ e.roster_size }}</span></h2>
+    {% if let Some(at) = e.lineup_published_at %}<span class="badge ok">{{ p.icon("check")|safe }}{{ p.t1("event-published", "when", p.dt(at)) }}</span>{% else %}<span class="badge">{{ p.icon("pencil")|safe }}{{ p.t("event-draft") }}</span>{% endif %}
+  </div>
+  {% for w in live.warnings %}<p class="flash warn">{{ p.icon("warn")|safe }}{{ w }}</p>{% endfor %}
   <div class="lineup-cols">
   {% for role in ["tank", "heal", "dps"] %}
-    <div class="col">
-      <h3>{{ p.label("role", role) }} ({{ live.by_role(role).len() }})</h3>
+    <div class="col col-{{ role }}">
+      <div class="col-head">{{ p.role_icon(role)|safe }}{{ p.label("role", role) }}<span class="n{% if live.short(role) %} chip danger{% endif %}">{{ live.by_role(role).len() }}{% if let Some(min) = live.min_for(role) %} / {{ min }}{% endif %}</span></div>
       <ul class="dropzone" data-role="{{ role }}"{% if !live.can_lineup || p.read_only() %} data-locked="1"{% endif %}>
       {% for sv in live.by_role(role) %}
         <li data-character-id="{{ sv.s.character_id }}" class="slot{% if p.is_str(sv.s.loan_status, "declined") %} declined{% endif %}">
-          <span class="{{ p.class_css(sv.s.class_id) }}">{{ sv.s.display() }}</span>
-          {% if sv.s.source == "loan" %}<span class="badge info">{{ p.t("event-loan") }}: {{ p.opt_label("loan", sv.s.loan_status) }}</span>{% endif %}
-          {% if sv.locked %}<span class="badge danger">{{ p.t("event-lockout") }}</span>{% endif %}
+          {% if live.can_lineup && !p.read_only() %}{{ p.icon("grip")|safe }}{% endif %}
+          <a class="who {{ p.class_css(sv.s.class_id) }}" href="/characters/{{ sv.s.character_id }}">{{ p.avatar(sv.s.character_id, sv.s.class_id, "sm")|safe }}<span class="name">{{ sv.s.display() }}</span></a>
+          {% if sv.s.source == "loan" %}<span class="chip info">{{ p.icon("swap")|safe }}{{ p.t("event-loan") }}: {{ p.opt_label("loan", sv.s.loan_status) }}</span>{% endif %}
+          {% if sv.locked %}<span class="chip danger">{{ p.icon("lock")|safe }}{{ p.t("event-lockout") }}</span>{% endif %}
           {% for (label, level) in sv.badges %}<span class="badge {{ level }}">{{ label }}</span>{% endfor %}
           {% if sv.can_answer && !p.read_only() %}
-            <form method="post" action="/events/{{ e.id }}/loan/{{ sv.s.character_id }}" class="inline"><input type="hidden" name="accept" value="1"><button class="small primary">{{ p.t("event-loan-accept") }}</button></form>
-            <form method="post" action="/events/{{ e.id }}/loan/{{ sv.s.character_id }}" class="inline"><input type="hidden" name="accept" value="0"><button class="small danger">{{ p.t("event-loan-decline") }}</button></form>
+            <form method="post" action="/events/{{ e.id }}/loan/{{ sv.s.character_id }}" class="inline"><input type="hidden" name="accept" value="1"><button class="small ok">{{ p.icon("check")|safe }}{{ p.t("event-loan-accept") }}</button></form>
+            <form method="post" action="/events/{{ e.id }}/loan/{{ sv.s.character_id }}" class="inline"><input type="hidden" name="accept" value="0"><button class="small danger">{{ p.icon("x")|safe }}{{ p.t("event-loan-decline") }}</button></form>
           {% endif %}
           {% if live.can_lineup && !p.read_only() %}
           <span class="slot-actions">
-            <form method="post" action="/events/{{ e.id }}/lineup/{{ sv.s.character_id }}/role" class="inline">
-              <select name="role" aria-label="{{ p.t("field-role") }}">{% for r in ["tank", "heal", "dps"] %}<option value="{{ r }}"{% if sv.s.role == *r %} selected{% endif %}>{{ p.label("role", r) }}</option>{% endfor %}</select>
-              <button class="small">{{ p.t("save") }}</button>
-            </form>
-            <form method="post" action="/events/{{ e.id }}/lineup/{{ sv.s.character_id }}/remove" class="inline"><button class="small danger" aria-label="{{ p.t("remove") }}">✕</button></form>
+            {% for r in ["tank", "heal", "dps"] %}{% if sv.s.role != *r %}
+            <form method="post" action="/events/{{ e.id }}/lineup/{{ sv.s.character_id }}/role" class="inline"><input type="hidden" name="role" value="{{ r }}"><button class="icon to-{{ r }}" aria-label="{{ p.t1("event-move-to", "role", p.label("role", r)) }}" title="{{ p.t1("event-move-to", "role", p.label("role", r)) }}">{{ p.icon(r)|safe }}</button></form>
+            {% endif %}{% endfor %}
+            <form method="post" action="/events/{{ e.id }}/lineup/{{ sv.s.character_id }}/remove" class="inline"><button class="icon rm" aria-label="{{ p.t("remove") }}" title="{{ p.t("remove") }}">{{ p.icon("x")|safe }}</button></form>
           </span>
           {% endif %}
           {% if live.can_attendance && live.started && !p.read_only() %}
-          <form method="post" action="/events/{{ e.id }}/lineup/{{ sv.s.character_id }}/attendance" class="inline">
-            <select name="value" aria-label="{{ p.t("field-attendance") }}">{% for a in ["present", "late", "no_show", "excused"] %}<option value="{{ a }}"{% if p.is_str(sv.s.attendance, a) %} selected{% endif %}>{{ p.label("attendance", a) }}</option>{% endfor %}</select>
-            <button class="small">{{ p.t("save") }}</button>
+          <form method="post" action="/events/{{ e.id }}/lineup/{{ sv.s.character_id }}/attendance" class="attendance">
+            <div class="seg compact icons" role="radiogroup" aria-label="{{ p.t("field-attendance") }}">
+            {% for a in ["present", "late", "no_show", "excused"] %}
+              <label title="{{ p.label("attendance", a) }}"><input type="radio" name="value" value="{{ a }}" data-autosubmit{% if p.is_str(sv.s.attendance, a) %} checked{% endif %}><span class="{{ p.attendance_tone(a) }}">{{ p.attendance_icon(a)|safe }}<span class="sr">{{ p.label("attendance", a) }}</span></span></label>
+            {% endfor %}
+            </div>
+            <button class="small js-hide">{{ p.t("save") }}</button>
           </form>
-          {% else if let Some(a) = sv.s.attendance %}<span class="badge">{{ p.label("attendance", a) }}</span>{% endif %}
+          {% else if let Some(a) = sv.s.attendance %}<span class="chip {{ p.attendance_tone(a) }}">{{ p.attendance_icon(a)|safe }}{{ p.label("attendance", a) }}</span>{% endif %}
         </li>
       {% endfor %}
       </ul>
@@ -44,57 +49,66 @@
   </div>
   {% if live.can_lineup && !p.read_only() %}
   <div class="col candidates">
-    <h3>{{ p.t("event-candidates") }} ({{ live.candidates.len() }})</h3>
+    <div class="col-head">{{ p.icon("rosters")|safe }}{{ p.t("event-candidates") }}<span class="n">{{ live.candidates.len() }}</span></div>
     <ul class="dropzone" data-role="">
     {% for c in live.candidates %}
       <li data-character-id="{{ c.character_id }}" class="slot">
-        <span class="{{ p.class_css(c.class_id) }}">{{ c.name }}</span>
-        {% if let Some(s) = c.status %}<span class="badge">{{ p.label("status", s) }}</span>{% else %}<span class="badge">{{ p.t("home-no-answer") }}</span>{% endif %}
-        {% if let Some(r) = c.role %}<span class="muted small">{{ p.label("role", r) }}</span>{% endif %}
-        {% if c.volunteer %}<span class="badge info">{{ p.t("event-volunteer") }}</span>{% endif %}
-        {% if c.locked %}<span class="badge danger">{{ p.t("event-lockout") }}</span>{% endif %}
-        {% if let Some(cm) = c.comment %}<span class="comment">“{{ cm }}”</span>{% endif %}
+        {{ p.icon("grip")|safe }}
+        <a class="who {{ p.class_css(c.class_id) }}" href="/characters/{{ c.character_id }}">{{ p.avatar(c.character_id, c.class_id, "sm")|safe }}<span class="name">{{ c.name }}</span></a>
+        {% if let Some(s) = c.status %}<span class="chip st-{{ s }}" title="{{ p.label("status", s) }}">{{ p.status_icon(s)|safe }}{{ p.label("status", s) }}</span>{% else %}<span class="chip">{{ p.t("home-no-answer") }}</span>{% endif %}
+        {% if let Some(r) = c.role %}<span title="{{ p.label("role", r) }}">{{ p.role_icon(r)|safe }}</span>{% endif %}
+        {% if c.volunteer %}<span class="chip info">{{ p.t("event-volunteer") }}</span>{% endif %}
+        {% if c.locked %}<span class="chip danger">{{ p.icon("lock")|safe }}{{ p.t("event-lockout") }}</span>{% endif %}
         <span class="slot-actions">
         {% for r in ["tank", "heal", "dps"] %}
-          <form method="post" action="/events/{{ e.id }}/lineup" class="inline"><input type="hidden" name="character_id" value="{{ c.character_id }}"><input type="hidden" name="role" value="{{ r }}"><button class="small" title="{{ p.label("role", r) }}">+{{ p.label("role-short", r) }}</button></form>
+          <form method="post" action="/events/{{ e.id }}/lineup" class="inline"><input type="hidden" name="character_id" value="{{ c.character_id }}"><input type="hidden" name="role" value="{{ r }}"><button class="icon to-{{ r }}" aria-label="{{ p.t1("event-add-as", "role", p.label("role", r)) }}" title="{{ p.t1("event-add-as", "role", p.label("role", r)) }}">{{ p.icon(r)|safe }}</button></form>
         {% endfor %}
         </span>
+        {% if let Some(cm) = c.comment %}<span class="comment">“{{ cm }}”</span>{% endif %}
       </li>
     {% endfor %}
     </ul>
     {% if e.instance_id.is_some() %}
-    <form method="post" action="/events/{{ e.id }}/lineup" class="card loan-form">
-      <h4>{{ p.t("event-add-loan") }}</h4>
+    <form method="post" action="/events/{{ e.id }}/lineup" class="loan-form">
+      <h4>{{ p.icon("swap")|safe }}{{ p.t("event-add-loan") }}</h4>
       <input name="character" list="loan-options" required placeholder="{{ p.t("character-placeholder") }}" autocomplete="off" aria-label="{{ p.t("field-character") }}">
       <datalist id="loan-options">{% for (name, locked) in live.loan_options %}<option value="{{ name }}"{% if *locked %} label="{{ p.t("event-lockout") }}"{% endif %}>{% endfor %}</datalist>
       <select name="role" aria-label="{{ p.t("field-role") }}">{% for r in ["tank", "heal", "dps"] %}<option value="{{ r }}">{{ p.label("role", r) }}</option>{% endfor %}</select>
-      <button class="small">{{ p.t("add") }}</button>
+      <button class="small">{{ p.icon("plus")|safe }}{{ p.t("add") }}</button>
     </form>
-    {% else %}<p class="muted small">{{ p.t("event-loan-needs-instance") }}</p>{% endif %}
+    {% else %}<p class="foot-note">{{ p.icon("info")|safe }} {{ p.t("event-loan-needs-instance") }}</p>{% endif %}
   </div>
-  <form method="post" action="/events/{{ e.id }}/publish"><button class="primary big">{{ p.t("event-publish") }}</button></form>
+  <form method="post" action="/events/{{ e.id }}/publish" class="publish-bar"><button class="primary big">{{ p.icon("megaphone")|safe }}{{ p.t("event-publish") }}</button></form>
   {% endif %}
 </section>
 {% endif %}
 
 <section>
-  <h2>{{ p.t("event-signups") }}</h2>
-  {% if live.groups.is_empty() %}<p class="muted">{{ p.t("event-no-signups") }}</p>{% endif %}
+  <div class="sec-head"><h2>{{ p.t("event-signups") }}</h2></div>
+  {% if live.groups.is_empty() && live.volunteers.is_empty() %}
+  <div class="group"><div class="empty-state">{{ p.icon("bell")|safe }}<span>{{ p.t("event-no-signups") }}</span></div></div>
+  {% endif %}
+  <div class="answers">
   {% for (status, list) in live.groups %}
-  <h3>{{ p.label("status", status) }} ({{ list.len() }})</h3>
-  <ul class="signups">
-  {% for s in list %}
-    <li><span class="{{ p.class_css(s.class_id) }}">{{ s.display() }}</span>{% if let Some(r) = s.role %} <span class="muted small">{{ p.label("role", r) }}</span>{% endif %}{% if let Some(cm) = s.comment %} <span class="comment">“{{ cm }}”</span>{% endif %}</li>
-  {% endfor %}
-  </ul>
+    <div class="answer-group">
+      <h3 class="st-{{ status }}">{{ p.status_icon(status)|safe }}{{ p.label("status", status) }}<span class="n">{{ list.len() }}</span></h3>
+      <ul>
+      {% for s in list %}
+        <li><a class="who {{ p.class_css(s.class_id) }}" href="/characters/{{ s.character_id }}">{{ p.avatar(s.character_id, s.class_id, "sm")|safe }}<span><span class="name">{{ s.display() }}</span>{% if let Some(cm) = s.comment %}<span class="comment">“{{ cm }}”</span>{% endif %}</span></a>{% if let Some(r) = s.role %}<span title="{{ p.label("role", r) }}">{{ p.role_icon(r)|safe }}</span>{% endif %}</li>
+      {% endfor %}
+      </ul>
+    </div>
   {% endfor %}
   {% if !live.volunteers.is_empty() %}
-  <h3>{{ p.t("event-volunteers") }} ({{ live.volunteers.len() }})</h3>
-  <ul class="signups">
-  {% for s in live.volunteers %}
-    <li><span class="{{ p.class_css(s.class_id) }}">{{ s.display() }}</span> <span class="badge">{{ p.label("status", s.status) }}</span>{% if let Some(r) = s.role %} <span class="muted small">{{ p.label("role", r) }}</span>{% endif %}{% if let Some(cm) = s.comment %} <span class="comment">“{{ cm }}”</span>{% endif %}</li>
-  {% endfor %}
-  </ul>
+    <div class="answer-group">
+      <h3>{{ p.icon("user-plus")|safe }}{{ p.t("event-volunteers") }}<span class="n">{{ live.volunteers.len() }}</span></h3>
+      <ul>
+      {% for s in live.volunteers %}
+        <li><a class="who {{ p.class_css(s.class_id) }}" href="/characters/{{ s.character_id }}">{{ p.avatar(s.character_id, s.class_id, "sm")|safe }}<span><span class="name">{{ s.display() }}</span>{% if let Some(cm) = s.comment %}<span class="comment">“{{ cm }}”</span>{% endif %}</span></a><span class="chip st-{{ s.status }}" title="{{ p.label("status", s.status) }}">{{ p.status_icon(s.status)|safe }}</span>{% if let Some(r) = s.role %}<span title="{{ p.label("role", r) }}">{{ p.role_icon(r)|safe }}</span>{% endif %}</li>
+      {% endfor %}
+      </ul>
+    </div>
   {% endif %}
+  </div>
 </section>
 </div>

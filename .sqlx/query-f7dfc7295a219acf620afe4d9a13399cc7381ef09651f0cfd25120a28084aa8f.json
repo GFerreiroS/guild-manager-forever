@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO permission_override (subject, area, can_view, can_edit, updated_at)\n         VALUES (?, ?, ?, ?, ?)\n         ON CONFLICT (subject, area) DO UPDATE SET can_view = excluded.can_view,\n             can_edit = excluded.can_edit, updated_at = excluded.updated_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "f7dfc7295a219acf620afe4d9a13399cc7381ef09651f0cfd25120a28084aa8f"
+}

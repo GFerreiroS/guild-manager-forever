@@ -296,3 +296,116 @@ async fn tight_limits_fail_cleanly() {
         Err(CallError::Failed(_))
     ));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn portraits_are_checked_and_follow_the_grant() {
+    use raidmgr_domain::PortraitKind;
+    let t = hola().await;
+    let c = t.character("Ana", "Perez").await.unwrap();
+    let id = c.to_string();
+
+    // Con concesión directa se guarda (y repetir la misma imagen no audita otra vez).
+    t.action("portrait", Some(&id), None).await.unwrap();
+    t.action("portrait", Some(&id), None).await.unwrap();
+    let p = raidmgr_db::characters::portrait(&t.db.read, c, PortraitKind::Avatar)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(p.mime, "image/png");
+    let audits = raidmgr_db::audit::search(
+        &t.db.read,
+        &raidmgr_db::audit::AuditFilter {
+            entity_kind: Some("character".into()),
+            entity_id: Some(c.to_string()),
+            action_prefix: Some("character.portrait".into()),
+            limit: 10,
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap()
+    .len();
+    assert_eq!(audits, 1);
+
+    // El host mira el contenido, no lo que diga el plugin: un SVG se rechaza.
+    assert!(matches!(
+        t.action("portrait-svg", Some(&id), None).await,
+        Err(CallError::Failed(_))
+    ));
+
+    // En "nada" no se guarda.
+    let other = t.character("Bea", "Lopez").await.unwrap();
+    t.grant("write:characters", GrantMode::Deny).await.unwrap();
+    t.action("portrait", Some(&other.to_string()), None)
+        .await
+        .unwrap();
+    assert!(
+        raidmgr_db::characters::portrait(&t.db.read, other, PortraitKind::Avatar)
+            .await
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn plugin_texts_translate_its_notifications() {
+    let t = hola().await;
+    let key = "plugin-raidmgr-hola-waved";
+    assert_eq!(
+        t.host.plugin_text("es", key, &[]).as_deref(),
+        Some("¡Te han saludado desde el plugin Hola!")
+    );
+    // Sin textos en ese idioma, en inglés.
+    assert_eq!(
+        t.host.plugin_text("fr", key, &[]).as_deref(),
+        Some("You were waved at by the Hola plugin!")
+    );
+    // Ni claves de otros plugins ni las del core.
+    assert_eq!(t.host.plugin_text("es", "plugin-otro-x-waved", &[]), None);
+    assert_eq!(
+        t.host.plugin_text("es", "notif-lineup-published", &[]),
+        None
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn config_merges_the_roster_over_the_global_one() {
+    let t = hola().await;
+    let roster = {
+        let actor = raidmgr_db::Actor::system();
+        let mut tx = t.db.begin(&actor).await.unwrap();
+        let r = raidmgr_db::rosters::create(
+            &mut tx,
+            raidmgr_domain::roster::RosterSpec {
+                name: "Nucleo".into(),
+                size: 10,
+                min_tanks: 1,
+                min_heals: 1,
+            },
+            &[10, 20, 40],
+        )
+        .await
+        .unwrap();
+        tx.commit(&t.db).await.unwrap();
+        r.id
+    };
+    t.set_config(&serde_json::json!({"a": 1, "b": 2}))
+        .await
+        .unwrap();
+    t.set_roster_config(Some(roster), true, &serde_json::json!({"b": 3}))
+        .await
+        .unwrap();
+    let last = || async {
+        let v = raidmgr_db::plugins::kv_get(&t.db.read, "raidmgr/hola", "last-config")
+            .await
+            .unwrap()
+            .unwrap();
+        serde_json::from_slice::<serde_json::Value>(&v).unwrap()
+    };
+    t.action("config", Some(&roster.to_string()), None)
+        .await
+        .unwrap();
+    assert_eq!(last().await, serde_json::json!({"a": 1, "b": 3}));
+    t.action("config", None, None).await.unwrap();
+    assert_eq!(last().await, serde_json::json!({"a": 1, "b": 2}));
+}

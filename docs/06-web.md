@@ -14,7 +14,7 @@
 ## Navegación
 
 ```
-Inicio · Calendario · Rosters · Mis personajes · [Administración] · Avisos · Perfil
+Inicio · Calendario · Rosters · Guild · Mis personajes · [Administración] · Avisos · Perfil
 ```
 
 Lo que va entre corchetes solo aparece con permisos.
@@ -31,8 +31,8 @@ Lo que va entre corchetes solo aparece con permisos.
 - Cuentas vinculadas: vincular las de los plugins de login y desvincularlas (no la última forma de entrar).
 
 ### Inicio
-- Mis próximas raids (de todos mis pjs): fecha y hora local, roster, instancia, mi estado de sign-up y si estoy convocado.
-- Eventos pendientes de responder.
+- **"¿Vas a ir?"** (D-89): cada raid sin responder de mis pjs, con botones grandes para responder con un toque ("Voy", o "Voy de Tanque/Sanador/DPS" si el pj puede varios roles, y "No puedo"). Agrupado por raid; las 3 próximas abiertas y el resto plegadas. Tras responder se vuelve al inicio.
+- La próxima raid destacada y la lista de las siguientes, con el estado de cada pj mío (icono) y si estoy convocado.
 - Avisos sin leer (préstamos, convocatorias publicadas, rosters sin RL si soy GM).
 
 ### Calendario
@@ -48,6 +48,7 @@ Lo que va entre corchetes solo aparece con permisos.
 - Miembros: pj, clase, cargo, roles posibles; acciones según permisos (añadir, quitar, cambiar cargo, editar roles).
 - Al añadir un pj que ya está en otro roster del mismo tamaño: mensaje claro con el nombre de ese roster.
 - Series y próximos eventos; crear serie o evento suelto.
+- **Asistencia** (D-90): % por miembro en las últimas 4, 8 u 12 semanas, con presente / tarde / ausente / justificada.
 - Paneles de plugins (hueco `roster-page`).
 
 ### Evento
@@ -63,6 +64,10 @@ Lo que va entre corchetes solo aparece con permisos.
 - Después de la raid: asistencia por pj (presente, tarde, ausente sin avisar, excusado).
 - Paneles de plugins (huecos `event-page` y `lineup-row`).
 - Se actualiza sola por SSE.
+
+### Guild
+
+Todos los pjs que siguen en la guild, en fichas con su retrato, agrupados por rango (los sin rango al final). Arriba, cuántos hay, reclamados y sin reclamar; filtro por clase (con el número de cada una) y búsqueda por nombre o apellido. Cada ficha lleva a la del pj. La ve cualquier usuario con sesión.
 
 ### Mis personajes
 - Mis pjs reclamados: clase, nivel, rosters (con cargo y roles).
@@ -81,6 +86,7 @@ Lo que va entre corchetes solo aparece con permisos.
 | Sección | Quién | Contenido |
 |---|---|---|
 | Guild | GM, dev | Región, guild, zona horaria (selector IANA), idioma por defecto, mapeo de rangos |
+| Permisos | GM, dev | Un selector con cada rango y los cargos RL / oficial de roster; por cada área, interruptores grandes «Ver» y «Editar» que guardan al tocarlos, marca «cambiado» y «Volver a los valores por defecto» (D-93). Apartado «Plugins»: una pestaña por plugin con cada rango y sus interruptores «Ver» y «Usar» (D-94) |
 | Personajes | Of. guild, GM, dev | Aprobaciones de reclamo, alta manual, pjs que salieron de la guild |
 | Instancias | GM, dev | Instancias, bosses, periodo de reset, instante de referencia, grupo de lockout |
 | Plugins | GM, dev (RL en su roster) | Instalados, permisos pedidos y concedidos, configuración, secretos, estado, errores, logs, activar por roster |
@@ -111,6 +117,14 @@ En `lineup-row` solo se muestran badges (hay poco espacio).
 
 ## Estilo
 
-- CSS propio, pequeño, con variables (modo claro y oscuro según el sistema).
-- Sin framework de CSS pesado. Si hace falta uno, que sea sin clases o muy ligero.
-- Colores de clase de WoW para los nombres de pjs.
+Sistema visual inspirado en las Human Interface Guidelines de Apple (D-87), en `assets/app.css`:
+
+- **CSS propio con variables** (modo claro y oscuro según el sistema). Sin framework.
+- **Fuente del sistema**, títulos grandes y listas agrupadas con esquinas redondeadas.
+- **Material translúcido solo en la navegación**: barra lateral en escritorio (≥ 60rem); barra superior y barra de pestañas en móvil.
+- **Un solo color de acento** (dorado) y colores de estado semánticos. Roles: tanque azul, heal verde, dps rojo.
+- **Iconos** en `assets/icons.svg` (sprite, `<use href>`); nada de texto suelto para lo que se entiende con un icono.
+- **Avatar del pj** con anillo del color de su clase (clase `c-N`). La imagen sale de `/characters/{id}/portrait/{avatar|inset}`; sin retrato, un SVG con las iniciales.
+- **Controles**: segmentados (radios), interruptores para roles, `data-autosubmit` en selects e inputs; el botón de enviar queda como respaldo sin JS (`.js-hide`).
+- Sin atributos `style` (la CSP solo permite `style-src 'self'`).
+- **Para todo el mundo** (D-89): letra base de 17 px, botones grandes donde se responde, "Guardado ✓" tras cada cambio y sin dobles envíos.

@@ -5,15 +5,21 @@
 //!   (`id` y `BattleTag`) y se la confirma al core con `identity::complete_login`.
 //! - **Sincronizar el roster de la guild** (capacidad `guild-sync`) cada hora o al pulsar
 //!   "Sincronizar ahora": altas, cambios de clase, nivel y rango, y bajas.
+//! - **Imágenes de los personajes** (capacidad `characters`): cada 5 minutos, un lote de pjs de la
+//!   guild; el avatar y el retrato se descargan solo si su URL cambió.
 //!
 //! Secretos: `client_id` y `client_secret` de un cliente de develop.battle.net.
 
 mod oauth;
+mod portraits;
 mod roster;
+
+use std::collections::BTreeMap;
 
 use raidmgr_plugin_sdk::domain_write::GuildMemberSync;
 use raidmgr_plugin_sdk::logging::Level;
 use raidmgr_plugin_sdk::prelude::*;
+use raidmgr_plugin_sdk::types::PortraitKind;
 use raidmgr_plugin_sdk::{HOOK_BASE_HEADER, http_response, outbound_http, secrets};
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +30,17 @@ struct BlizzardForever;
 const KV_STATUS: &str = "status";
 const KV_TOKEN: &str = "app-token";
 const KV_REQUESTED: &str = "requested";
+const KV_PORTRAITS: &str = "portraits";
+/// Cuándo se miró por última vez cada pj (id → ms).
+const KV_PORTRAITS_CHECKED: &str = "portraits-checked";
+/// Tope de pjs por pasada (cada minuto); el tiempo de la tarea suele cortar antes.
+const PORTRAITS_PER_RUN: usize = 50;
+/// Cada pj se vuelve a mirar una vez al día.
+const PORTRAITS_REFRESH_MS: i64 = 24 * 60 * 60 * 1000;
+/// Si falla, se reintenta en una hora (no en cada pasada).
+const PORTRAITS_RETRY_MS: i64 = 60 * 60 * 1000;
+/// Margen dentro de los 30 s que tiene una tarea.
+const PORTRAITS_BUDGET_MS: i64 = 20_000;
 
 /// Resultado de la última sincronización (se enseña en el panel de la guild).
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -35,6 +52,18 @@ struct Status {
     left: u32,
     denied: u32,
     skipped: u32,
+    error: Option<String>,
+}
+
+/// Resultado de la última pasada de imágenes (panel de la guild).
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct PortraitStatus {
+    at_ms: i64,
+    updated: u32,
+    unchanged: u32,
+    /// Pjs que la API no conoce (nivel < 10, sin logout, renombrados).
+    missing: u32,
+    denied: bool,
     error: Option<String>,
 }
 
@@ -85,6 +114,16 @@ fn send(
     headers: Vec<(&str, String)>,
     body: Vec<u8>,
 ) -> Result<(u16, String), PluginError> {
+    let (status, body) = send_raw(method, url, headers, body)?;
+    Ok((status, String::from_utf8_lossy(&body).into_owned()))
+}
+
+fn send_raw(
+    method: &str,
+    url: &str,
+    headers: Vec<(&str, String)>,
+    body: Vec<u8>,
+) -> Result<(u16, Vec<u8>), PluginError> {
     let r = outbound_http::send(&HttpRequest {
         method: method.into(),
         url: url.into(),
@@ -97,7 +136,7 @@ fn send(
             .collect(),
         body,
     })?;
-    Ok((r.status, String::from_utf8_lossy(&r.body).into_owned()))
+    Ok((r.status, r.body))
 }
 
 fn ok_json<T: serde::de::DeserializeOwned>(
@@ -152,24 +191,30 @@ fn app_token(c: &Credentials, fresh: bool) -> Result<String, PluginError> {
     Ok(t.access_token)
 }
 
+/// GET a la API con el token de aplicación.
+fn api_get(c: &Credentials, url: &str) -> Result<(u16, String), PluginError> {
+    let get = |token: &str| {
+        send(
+            "GET",
+            url,
+            vec![("authorization", format!("Bearer {token}"))],
+            vec![],
+        )
+    };
+    let r = get(&app_token(c, false)?)?;
+    if r.0 == 401 {
+        // Token revocado o caducado antes de tiempo: uno nuevo y otra vez.
+        return get(&app_token(c, true)?);
+    }
+    Ok(r)
+}
+
 fn roster_json(c: &Credentials, region: &str, slug: &str) -> Result<String, PluginError> {
     let url = format!(
         "https://{region}.api.blizzard.com/data/wow/guild/{}/roster?namespace=profile-forever-{region}&locale=en_US",
         url::encode(slug)
     );
-    let get = |token: &str| {
-        send(
-            "GET",
-            &url,
-            vec![("authorization", format!("Bearer {token}"))],
-            vec![],
-        )
-    };
-    let mut r = get(&app_token(c, false)?)?;
-    if r.0 == 401 {
-        // Token revocado o caducado antes de tiempo: uno nuevo y otra vez.
-        r = get(&app_token(c, true)?)?;
-    }
+    let r = api_get(c, &url)?;
     match r.0 {
         200 => Ok(r.1),
         404 => Err(PluginError::Invalid(format!(
@@ -278,6 +323,153 @@ fn run_sync() -> Result<(), PluginError> {
         log(Level::Warn, &format!("sincronización omitida: {e}"));
     }
     kv_put(KV_STATUS, &st)
+}
+
+// ---------------------------------------------------------------------------
+// Imágenes
+// ---------------------------------------------------------------------------
+
+/// Clave del `kv` con la última URL guardada de una imagen.
+fn portrait_key(id: i64, kind: PortraitKind) -> String {
+    let k = match kind {
+        PortraitKind::Avatar => "avatar",
+        PortraitKind::Inset => "inset",
+    };
+    format!("portrait-{id}-{k}")
+}
+
+enum PortraitRun {
+    Done,
+    /// El GM no concedió write:characters: no sigue.
+    Denied,
+}
+
+/// Trae y guarda las imágenes de un pj. Solo descarga las que cambiaron de URL.
+fn portraits_of(
+    c: &Credentials,
+    region: &str,
+    k: &Known,
+    st: &mut PortraitStatus,
+) -> Result<PortraitRun, PluginError> {
+    let url = format!(
+        "https://{region}.api.blizzard.com/profile/wow/character/{}/character-media?namespace=profile-forever-{region}&locale=en_US",
+        url::encode(&portraits::slug(&k.name, &k.surname))
+    );
+    let (status, body) = api_get(c, &url)?;
+    match status {
+        200 => {}
+        404 => {
+            st.missing += 1;
+            return Ok(PortraitRun::Done);
+        }
+        s => return Err(PluginError::Internal(format!("character-media: HTTP {s}"))),
+    }
+    let media = portraits::parse(&body).map_err(PluginError::Invalid)?;
+    for (kind, url) in [
+        (PortraitKind::Avatar, media.avatar),
+        (PortraitKind::Inset, media.inset),
+    ] {
+        let Some(url) = url else { continue };
+        let key = portrait_key(k.id, kind);
+        if kv::get(&key)?.as_deref() == Some(url.as_bytes()) {
+            st.unchanged += 1;
+            continue;
+        }
+        // Sin cabecera de autorización: el servidor de renders es público.
+        let (status, image) = send_raw("GET", &url, vec![], vec![])?;
+        if status != 200 {
+            log(
+                Level::Warn,
+                &format!("imagen de {} {}: HTTP {status}", k.name, k.surname),
+            );
+            continue;
+        }
+        match domain_write::set_character_portrait(k.id, kind, &image)? {
+            WriteOutcome::Applied => {
+                kv::set(&key, url.as_bytes())?;
+                st.updated += 1;
+            }
+            WriteOutcome::Denied(_) => return Ok(PortraitRun::Denied),
+        }
+    }
+    Ok(PortraitRun::Done)
+}
+
+/// Una pasada: el siguiente lote de pjs de la guild, dentro del tiempo de la tarea.
+fn sync_portraits() -> Result<PortraitStatus, PluginError> {
+    let started = now_ms();
+    let mut st = PortraitStatus {
+        at_ms: started,
+        ..PortraitStatus::default()
+    };
+    let Some(c) = credentials()? else {
+        st.error = Some("missing-secrets".into());
+        return Ok(st);
+    };
+    let g = domain_read::get_guild()?;
+    let known: Vec<Known> = known_characters()?
+        .into_iter()
+        .filter(|k| k.in_guild && k.region == g.region)
+        .collect();
+    let ids: Vec<i64> = known.iter().map(|k| k.id).collect();
+    let mut checked: BTreeMap<i64, i64> = kv_json(KV_PORTRAITS_CHECKED).unwrap_or_default();
+    // Fuera los que ya no están en la guild.
+    checked.retain(|id, _| ids.contains(id));
+    let batch = portraits::due(
+        &ids,
+        &checked,
+        started,
+        PORTRAITS_REFRESH_MS,
+        PORTRAITS_PER_RUN,
+    );
+    for id in batch {
+        if now_ms() - started > PORTRAITS_BUDGET_MS {
+            break;
+        }
+        let Some(k) = known.iter().find(|k| k.id == id) else {
+            continue;
+        };
+        match portraits_of(&c, &g.region, k, &mut st) {
+            Ok(PortraitRun::Done) => {
+                checked.insert(id, now_ms());
+            }
+            Ok(PortraitRun::Denied) => {
+                st.denied = true;
+                break;
+            }
+            Err(e) => {
+                log(
+                    Level::Warn,
+                    &format!("imágenes de {} {}: {e:?}", k.name, k.surname),
+                );
+                st.error = Some(format!("{e:?}"));
+                checked.insert(id, now_ms() - PORTRAITS_REFRESH_MS + PORTRAITS_RETRY_MS);
+            }
+        }
+    }
+    kv_put(KV_PORTRAITS_CHECKED, &checked)?;
+    Ok(st)
+}
+
+fn run_portraits() -> Result<(), PluginError> {
+    let st = sync_portraits()?;
+    if st.updated > 0 || st.denied {
+        log(
+            Level::Info,
+            &format!(
+                "imágenes: {} nuevas, {} sin cambios, {} sin perfil{}",
+                st.updated,
+                st.unchanged,
+                st.missing,
+                if st.denied {
+                    " (write:characters sin conceder)"
+                } else {
+                    ""
+                }
+            ),
+        );
+    }
+    kv_put(KV_PORTRAITS, &st)
 }
 
 // ---------------------------------------------------------------------------
@@ -422,6 +614,28 @@ fn panel(locale: &str) -> Result<Panel, PluginError> {
             }
         }
     }
+    if let Some(ps) = kv_json::<PortraitStatus>(KV_PORTRAITS) {
+        if ps.denied {
+            components.push(Component::Badge(BadgeLevel::Warn.badge(&t(
+                "Imágenes de los personajes desactivadas",
+                "Character pictures are off",
+            ))));
+            components.push(Component::Text(t(
+                "Para ver la cara de cada personaje, concede write:characters en modo directo (Administración → Plugins → Battle.net).",
+                "To show each character's picture, grant write:characters in direct mode (Administration → Plugins → Battle.net).",
+            )));
+        } else {
+            components.push(Component::Pairs(vec![KeyValue {
+                key: t("Imágenes (última pasada)", "Pictures (last pass)"),
+                value: format!(
+                    "{} · {} {}",
+                    fmt_utc(ps.at_ms),
+                    ps.updated,
+                    t("nuevas", "new")
+                ),
+            }]));
+        }
+    }
     if kv::get(KV_REQUESTED)?.is_some() {
         components.push(Component::Badge(BadgeLevel::Info.badge(&t(
             "Sincronización pedida: empieza en menos de un minuto",
@@ -466,6 +680,7 @@ impl Guest for BlizzardForever {
     fn on_schedule(job: String) -> Result<(), PluginError> {
         match job.as_str() {
             "sync-roster" => run_sync(),
+            "sync-portraits" => run_portraits(),
             "sync-requested" => {
                 if kv::get(KV_REQUESTED)?.is_none() {
                     return Ok(());

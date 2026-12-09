@@ -1,17 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<p class="muted">{{ p.t("viewas-help") }}</p>
-{% if users.is_empty() %}<p class="muted">{{ p.t("viewas-none") }}</p>{% endif %}
-<ul class="list">
+<div class="page-head"><div class="titles"><p class="eyebrow"><a href="/admin">{{ p.icon("chevron-left")|safe }}{{ p.t("nav-admin") }}</a></p><h1>{{ p.title }}</h1><p class="sub"><span>{{ p.t("viewas-help") }}</span></p></div></div>
+{% if users.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("eye")|safe }}<strong>{{ p.t("viewas-none") }}</strong></div></div>
+{% else %}
+<div class="group"><ul class="rows with-icon">
 {% for u in users %}
-  <li>
-    <strong>{{ u.display() }}</strong>
-    {% if let Some(l) = u.last_login_at %}<span class="muted">{{ p.t("viewas-last-login") }}: {{ p.dt(l) }}</span>{% endif %}
+  <li class="row">
+    <span class="tile-icon ti-orange">{{ p.icon("person")|safe }}</span>
+    <span class="grow"><span class="title">{{ u.display() }}</span>{% if let Some(l) = u.last_login_at %}<span class="sub"><span>{{ p.t("viewas-last-login") }}: {{ p.dt(l) }}</span></span>{% endif %}</span>
     {% if p.view_as_name.is_none() %}
-    <form method="post" action="/admin/view-as" class="inline"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="small">{{ p.t("viewas-start") }}</button></form>
+    <form method="post" action="/admin/view-as" class="inline"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="small">{{ p.icon("eye")|safe }}{{ p.t("viewas-start") }}</button></form>
     {% endif %}
   </li>
 {% endfor %}
-</ul>
+</ul></div>
+{% endif %}
 {% endblock %}

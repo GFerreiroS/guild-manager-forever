@@ -5,6 +5,7 @@ mod imports;
 pub mod manifest;
 mod runtime;
 pub mod secrets;
+mod texts;
 pub mod view;
 pub mod write;
 
@@ -124,12 +125,42 @@ impl Host {
         viewer: Option<i64>,
         locale: &str,
     ) -> Vec<PanelView> {
+        self.panels_for(slot, entity_id, viewer, locale, &|_| true)
+            .await
+    }
+
+    /// Como [`Host::panels`], solo con los plugins que `allow` deja ver a quien mira (D-94).
+    /// Los demás ni se llaman.
+    pub async fn panels_for(
+        &self,
+        slot: Slot,
+        entity_id: i64,
+        viewer: Option<i64>,
+        locale: &str,
+        allow: &(dyn Fn(&str) -> bool + Sync),
+    ) -> Vec<PanelView> {
         let Some(sh) = &self.shared else {
             return Vec::new();
         };
+        // Roster de la página: un plugin desactivado en ese roster no pinta nada en él.
+        let roster = match slot {
+            Slot::RosterPage => Some(entity_id),
+            Slot::EventPage => raidmgr_db::events::get(&sh.db.read, entity_id)
+                .await
+                .ok()
+                .flatten()
+                .map(|e| e.roster_id),
+            _ => None,
+        };
         let mut out = Vec::new();
         for p in sh.all() {
-            if !p.enabled.load(Ordering::Relaxed) || !p.manifest.has_slot(slot.as_str()) {
+            if !p.enabled.load(Ordering::Relaxed)
+                || !p.manifest.has_slot(slot.as_str())
+                || !allow(&p.id)
+            {
+                continue;
+            }
+            if roster.is_some() && !runtime::roster_config(&sh.db, &p.id, roster).await.0 {
                 continue;
             }
             let ctx = wui::RenderContext {
@@ -266,6 +297,24 @@ impl Host {
             })
         })
         .await
+    }
+
+    /// ¿Hay clave para cifrar y leer secretos (`RAIDMGR_SECRET_KEY`)? Sin ella, los plugins
+    /// que usan secretos fallan.
+    pub fn has_secret_key(&self) -> bool {
+        self.shared.as_ref().is_some_and(|s| s.secret_key.is_some())
+    }
+
+    /// Texto de un aviso creado por un plugin (`plugin-<editor>-<nombre>-<kind>`), sacado de
+    /// los `.ftl` del propio plugin. `None` si la clave no es de un plugin cargado o no la tiene.
+    pub fn plugin_text(&self, lang: &str, key: &str, args: &[(&str, String)]) -> Option<String> {
+        let rest = key.strip_prefix("plugin-")?;
+        self.shared.as_ref()?.all().into_iter().find_map(|p| {
+            let kind = rest
+                .strip_prefix(&p.id.replace('/', "-"))?
+                .strip_prefix('-')?;
+            p.texts.get(lang, kind, args)
+        })
     }
 
     /// Periodo de una tarea programada según el manifiesto (ms).

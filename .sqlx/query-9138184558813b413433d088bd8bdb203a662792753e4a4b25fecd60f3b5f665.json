@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT job, last_run_at, last_status, last_error, next_run_at FROM plugin_schedule_run WHERE plugin_id = ? ORDER BY job",
+  "describe": {
+    "columns": [
+      {
+        "name": "job",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "job"
+          }
+        }
+      },
+      {
+        "name": "last_run_at",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "last_run_at"
+          }
+        }
+      },
+      {
+        "name": "last_status",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "last_status"
+          }
+        }
+      },
+      {
+        "name": "last_error",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "last_error"
+          }
+        }
+      },
+      {
+        "name": "next_run_at",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "next_run_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "9138184558813b413433d088bd8bdb203a662792753e4a4b25fecd60f3b5f665"
+}

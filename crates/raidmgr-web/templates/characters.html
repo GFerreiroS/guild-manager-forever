@@ -1,26 +1,42 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-{% if chars.is_empty() %}<p class="muted">{{ p.t("characters-empty") }}</p>{% endif %}
-<ul class="list">
+<div class="page-head">
+  <div class="titles"><h1>{{ p.title }}</h1></div>
+  {% if !p.read_only() %}<div class="actions"><a class="button primary" href="#claim">{{ p.icon("plus")|safe }}{{ p.t("characters-claim") }}</a></div>{% endif %}
+</div>
+{% if chars.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("person")|safe }}<strong>{{ p.t("characters-empty") }}</strong><span>{{ p.t("characters-claim-help") }}</span></div></div>
+{% endif %}
+<div class="char-cards">
 {% for row in chars %}
-  <li>
-    <a class="{{ p.class_css(row.c.class_id) }}" href="/characters/{{ row.c.id }}"><strong>{{ row.c.display() }}</strong></a>
-    {% if let Some(l) = row.c.level %}<span class="muted">{{ p.t1("character-level", "level", l) }}</span>{% endif %}
-    <span>{{ p.class_name(row.c.class_id) }}</span>
-    <span class="badge {% if row.c.claim_status == "approved" %}ok{% else %}warn{% endif %}">{{ p.label("claim", row.c.claim_status) }}</span>
-    {% if !row.c.in_guild %}<span class="badge danger">{{ p.t("character-left") }}</span>{% endif %}
-    {% for (rid, rname, size, role) in row.rosters %}<a class="tag" href="/rosters/{{ rid }}">{{ rname }} ({{ size }}) · {{ p.label("mgmt", role) }}</a>{% endfor %}
-  </li>
+  <a class="char-card" href="/characters/{{ row.c.id }}">
+    <span class="banner"><img src="/characters/{{ row.c.id }}/portrait/inset" alt="" loading="lazy" decoding="async"></span>
+    <span class="body">
+      <span class="who {{ p.class_css(row.c.class_id) }}">{{ p.avatar(row.c.id, row.c.class_id, "md")|safe }}<span class="name">{{ row.c.display() }}</span></span>
+      <span class="chips">
+        <span class="chip">{{ p.class_name(row.c.class_id) }}{% if let Some(l) = row.c.level %} · {{ p.t1("character-level", "level", l) }}{% endif %}</span>
+        <span class="chip {% if row.c.claim_status == "approved" %}ok{% else %}warn{% endif %}">{% if row.c.claim_status == "approved" %}{{ p.icon("check")|safe }}{% else %}{{ p.icon("clock")|safe }}{% endif %}{{ p.label("claim", row.c.claim_status) }}</span>
+        {% if !row.c.in_guild %}<span class="chip danger">{{ p.icon("door")|safe }}{{ p.t("character-left") }}</span>{% endif %}
+      </span>
+      {% if !row.rosters.is_empty() %}
+      <span class="chips">
+        {% for (rid, rname, size, role) in row.rosters %}<span class="chip accent">{% if role == "leader" %}{{ p.icon("crown")|safe }}{% else if role == "officer" %}{{ p.icon("star")|safe }}{% else %}{{ p.icon("rosters")|safe }}{% endif %}{{ rname }} · {{ size }}</span>{% endfor %}
+      </span>
+      {% endif %}
+    </span>
+  </a>
 {% endfor %}
-</ul>
+</div>
 {% if !p.read_only() %}
-<form method="post" action="/characters/claim" class="card">
-  <h2>{{ p.t("characters-claim") }}</h2>
-  <p class="muted">{{ p.t("characters-claim-help") }}</p>
-  <label>{{ p.t("field-name") }} <input name="name" required maxlength="24" autocomplete="off"></label>
-  <label>{{ p.t("field-surname") }} <input name="surname" required maxlength="24" autocomplete="off"></label>
-  <button class="primary">{{ p.t("characters-claim-send") }}</button>
+<section>
+<form method="post" action="/characters/claim" class="card" id="claim">
+  <div class="card-head"><span class="tile-icon ti-gold">{{ p.icon("user-plus")|safe }}</span><div class="grow"><h2>{{ p.t("characters-claim") }}</h2><p class="help">{{ p.t("characters-claim-help") }}</p></div></div>
+  <div class="fields">
+    <label>{{ p.t("field-name") }} <input name="name" required maxlength="24" autocomplete="off" autocapitalize="words"></label>
+    <label>{{ p.t("field-surname") }} <input name="surname" required maxlength="24" autocomplete="off" autocapitalize="words"></label>
+  </div>
+  <div class="form-actions"><button class="primary">{{ p.t("characters-claim-send") }}</button></div>
 </form>
+</section>
 {% endif %}
 {% endblock %}

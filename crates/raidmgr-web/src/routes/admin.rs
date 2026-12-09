@@ -10,9 +10,10 @@ use raidmgr_db::audit::{AuditEntry, AuditFilter};
 use raidmgr_db::characters::{Character, NewCharacter};
 use raidmgr_db::guild::{GuildRank, GuildSettings};
 use raidmgr_db::instances::{Boss, Instance, InstanceInput};
+use raidmgr_db::permissions::SubjectKey;
 use raidmgr_db::users::User;
-use raidmgr_db::{audit, characters, guild, instances, principal, sessions, users};
-use raidmgr_domain::permissions::Action;
+use raidmgr_db::{audit, characters, guild, instances, permissions, principal, sessions, users};
+use raidmgr_domain::permissions::{Access, Action, Area, AreaSet, Subject};
 use raidmgr_domain::{DomainError, GuildRole, LOCALES, LockoutSource, Region};
 use serde::Deserialize;
 
@@ -138,11 +139,12 @@ pub async fn guild(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<Strin
         default_slug: st.cfg.guild_slug.clone(),
         panels: st
             .host
-            .panels(
+            .panels_for(
                 raidmgr_plugin_host::Slot::GuildPage,
                 1,
                 Some(ctx.viewer_id()),
                 ctx.tr.lang,
+                &|id| ctx.p.can_plugin(id, false),
             )
             .await,
         back: "/admin/guild",
@@ -208,6 +210,367 @@ pub async fn save_rank(
     guild::set_rank(&mut tx, f.rank_index, &f.name, role).await?;
     tx.commit(&st.db).await?;
     Ok(redirect(&headers, "/admin/guild"))
+}
+
+// ---------------------------------------------------------------------------
+// Permisos por rango y por cargo de roster (D-93)
+// ---------------------------------------------------------------------------
+
+/// Un área con sus interruptores.
+struct PermRow {
+    area: &'static str,
+    has_view: bool,
+    has_edit: bool,
+    view: bool,
+    edit: bool,
+    /// Distinto del valor por defecto.
+    changed: bool,
+}
+
+/// Un rango o cargo en el selector: (clave, nombre, elegido).
+type SubjectTab = (String, String, bool);
+
+#[derive(Template)]
+#[template(path = "admin_permissions.html")]
+struct PermissionsPage {
+    p: Page,
+    tabs: Vec<SubjectTab>,
+    subject: String,
+    name: String,
+    /// Rol de la web del rango (da los valores por defecto); vacío en cargos de roster.
+    role: String,
+    is_gm: bool,
+    roster_scope: bool,
+    rows: Vec<PermRow>,
+    any_changed: bool,
+}
+
+#[derive(Deserialize)]
+pub struct PermQuery {
+    subject: Option<String>,
+    /// `plugins` para el apartado de plugins (D-94).
+    view: Option<String>,
+    plugin: Option<String>,
+}
+
+/// Un rango en la pestaña de un plugin.
+struct PluginPermRow {
+    subject: String,
+    name: String,
+    role: String,
+    is_gm: bool,
+    view: bool,
+    use_: bool,
+    changed: bool,
+}
+
+#[derive(Template)]
+#[template(path = "admin_permissions_plugins.html")]
+struct PluginPermissionsPage {
+    p: Page,
+    /// (id, nombre, elegido)
+    tabs: Vec<SubjectTab>,
+    plugin: String,
+    name: String,
+    description: String,
+    rows: Vec<PluginPermRow>,
+    any_changed: bool,
+}
+
+/// Nombre y descripción de un plugin según su manifiesto.
+fn plugin_names(pl: &raidmgr_db::plugins::PluginRow) -> (String, String) {
+    let m: serde_json::Value = serde_json::from_str(&pl.manifest_json).unwrap_or_default();
+    let get = |ptr: &str| {
+        m.pointer(ptr)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    (
+        get("/plugin/name").unwrap_or_else(|| pl.id.clone()),
+        get("/plugin/description").unwrap_or_default(),
+    )
+}
+
+async fn plugin_permissions_page(
+    st: &AppState,
+    ctx: &Ctx,
+    plugin: Option<&str>,
+) -> AppResult<Html<String>> {
+    let installed = raidmgr_db::plugins::list(&st.db.read).await?;
+    let ranks = guild::ranks(&st.db.read).await?;
+    let overrides = permissions::overrides(&st.db.read).await?;
+    let chosen = plugin
+        .and_then(|id| installed.iter().find(|pl| pl.id == id))
+        .or_else(|| installed.first());
+    let (name, description) = chosen.map_or_default(plugin_names);
+    let plugin = chosen.map_or_default(|pl| pl.id.clone());
+    let rows: Vec<PluginPermRow> = ranks
+        .iter()
+        .map(|r| {
+            let key = SubjectKey::Rank(r.rank_index);
+            let is_gm = rank_role(&ranks, r.rank_index) == GuildRole::Gm;
+            let a = overrides.plugin(key, &plugin);
+            PluginPermRow {
+                subject: key.key(),
+                name: r.name.clone(),
+                role: r.app_role.clone(),
+                is_gm,
+                view: is_gm || a.view,
+                use_: is_gm || a.edit,
+                changed: !is_gm && a != Access::ALL,
+            }
+        })
+        .collect();
+    let page = PluginPermissionsPage {
+        tabs: installed
+            .iter()
+            .map(|pl| (pl.id.clone(), plugin_names(pl).0, pl.id == plugin))
+            .collect(),
+        any_changed: rows.iter().any(|r| r.changed),
+        rows,
+        plugin,
+        name,
+        description,
+        p: ctx.page("admin-permissions").nav("admin"),
+    };
+    Ok(Html(page.render()?))
+}
+
+#[derive(Deserialize)]
+pub struct PluginPermForm {
+    subject: String,
+    plugin: String,
+    /// `view` o `use`.
+    field: String,
+    on: Option<String>,
+}
+
+pub async fn save_plugin_permission(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    headers: HeaderMap,
+    Form(f): Form<PluginPermForm>,
+) -> AppResult<Response> {
+    ctx.require(Action::GuildSettings)?;
+    let invalid = |field: &'static str, value: &str| DomainError::InvalidValue {
+        field,
+        value: value.to_owned(),
+    };
+    let key = SubjectKey::parse(&f.subject).ok_or_else(|| invalid("subject", &f.subject))?;
+    let installed = raidmgr_db::plugins::list(&st.db.read).await?;
+    if !installed.iter().any(|pl| pl.id == f.plugin) {
+        return Err(DomainError::NotFound.into());
+    }
+    let on = checked(f.on.as_ref());
+    let overrides = permissions::overrides(&st.db.read).await?;
+    let mut access = overrides.plugin(key, &f.plugin);
+    match f.field.as_str() {
+        "view" => {
+            access.view = on;
+            // Sin ver no se puede usar.
+            if !on {
+                access.edit = false;
+            }
+        }
+        "use" => access.edit = on,
+        other => return Err(invalid("field", other).into()),
+    }
+    let actor = ctx.actor();
+    let mut tx = st.db.begin(&actor).await?;
+    permissions::set_plugin(&mut tx, key, &f.plugin, access).await?;
+    tx.commit(&st.db).await?;
+    Ok(redirect(
+        &headers,
+        &format!("/admin/permissions?view=plugins&plugin={}", f.plugin),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct PluginPermResetForm {
+    plugin: String,
+}
+
+pub async fn reset_plugin_permissions(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    headers: HeaderMap,
+    Form(f): Form<PluginPermResetForm>,
+) -> AppResult<Response> {
+    ctx.require(Action::GuildSettings)?;
+    let actor = ctx.actor();
+    let mut tx = st.db.begin(&actor).await?;
+    permissions::reset_plugin(&mut tx, &f.plugin).await?;
+    tx.commit(&st.db).await?;
+    Ok(redirect(
+        &headers,
+        &format!("/admin/permissions?view=plugins&plugin={}", f.plugin),
+    ))
+}
+
+/// Rol de la web de un rango (sin mapear, miembro).
+fn rank_role(ranks: &[GuildRank], index: i64) -> GuildRole {
+    ranks
+        .iter()
+        .find(|r| r.rank_index == index)
+        .and_then(|r| r.app_role.parse().ok())
+        .unwrap_or(GuildRole::Member)
+}
+
+fn domain_subject(ranks: &[GuildRank], key: SubjectKey) -> Subject {
+    match key {
+        SubjectKey::Rank(i) => Subject::Rank(rank_role(ranks, i)),
+        SubjectKey::RosterLeader => Subject::RosterLeader,
+        SubjectKey::RosterOfficer => Subject::RosterOfficer,
+    }
+}
+
+pub async fn permissions_page(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    Query(q): Query<PermQuery>,
+) -> AppResult<Html<String>> {
+    ctx.require(Action::GuildSettings)?;
+    if q.view.as_deref() == Some("plugins") {
+        return plugin_permissions_page(&st, &ctx, q.plugin.as_deref()).await;
+    }
+    let ranks = guild::ranks(&st.db.read).await?;
+    let overrides = permissions::overrides(&st.db.read).await?;
+    let p = ctx.page("admin-permissions").nav("admin");
+    let mut keys: Vec<(SubjectKey, String)> = ranks
+        .iter()
+        .map(|r| (SubjectKey::Rank(r.rank_index), r.name.clone()))
+        .collect();
+    keys.push((SubjectKey::RosterLeader, p.t("perm-roster-leader")));
+    keys.push((SubjectKey::RosterOfficer, p.t("perm-roster-officer")));
+    // Por defecto, el primer rango que no es el GM.
+    let chosen = q
+        .subject
+        .as_deref()
+        .and_then(SubjectKey::parse)
+        .filter(|k| keys.iter().any(|(x, _)| x == k))
+        .or_else(|| {
+            keys.iter()
+                .map(|(k, _)| *k)
+                .find(|k| domain_subject(&ranks, *k) != Subject::Rank(GuildRole::Gm))
+        })
+        .unwrap_or(SubjectKey::RosterLeader);
+    let subject = domain_subject(&ranks, chosen);
+    let defaults = AreaSet::default_for(subject);
+    let current = AreaSet::resolve(subject, overrides.of(chosen));
+    let areas: &[Area] = if subject.is_roster() {
+        &Area::ROSTER
+    } else {
+        &Area::ALL
+    };
+    let rows: Vec<PermRow> = areas
+        .iter()
+        .map(|&a| {
+            let now = current.get(a);
+            PermRow {
+                area: a.as_str(),
+                has_view: a.has_view(),
+                has_edit: a.has_edit(),
+                view: now.view,
+                edit: now.edit,
+                changed: now != defaults.get(a),
+            }
+        })
+        .collect();
+    let page = PermissionsPage {
+        tabs: keys
+            .iter()
+            .map(|(k, n)| (k.key(), n.clone(), *k == chosen))
+            .collect(),
+        subject: chosen.key(),
+        name: keys
+            .iter()
+            .find(|(k, _)| *k == chosen)
+            .map_or_default(|(_, n)| n.clone()),
+        role: match subject {
+            Subject::Rank(r) => r.as_str().to_owned(),
+            _ => String::new(),
+        },
+        is_gm: subject == Subject::Rank(GuildRole::Gm),
+        roster_scope: subject.is_roster(),
+        any_changed: rows.iter().any(|r| r.changed),
+        rows,
+        p,
+    };
+    Ok(Html(page.render()?))
+}
+
+#[derive(Deserialize)]
+pub struct PermForm {
+    subject: String,
+    area: String,
+    /// `view` o `edit`: el interruptor que se ha tocado.
+    field: String,
+    on: Option<String>,
+}
+
+pub async fn save_permission(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    headers: HeaderMap,
+    Form(f): Form<PermForm>,
+) -> AppResult<Response> {
+    ctx.require(Action::GuildSettings)?;
+    let invalid = |field: &'static str, value: &str| DomainError::InvalidValue {
+        field,
+        value: value.to_owned(),
+    };
+    let key = SubjectKey::parse(&f.subject).ok_or_else(|| invalid("subject", &f.subject))?;
+    let area = Area::parse(&f.area).ok_or_else(|| invalid("area", &f.area))?;
+    let on = checked(f.on.as_ref());
+    let ranks = guild::ranks(&st.db.read).await?;
+    let subject = domain_subject(&ranks, key);
+    let overrides = permissions::overrides(&st.db.read).await?;
+    let mut access = AreaSet::resolve(subject, overrides.of(key)).get(area);
+    match f.field.as_str() {
+        "view" => {
+            access.view = on;
+            // Sin ver no se puede editar.
+            if !on {
+                access.edit = false;
+            }
+        }
+        "edit" => access.edit = on,
+        other => return Err(invalid("field", other).into()),
+    }
+    let actor = ctx.actor();
+    let mut tx = st.db.begin(&actor).await?;
+    permissions::set(&mut tx, key, area, Access::normalize(access, area)).await?;
+    tx.commit(&st.db).await?;
+    Ok(redirect(
+        &headers,
+        &format!("/admin/permissions?subject={}", key.key()),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct PermResetForm {
+    subject: String,
+}
+
+pub async fn reset_permissions(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    headers: HeaderMap,
+    Form(f): Form<PermResetForm>,
+) -> AppResult<Response> {
+    ctx.require(Action::GuildSettings)?;
+    let key = SubjectKey::parse(&f.subject).ok_or_else(|| DomainError::InvalidValue {
+        field: "subject",
+        value: f.subject.clone(),
+    })?;
+    let actor = ctx.actor();
+    let mut tx = st.db.begin(&actor).await?;
+    permissions::reset(&mut tx, key).await?;
+    tx.commit(&st.db).await?;
+    Ok(redirect(
+        &headers,
+        &format!("/admin/permissions?subject={}", key.key()),
+    ))
 }
 
 // ---------------------------------------------------------------------------

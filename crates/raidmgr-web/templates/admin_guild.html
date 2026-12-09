@@ -1,53 +1,57 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
+<div class="page-head"><div class="titles"><p class="eyebrow"><a href="/admin">{{ p.icon("chevron-left")|safe }}{{ p.t("nav-admin") }}</a></p><h1>{{ p.title }}</h1></div></div>
 <form method="post" action="/admin/guild" class="card">
-  <label>{{ p.t("field-region") }}
-    <select name="region">{% for r in regions %}<option value="{{ r }}"{% if let Some(g) = g %}{% if g.region == **r %} selected{% endif %}{% else %}{% if default_region == **r %} selected{% endif %}{% endif %}>{{ r|upper }}</option>{% endfor %}</select>
-  </label>
-  <label>{{ p.t("field-guild-name") }} <input name="guild_name" required maxlength="60" value="{% if let Some(g) = g %}{{ g.guild_name }}{% endif %}"></label>
-  <label>{{ p.t("field-guild-slug") }} <input name="guild_slug" required maxlength="60" pattern="[a-z0-9-]+" value="{% if let Some(g) = g %}{{ g.guild_slug }}{% else %}{{ default_slug }}{% endif %}"></label>
-  <p class="muted small">{{ p.t("guild-slug-help") }}</p>
-  <label>{{ p.t("field-ruleset") }}
-    <select name="ruleset_id">
-      <option value="">—</option>
-      {% for (id, key) in [(1_i64, "ruleset-pvp"), (2_i64, "ruleset-normal"), (3_i64, "ruleset-rp"), (15_i64, "ruleset-rp-pvp")] %}
-      <option value="{{ id }}"{% if let Some(g) = g %}{% if p.is(g.ruleset_id, id) %} selected{% endif %}{% endif %}>{{ p.t(key) }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label>{{ p.t("field-timezone") }} <input name="timezone" required maxlength="64" placeholder="Europe/Madrid" value="{% if let Some(g) = g %}{{ g.timezone }}{% endif %}"></label>
-  <label>{{ p.t("field-default-locale") }}
-    <select name="default_locale">{% for l in locales %}<option value="{{ l }}"{% if let Some(g) = g %}{% if g.default_locale == **l %} selected{% endif %}{% endif %}>{{ p.label("lang", l) }}</option>{% endfor %}</select>
-  </label>
-  {% if !p.read_only() %}<button class="primary">{{ p.t("save") }}</button>{% endif %}
+  <div class="card-head"><span class="tile-icon ti-gold">{{ p.icon("flag")|safe }}</span><h2>{{ p.t("admin-guild") }}</h2></div>
+  <div class="fields">
+    <label>{{ p.t("field-guild-name") }} <input name="guild_name" required maxlength="60" value="{% if let Some(g) = g %}{{ g.guild_name }}{% endif %}"></label>
+    <label>{{ p.t("field-region") }}
+      <select name="region">{% for r in regions %}<option value="{{ r }}"{% if let Some(g) = g %}{% if g.region == **r %} selected{% endif %}{% else %}{% if default_region == **r %} selected{% endif %}{% endif %}>{{ r|upper }}</option>{% endfor %}</select>
+    </label>
+    <label>{{ p.t("field-guild-slug") }} <input name="guild_slug" required maxlength="60" pattern="[a-z0-9-]+" autocapitalize="none" spellcheck="false" value="{% if let Some(g) = g %}{{ g.guild_slug }}{% else %}{{ default_slug }}{% endif %}">
+      <span class="help">{{ p.t("guild-slug-help") }}</span></label>
+    <label>{{ p.t("field-ruleset") }}
+      <select name="ruleset_id">
+        <option value="">—</option>
+        {% for (id, key) in [(1_i64, "ruleset-pvp"), (2_i64, "ruleset-normal"), (3_i64, "ruleset-rp"), (15_i64, "ruleset-rp-pvp")] %}
+        <option value="{{ id }}"{% if let Some(g) = g %}{% if p.is(g.ruleset_id, id) %} selected{% endif %}{% endif %}>{{ p.t(key) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{{ p.t("field-timezone") }} <input name="timezone" required maxlength="64" placeholder="Europe/Madrid" autocapitalize="none" spellcheck="false" value="{% if let Some(g) = g %}{{ g.timezone }}{% endif %}"></label>
+    <label>{{ p.t("field-default-locale") }}
+      <select name="default_locale">{% for l in locales %}<option value="{{ l }}"{% if let Some(g) = g %}{% if g.default_locale == **l %} selected{% endif %}{% endif %}>{{ p.label("lang", l) }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  {% if !p.read_only() %}<div class="form-actions"><button class="primary">{{ p.t("save") }}</button></div>{% endif %}
 </form>
 
 <section>
-  <h2>{{ p.t("guild-ranks") }}</h2>
-  <p class="muted">{{ p.t("guild-ranks-help") }}</p>
-  {% if ranks.is_empty() %}<p class="muted">{{ p.t("guild-ranks-empty") }}</p>{% endif %}
-  <div class="scroll"><table>
+  <div class="sec-head"><h2>{{ p.t("guild-ranks") }}</h2></div>
+  <p class="foot-note">{{ p.t("guild-ranks-help") }} <a href="/admin/permissions">{{ p.t("perm-go") }}</a></p>
+  {% if ranks.is_empty() %}
+  <div class="group"><div class="empty-state">{{ p.icon("star")|safe }}<span>{{ p.t("guild-ranks-empty") }}</span></div></div>
+  {% else %}
+  <div class="table-wrap"><table>
     <thead><tr><th>#</th><th>{{ p.t("field-name") }}</th><th>{{ p.t("field-app-role") }}</th><th></th></tr></thead>
     <tbody>
     {% for r in ranks %}
     <tr>
-      <form method="post" action="/admin/guild/ranks">
-      <td>{{ r.rank_index }}<input type="hidden" name="rank_index" value="{{ r.rank_index }}"></td>
-      <td><input name="name" value="{{ r.name }}" maxlength="40" aria-label="{{ p.t("field-name") }}"></td>
-      <td><select name="app_role" aria-label="{{ p.t("field-app-role") }}">{% for role in roles %}<option value="{{ role }}"{% if r.app_role == **role %} selected{% endif %}>{{ p.label("guild-role", role) }}</option>{% endfor %}</select></td>
-      <td>{% if !p.read_only() %}<button class="small">{{ p.t("save") }}</button>{% endif %}</td>
-      </form>
+      <td class="num"><strong>{{ r.rank_index }}</strong></td>
+      <td><input form="rank-{{ r.rank_index }}" name="name" value="{{ r.name }}" maxlength="40" aria-label="{{ p.t("field-name") }}"></td>
+      <td><select form="rank-{{ r.rank_index }}" name="app_role" aria-label="{{ p.t("field-app-role") }}">{% for role in roles %}<option value="{{ role }}"{% if r.app_role == **role %} selected{% endif %}>{{ p.label("guild-role", role) }}</option>{% endfor %}</select></td>
+      <td>{% if !p.read_only() %}<form id="rank-{{ r.rank_index }}" method="post" action="/admin/guild/ranks"><input type="hidden" name="rank_index" value="{{ r.rank_index }}"><button class="small">{{ p.t("save") }}</button></form>{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table></div>
+  {% endif %}
   {% if !p.read_only() %}
   <form method="post" action="/admin/guild/ranks" class="card inline-form">
-    <label>#<input name="rank_index" type="number" min="0" max="9" required></label>
+    <label># <input name="rank_index" type="number" min="0" max="9" required inputmode="numeric"></label>
     <label>{{ p.t("field-name") }} <input name="name" maxlength="40" required></label>
     <label>{{ p.t("field-app-role") }} <select name="app_role">{% for role in roles %}<option value="{{ role }}">{{ p.label("guild-role", role) }}</option>{% endfor %}</select></label>
-    <button>{{ p.t("add") }}</button>
+    <button>{{ p.icon("plus")|safe }}{{ p.t("add") }}</button>
   </form>
   {% endif %}
 </section>

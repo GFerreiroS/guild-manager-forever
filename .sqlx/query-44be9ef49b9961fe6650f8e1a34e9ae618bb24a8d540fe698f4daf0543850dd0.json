@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT plugin_id FROM plugin_schedule_run WHERE last_status = 'error' ORDER BY plugin_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "plugin_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_schedule_run",
+            "name": "plugin_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "44be9ef49b9961fe6650f8e1a34e9ae618bb24a8d540fe698f4daf0543850dd0"
+}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<p>{{ message }}</p>
-{% if let Some((href, label)) = link %}<p><a class="button" href="{{ href }}">{{ label }}</a></p>{% endif %}
+<div class="group"><div class="empty-state">{{ p.icon("info")|safe }}<strong>{{ p.title }}</strong><span>{{ message }}</span>
+{% if let Some((href, label)) = link %}<p><a class="button primary" href="{{ href }}">{{ label }}</a></p>{% endif %}
+</div></div>
 {% endblock %}

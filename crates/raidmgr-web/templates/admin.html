@@ -1,14 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<ul class="list tiles">
-  {% if users %}<li><a href="/admin/users"><strong>{{ p.t("admin-users") }}</strong>{% if pending_users > 0 %} <span class="badge warn">{{ pending_users }}</span>{% endif %}</a><span class="muted">{{ p.t("admin-users-help") }}</span></li>{% endif %}
-  {% if guild %}<li><a href="/admin/guild"><strong>{{ p.t("admin-guild") }}</strong></a><span class="muted">{{ p.t("admin-guild-help") }}</span></li>{% endif %}
-  {% if characters %}<li><a href="/admin/characters"><strong>{{ p.t("admin-characters") }}</strong></a><span class="muted">{{ p.t("admin-characters-help") }}</span></li>{% endif %}
-  <li><a href="/admin/instances"><strong>{{ p.t("admin-instances") }}</strong></a><span class="muted">{{ p.t("admin-instances-help") }}</span></li>
-  {% if audit %}<li><a href="/admin/audit"><strong>{{ p.t("admin-audit") }}</strong></a><span class="muted">{{ p.t("admin-audit-help") }}</span></li>{% endif %}
-  {% if plugins %}<li><a href="/admin/plugins"><strong>{{ p.t("plugins-title") }}</strong></a><span class="muted">{{ p.t("plugins-help") }}</span></li>{% endif %}
-  {% if view_as %}<li><a href="/admin/view-as"><strong>{{ p.t("admin-view-as") }}</strong></a><span class="muted">{{ p.t("admin-view-as-help") }}</span></li>{% endif %}
-  {% if developers %}<li><a href="/admin/developers"><strong>{{ p.t("admin-developers") }}</strong></a><span class="muted">{{ p.t("admin-developers-help") }}</span></li>{% endif %}
-</ul>
+<div class="page-head"><div class="titles"><h1>{{ p.title }}</h1></div></div>
+<div class="settings-grid">
+  <div class="group"><ul class="rows with-icon">
+    {% if users %}<li><a class="row" href="/admin/users"><span class="tile-icon ti-green">{{ p.icon("user-plus")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-users") }}</span><span class="sub"><span>{{ p.t("admin-users-help") }}</span></span></span><span class="trail">{% if pending_users > 0 %}<span class="count">{{ pending_users }}</span>{% endif %}{{ p.icon("chevron-right")|safe }}</span></a></li>{% endif %}
+    {% if guild %}<li><a class="row" href="/admin/guild"><span class="tile-icon ti-gold">{{ p.icon("flag")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-guild") }}</span><span class="sub"><span>{{ p.t("admin-guild-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>
+    <li><a class="row" href="/admin/permissions"><span class="tile-icon ti-red">{{ p.icon("key")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-permissions") }}</span><span class="sub"><span>{{ p.t("admin-permissions-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>{% endif %}
+    {% if characters %}<li><a class="row" href="/admin/characters"><span class="tile-icon ti-blue">{{ p.icon("person")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-characters") }}</span><span class="sub"><span>{{ p.t("admin-characters-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>{% endif %}
+    <li><a class="row" href="/admin/instances"><span class="tile-icon ti-purple">{{ p.icon("castle")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-instances") }}</span><span class="sub"><span>{{ p.t("admin-instances-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>
+  </ul></div>
+  <div class="group"><ul class="rows with-icon">
+    {% if plugins %}<li><a class="row" href="/admin/plugins"><span class="tile-icon ti-teal">{{ p.icon("plugin")|safe }}</span><span class="grow"><span class="title">{{ p.t("plugins-title") }}</span><span class="sub"><span>{{ p.t("plugins-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>{% endif %}
+    {% if audit %}<li><a class="row" href="/admin/audit"><span class="tile-icon ti-gray">{{ p.icon("doc")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-audit") }}</span><span class="sub"><span>{{ p.t("admin-audit-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>{% endif %}
+    {% if view_as %}<li><a class="row" href="/admin/view-as"><span class="tile-icon ti-orange">{{ p.icon("eye")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-view-as") }}</span><span class="sub"><span>{{ p.t("admin-view-as-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>{% endif %}
+    {% if developers %}<li><a class="row" href="/admin/developers"><span class="tile-icon ti-red">{{ p.icon("code")|safe }}</span><span class="grow"><span class="title">{{ p.t("admin-developers") }}</span><span class="sub"><span>{{ p.t("admin-developers-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li>{% endif %}
+  </ul></div>
+</div>
 {% endblock %}

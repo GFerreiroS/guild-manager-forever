@@ -1,5 +1,6 @@
 //! Convocatoria, préstamos y asistencia.
 
+use raidmgr_domain::attendance::AttendanceCount;
 use raidmgr_domain::lineup::{self as rules, Slot};
 use raidmgr_domain::{Attendance, DomainError, LineupSource, LoanStatus, Role};
 use serde::Serialize;
@@ -380,4 +381,82 @@ pub async fn locked_for_event(
         Some(i) => instances::locked_characters(pool, i, now).await,
         None => Ok(Vec::new()),
     }
+}
+
+/// Asistencia marcada por pj en las raids (no canceladas) de un roster entre `from` y `to`.
+pub async fn attendance_for_roster(
+    pool: &sqlx::SqlitePool,
+    roster_id: i64,
+    from: i64,
+    to: i64,
+) -> DbResult<Vec<(i64, AttendanceCount)>> {
+    let rows = sqlx::query!(
+        r#"SELECT s.character_id AS "key!",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'present' THEN 1 ELSE 0 END), 0) AS "present!: i64",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'late' THEN 1 ELSE 0 END), 0) AS "late!: i64",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'no_show' THEN 1 ELSE 0 END), 0) AS "no_show!: i64",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'excused' THEN 1 ELSE 0 END), 0) AS "excused!: i64"
+           FROM lineup_slot s JOIN raid_event e ON e.id = s.event_id
+           WHERE e.roster_id = ? AND e.status != 'cancelled' AND e.starts_at >= ? AND e.starts_at < ?
+             AND s.removed_at IS NULL AND s.attendance IS NOT NULL
+           GROUP BY s.character_id"#,
+        roster_id,
+        from,
+        to
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| {
+            (
+                r.key,
+                AttendanceCount {
+                    present: r.present,
+                    late: r.late,
+                    no_show: r.no_show,
+                    excused: r.excused,
+                },
+            )
+        })
+        .collect())
+}
+
+/// Asistencia marcada de un pj por roster entre `from` y `to`.
+pub async fn attendance_for_character(
+    pool: &sqlx::SqlitePool,
+    character_id: i64,
+    from: i64,
+    to: i64,
+) -> DbResult<Vec<(i64, AttendanceCount)>> {
+    let rows = sqlx::query!(
+        r#"SELECT e.roster_id AS "key!",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'present' THEN 1 ELSE 0 END), 0) AS "present!: i64",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'late' THEN 1 ELSE 0 END), 0) AS "late!: i64",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'no_show' THEN 1 ELSE 0 END), 0) AS "no_show!: i64",
+                  COALESCE(SUM(CASE WHEN s.attendance = 'excused' THEN 1 ELSE 0 END), 0) AS "excused!: i64"
+           FROM lineup_slot s JOIN raid_event e ON e.id = s.event_id
+           WHERE s.character_id = ? AND e.status != 'cancelled' AND e.starts_at >= ? AND e.starts_at < ?
+             AND s.removed_at IS NULL AND s.attendance IS NOT NULL
+           GROUP BY e.roster_id"#,
+        character_id,
+        from,
+        to
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| {
+            (
+                r.key,
+                AttendanceCount {
+                    present: r.present,
+                    late: r.late,
+                    no_show: r.no_show,
+                    excused: r.excused,
+                },
+            )
+        })
+        .collect())
 }

@@ -8,7 +8,7 @@ use raidmgr_db::{
 };
 use raidmgr_domain::signup::SignupInput;
 use raidmgr_domain::{
-    Attendance, DomainError, GrantMode, LockoutSource, Region, Role, SignupStatus,
+    Attendance, DomainError, GrantMode, LockoutSource, PortraitKind, Region, Role, SignupStatus,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,6 +36,11 @@ pub enum WriteOp {
         surname: Option<String>,
         class_id: Option<i64>,
         level: Option<i64>,
+    },
+    SetCharacterPortrait {
+        character_id: i64,
+        kind: String,
+        image: Vec<u8>,
     },
     RecordLockoutKill {
         character_id: i64,
@@ -72,12 +77,13 @@ pub enum WriteOutcome {
 }
 
 impl WriteOp {
-    /// Nombre de la operación (también es la `action` de la propuesta).
+    /// Nombre de la operación.
     pub fn name(&self) -> &'static str {
         match self {
             Self::SyncGuildMember { .. } => "sync-guild-member",
             Self::MarkLeftGuild { .. } => "mark-left-guild",
             Self::UpdateCharacterProfile { .. } => "update-character-profile",
+            Self::SetCharacterPortrait { .. } => "set-character-portrait",
             Self::RecordLockoutKill { .. } => "record-lockout-kill",
             Self::SetSignup { .. } => "set-signup",
             Self::SetAttendance { .. } => "set-attendance",
@@ -89,7 +95,7 @@ impl WriteOp {
     pub fn capability(&self) -> &'static str {
         match self {
             Self::SyncGuildMember { .. } | Self::MarkLeftGuild { .. } => "guild-sync",
-            Self::UpdateCharacterProfile { .. } => "characters",
+            Self::UpdateCharacterProfile { .. } | Self::SetCharacterPortrait { .. } => "characters",
             Self::RecordLockoutKill { .. } => "lockouts",
             Self::SetSignup { .. } => "signups",
             Self::SetAttendance { .. } => "attendance",
@@ -157,6 +163,14 @@ impl WriteOp {
                     },
                 )
                 .await?;
+            }
+            Self::SetCharacterPortrait {
+                character_id,
+                kind,
+                image,
+            } => {
+                let kind: PortraitKind = kind.parse()?;
+                characters::set_portrait(tx, character_id, kind, &image).await?;
             }
             Self::RecordLockoutKill {
                 character_id,

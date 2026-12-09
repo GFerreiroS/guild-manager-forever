@@ -1,0 +1,54 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT s.character_id AS \"key!\",\n                  COALESCE(SUM(CASE WHEN s.attendance = 'present' THEN 1 ELSE 0 END), 0) AS \"present!: i64\",\n                  COALESCE(SUM(CASE WHEN s.attendance = 'late' THEN 1 ELSE 0 END), 0) AS \"late!: i64\",\n                  COALESCE(SUM(CASE WHEN s.attendance = 'no_show' THEN 1 ELSE 0 END), 0) AS \"no_show!: i64\",\n                  COALESCE(SUM(CASE WHEN s.attendance = 'excused' THEN 1 ELSE 0 END), 0) AS \"excused!: i64\"\n           FROM lineup_slot s JOIN raid_event e ON e.id = s.event_id\n           WHERE e.roster_id = ? AND e.status != 'cancelled' AND e.starts_at >= ? AND e.starts_at < ?\n             AND s.removed_at IS NULL AND s.attendance IS NOT NULL\n           GROUP BY s.character_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "key!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "lineup_slot",
+            "name": "character_id"
+          }
+        }
+      },
+      {
+        "name": "present!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "late!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "no_show!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "excused!: i64",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a7c0c6409aa758b63eeb87777fa6a7ae40ae7952f509a1cb45d19d14692dc0dd"
+}

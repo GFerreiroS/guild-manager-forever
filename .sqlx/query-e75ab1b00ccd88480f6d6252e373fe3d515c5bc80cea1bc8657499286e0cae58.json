@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT can_view, can_edit FROM permission_override WHERE subject = ? AND area = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "can_view",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "permission_override",
+            "name": "can_view"
+          }
+        }
+      },
+      {
+        "name": "can_edit",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "permission_override",
+            "name": "can_edit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e75ab1b00ccd88480f6d6252e373fe3d515c5bc80cea1bc8657499286e0cae58"
+}

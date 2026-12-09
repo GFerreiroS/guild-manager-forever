@@ -51,6 +51,8 @@ fn strings(v: &Value, path: &[&str]) -> Vec<String> {
 struct ListPage {
     p: Page,
     plugins: Vec<PluginRow>,
+    failing: Vec<String>,
+    no_secret_key: bool,
 }
 
 pub async fn list(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<String>> {
@@ -59,6 +61,8 @@ pub async fn list(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<String
         ListPage {
             p: ctx.page("plugins-title").nav("admin"),
             plugins: plugins::list(&st.db.read).await?,
+            failing: plugins::failing_plugins(&st.db.read).await?,
+            no_secret_key: !st.host.has_secret_key(),
         }
         .render()?,
     ))
@@ -83,6 +87,8 @@ struct DetailPage {
     secret_set: Vec<String>,
     logs: Vec<LogLine>,
     rosters: Vec<RosterSummary>,
+    jobs: Vec<plugins::JobRun>,
+    no_secret_key: bool,
 }
 
 impl DetailPage {
@@ -145,6 +151,8 @@ pub async fn detail(
             .collect(),
         secret_set: plugins::secret_names(&st.db.read, &id).await?,
         logs: plugins::logs(&st.db.read, &id, 100).await?,
+        jobs: plugins::jobs(&st.db.read, &id).await?,
+        no_secret_key: !st.host.has_secret_key(),
         rosters,
         p: ctx.page("plugins-title").title_raw(id.clone()).nav("admin"),
         pl,
@@ -300,6 +308,9 @@ pub async fn action(
     Form(f): Form<ActionForm>,
 ) -> AppResult<Response> {
     let id = plugin_id(&editor, &name);
+    if !ctx.p.can_plugin(&id, true) {
+        return Err(DomainError::Forbidden.into());
+    }
     match st
         .host
         .action(&id, &f.action_id, f.payload_json, Some(ctx.viewer_id()))

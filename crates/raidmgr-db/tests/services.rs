@@ -554,6 +554,48 @@ async fn lineup_capacity_and_publish() {
 }
 
 #[tokio::test]
+async fn attendance_counts_marked_raids_in_the_window() {
+    use raidmgr_domain::Attendance::{Excused, Late, NoShow, Present};
+    let f = fx().await;
+    let r = f.roster("R", 10).await;
+    let a = f.character("Ana", 2).await;
+    let b = f.character("Bea", 2).await;
+    f.add(r, a, MgmtRole::Member).await.unwrap();
+    f.add(r, b, MgmtRole::Member).await.unwrap();
+    let recent = f.event(r, None, -DAY).await;
+    let older = f.event(r, None, -2 * DAY).await;
+    let outside = f.event(r, None, -70 * DAY).await;
+    let mut tx = f.db.begin(&f.sys).await.unwrap();
+    for (e, ch, v) in [
+        (recent, a, Present),
+        (recent, b, Late),
+        (older, a, NoShow),
+        (older, b, Excused),
+        (outside, a, Present),
+    ] {
+        lineup::add(&mut tx, e, ch, Role::Dps).await.unwrap();
+        lineup::set_attendance(&mut tx, e, ch, v).await.unwrap();
+    }
+    tx.commit(&f.db).await.unwrap();
+
+    let now = raidmgr_db::now_ms();
+    let from = now - 8 * 7 * DAY;
+    let by_char = lineup::attendance_for_roster(&f.db.read, r, from, now)
+        .await
+        .unwrap();
+    let of = |ch: i64| by_char.iter().find(|(c, _)| *c == ch).unwrap().1;
+    assert_eq!(
+        (of(a).present, of(a).no_show, of(a).rate()),
+        (1, 1, Some(50))
+    );
+    assert_eq!((of(b).late, of(b).excused, of(b).rate()), (1, 1, Some(100)));
+    let mine = lineup::attendance_for_character(&f.db.read, a, from, now)
+        .await
+        .unwrap();
+    assert_eq!(mine, vec![(r, of(a))]);
+}
+
+#[tokio::test]
 async fn leaving_the_guild_closes_memberships_and_future_signups() {
     let f = fx().await;
     let u = f.user(1).await;
@@ -786,6 +828,58 @@ async fn plugin_writes_install_off() {
         Some(GrantMode::Deny)
     );
     assert_eq!(mode("write:signups").await.unwrap(), Some(GrantMode::Deny));
+}
+
+#[tokio::test]
+async fn job_errors_are_kept_until_the_next_good_run() {
+    use raidmgr_db::plugins;
+    let f = fx().await;
+    let mut tx = f.db.begin(&f.sys).await.unwrap();
+    plugins::register(
+        &mut tx,
+        "x/jobs",
+        "1.0.0",
+        "0.1",
+        "abc",
+        &serde_json::json!({}),
+        &[],
+        &[],
+    )
+    .await
+    .unwrap();
+    tx.commit(&f.db).await.unwrap();
+    let pool = f.db.write_pool();
+    plugins::ensure_job(pool, "x/jobs", "sync", 10)
+        .await
+        .unwrap();
+    plugins::job_ran(
+        pool,
+        "x/jobs",
+        "sync",
+        "error",
+        Some("sin clave de secretos"),
+        20,
+        30,
+    )
+    .await
+    .unwrap();
+    let j = &plugins::jobs(&f.db.read, "x/jobs").await.unwrap()[0];
+    assert_eq!(j.last_status.as_deref(), Some("error"));
+    assert_eq!(j.last_error.as_deref(), Some("sin clave de secretos"));
+    assert_eq!(
+        plugins::failing_plugins(&f.db.read).await.unwrap(),
+        ["x/jobs"]
+    );
+
+    plugins::job_ran(pool, "x/jobs", "sync", "ok", None, 40, 50)
+        .await
+        .unwrap();
+    let j = &plugins::jobs(&f.db.read, "x/jobs").await.unwrap()[0];
+    assert_eq!((j.last_error.as_deref(), j.next_run_at), (None, 50));
+    assert_eq!(
+        plugins::failing_plugins(&f.db.read).await.unwrap(),
+        Vec::<String>::new()
+    );
 }
 
 #[tokio::test]

@@ -5,6 +5,7 @@ pub mod auth;
 pub mod calendar;
 pub mod characters;
 pub mod events;
+pub mod guild;
 pub mod home;
 pub mod live;
 pub mod me;
@@ -57,10 +58,12 @@ pub fn routes() -> Router<AppState> {
         .route("/events/{id}/loan/{cid}", post(events::loan_answer))
         .route("/events/{id}/publish", post(events::publish))
         // Personajes
+        .route("/guild", get(guild::list))
         .route("/characters", get(characters::mine))
         .route("/characters/claim", post(characters::claim))
         .route("/characters/search", get(characters::search))
         .route("/characters/{id}", get(characters::detail))
+        .route("/characters/{id}/portrait/{kind}", get(characters::portrait))
         // Avisos y perfil
         .route("/notifications", get(me::notifications))
         .route("/notifications/read", post(me::mark_read))
@@ -73,6 +76,16 @@ pub fn routes() -> Router<AppState> {
         .route("/admin", get(admin::index))
         .route("/admin/guild", get(admin::guild).post(admin::save_guild))
         .route("/admin/guild/ranks", post(admin::save_rank))
+        .route(
+            "/admin/permissions",
+            get(admin::permissions_page).post(admin::save_permission),
+        )
+        .route("/admin/permissions/reset", post(admin::reset_permissions))
+        .route("/admin/permissions/plugin", post(admin::save_plugin_permission))
+        .route(
+            "/admin/permissions/plugin/reset",
+            post(admin::reset_plugin_permissions),
+        )
         .route("/admin/users", get(admin::users))
         .route("/admin/users/{id}", post(admin::decide_user))
         .route("/admin/characters", get(admin::characters).post(admin::create_character))

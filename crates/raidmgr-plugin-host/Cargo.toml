@@ -23,6 +23,8 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 wasmtime = { version = "48", default-features = false, features = ["component-model", "cranelift", "cache", "runtime", "std", "parallel-compilation"] }
 wasmtime-wasi = "48"
 tracing = "0.1"
+fluent-bundle = "0.16"
+unic-langid = "0.9"
 
 [lints]
 workspace = true

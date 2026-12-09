@@ -61,7 +61,7 @@ impl Tr {
     pub fn ta(&self, key: &str, args: &[(&str, String)]) -> String {
         let map: HashMap<Cow<'static, str>, FluentValue> = args
             .iter()
-            .map(|(k, v)| (Cow::Owned((*k).to_owned()), FluentValue::from(v.clone())))
+            .map(|(k, v)| (Cow::Owned((*k).to_owned()), fluent_value(v)))
             .collect();
         LOCALES
             .try_lookup_with_args(&self.id, key, &map)
@@ -78,6 +78,14 @@ impl Tr {
         let args = e.fluent_args();
         let args: Vec<(&str, String)> = args.into_iter().collect();
         self.ta(e.fluent_key(), &args)
+    }
+}
+
+/// Los enteros van como número para que Fluent elija bien el plural (`[one]`, `[few]`...).
+fn fluent_value(v: &str) -> FluentValue<'static> {
+    match v.parse::<i64>() {
+        Ok(n) if n.to_string() == v => FluentValue::from(n),
+        _ => FluentValue::from(v.to_owned()),
     }
 }
 
@@ -119,15 +127,40 @@ mod tests {
     }
 
     #[test]
-    fn es_and_en_have_the_same_keys() {
-        let keys = file_keys;
-        let es = keys("es");
-        let en = keys("en");
-        assert!(!es.is_empty());
-        let missing_en: Vec<_> = es.difference(&en).collect();
-        let missing_es: Vec<_> = en.difference(&es).collect();
-        assert!(missing_en.is_empty(), "faltan en en: {missing_en:?}");
-        assert!(missing_es.is_empty(), "faltan en es: {missing_es:?}");
+    fn every_language_has_the_same_keys_as_en() {
+        let en = file_keys("en");
+        assert!(!en.is_empty());
+        for lang in raidmgr_domain::LOCALES {
+            let other = file_keys(lang);
+            let missing: Vec<_> = en.difference(&other).collect();
+            let extra: Vec<_> = other.difference(&en).collect();
+            assert!(missing.is_empty(), "faltan en {lang}: {missing:?}");
+            assert!(extra.is_empty(), "sobran en {lang}: {extra:?}");
+        }
+    }
+
+    /// Todos los idiomas cargan sin errores de sintaxis y resuelven los plurales.
+    #[test]
+    fn every_language_formats_plurals() {
+        for lang in raidmgr_domain::LOCALES {
+            let tr = Tr::new(lang);
+            assert_eq!(tr.lang, lang);
+            let text = tr.t1("rosters-members", "count", &3);
+            assert!(text.contains('3'), "{lang}: {text}");
+        }
+        assert_eq!(Tr::new("en").t1("rosters-members", "count", &1), "1 member");
+        assert_eq!(
+            Tr::new("en").t1("rosters-members", "count", &4),
+            "4 members"
+        );
+        assert_eq!(
+            Tr::new("ru").t1("rosters-members", "count", &5),
+            "5 участников"
+        );
+        assert_eq!(
+            Tr::new("ru").t1("rosters-members", "count", &22),
+            "22 участника"
+        );
     }
 
     #[test]

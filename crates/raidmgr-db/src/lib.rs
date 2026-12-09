@@ -15,6 +15,7 @@ pub mod instances;
 pub mod lineup;
 pub mod notifications;
 pub mod outbox;
+pub mod permissions;
 pub mod plugins;
 pub mod principal;
 pub mod rosters;
@@ -89,7 +90,7 @@ impl Area {
     /// Zona afectada por una fila de auditoría de este tipo de entidad, si la hay.
     pub fn of_entity(kind: &str) -> Option<Self> {
         match kind {
-            "guild" | "guild_rank" => Some(Self::Guild),
+            "guild" | "guild_rank" | "permission" => Some(Self::Guild),
             "character" => Some(Self::Characters),
             "app_user" => Some(Self::Users),
             "plugin" => Some(Self::Plugins),

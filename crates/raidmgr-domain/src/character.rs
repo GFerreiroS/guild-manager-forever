@@ -45,6 +45,31 @@ pub fn display_name(name: &str, surname: &str) -> String {
     format!("{name} {surname}")
 }
 
+/// Tamaño máximo de una imagen de personaje (las de Battle.net rondan 5–40 KiB).
+pub const MAX_PORTRAIT_BYTES: usize = 256 * 1024;
+
+/// Tipo de una imagen por sus primeros bytes: solo JPEG, PNG o WebP. No se fía del plugin.
+pub fn portrait_mime(data: &[u8]) -> Result<&'static str, DomainError> {
+    if data.len() > MAX_PORTRAIT_BYTES {
+        return Err(DomainError::InvalidValue {
+            field: "portrait",
+            value: format!("{} bytes", data.len()),
+        });
+    }
+    if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Ok("image/jpeg")
+    } else if data.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Ok("image/png")
+    } else if data.len() >= 12 && data.starts_with(b"RIFF") && &data[8..12] == b"WEBP" {
+        Ok("image/webp")
+    } else {
+        Err(DomainError::InvalidValue {
+            field: "portrait",
+            value: "formato no admitido".to_owned(),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,5 +94,26 @@ mod tests {
             normalize_name("name", "élodie").ok().as_deref(),
             Some("Élodie")
         );
+    }
+
+    #[test]
+    fn portrait_mime_checks_magic_bytes() {
+        assert_eq!(
+            portrait_mime(&[0xFF, 0xD8, 0xFF, 0xE0]).ok(),
+            Some("image/jpeg")
+        );
+        assert_eq!(
+            portrait_mime(b"\x89PNG\r\n\x1a\n....").ok(),
+            Some("image/png")
+        );
+        assert_eq!(
+            portrait_mime(b"RIFF\0\0\0\0WEBPVP8 ").ok(),
+            Some("image/webp")
+        );
+        assert!(portrait_mime(b"<svg onload=alert(1)>").is_err());
+        assert!(portrait_mime(&[]).is_err());
+        let mut big = vec![0xFF, 0xD8, 0xFF];
+        big.resize(MAX_PORTRAIT_BYTES + 1, 0);
+        assert!(portrait_mime(&big).is_err());
     }
 }

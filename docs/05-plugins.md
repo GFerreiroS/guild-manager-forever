@@ -155,6 +155,9 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 
 | Fecha | Versión | Tipo | Cambio |
 |---|---|---|---|
+| 09-12-2026 | 0.1 (borrador) | Añadido | Interfaz `config` (`get(roster-id)`: configuración global con la del roster encima, D-92). Los componentes compilados antes siguen cargando (no la importan). |
+| 09-12-2026 | 0.1 (borrador) | Añadido | Textos propios: el host carga los `.ftl` de `[i18n].dir` (por defecto `locales/<idioma>/`) y los usa para los avisos del plugin (`notify-user`, D-91). |
+| 09-12-2026 | 0.1 (borrador) | Añadido | `enum portrait-kind { avatar, inset }` y `domain-write.set-character-portrait(character-id, kind, image)` con la capacidad `write:characters` (D-87). El host comprueba que la imagen sea JPEG, PNG o WebP de ≤ 256 KiB. Los componentes compilados antes siguen cargando. |
 | 07-12-2026 | 0.1 (borrador) | Rotura | Fuera las propuestas (D-86): `write-outcome` pierde el caso `proposed(s64)` y queda `applied \| denied`; desaparece el evento `proposal.decided`. Sin subir la versión porque el contrato sigue en borrador y solo lo usan los plugins de este repositorio (recompilados). |
 | 07-12-2026 | 0.1 (borrador) | Política | `write:guild-sync`, `write:characters` y `write:identity` ya no se pueden conceder en "proponer" (D-85): esas escrituras devuelven `applied` o `denied`, nunca `proposed`. Los tipos del WIT no cambian; un plugin que ya trataba `denied` sigue funcionando. |
 | 07-12-2026 | 0.1 (borrador) | Añadido | Interfaz `identity` (`complete-login`) y capacidad de escritura `identity`. `on-http` recibe la query en `url` y la cabecera `x-raidmgr-hook-base`. Los componentes compilados antes siguen cargando (no importan `identity`). |

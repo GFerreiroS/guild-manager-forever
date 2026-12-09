@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<p class="muted">{{ p.t("developers-help") }}</p>
-<ul class="list">
+<div class="page-head"><div class="titles"><p class="eyebrow"><a href="/admin">{{ p.icon("chevron-left")|safe }}{{ p.t("nav-admin") }}</a></p><h1>{{ p.title }}</h1><p class="sub"><span>{{ p.t("developers-help") }}</span></p></div></div>
+<div class="group"><ul class="rows with-icon">
 {% for (name, active) in devs %}
-  <li><strong>{{ name }}</strong> {% match active %}{% when Some(true) %}{% when Some(false) %}<span class="badge warn">{{ p.t("developers-inactive") }}</span>{% when None %}<span class="muted">{{ p.t("developers-never") }}</span>{% endmatch %}</li>
+  <li class="row">
+    <span class="tile-icon ti-red">{{ p.icon("code")|safe }}</span>
+    <span class="grow title">{{ name }}</span>
+    {% match active %}{% when Some(true) %}<span class="chip ok">{{ p.icon("check")|safe }}{{ p.t("active") }}</span>{% when Some(false) %}<span class="chip warn">{{ p.t("developers-inactive") }}</span>{% when None %}<span class="chip">{{ p.t("developers-never") }}</span>{% endmatch %}
+  </li>
 {% endfor %}
-</ul>
+</ul></div>
 {% endblock %}

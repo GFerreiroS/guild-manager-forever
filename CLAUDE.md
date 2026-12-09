@@ -103,13 +103,11 @@ cargo zigbuild --release --target aarch64-unknown-linux-gnu -p raidmgr-server
 
 ## Estado actual
 
-Fase 1 implementada (diciembre de 2026): dominio, BD con auditoría y outbox, web completa (Askama + htmx + SSE), cuentas propias con registro y aprobación, logins externos por plugin (`identity`), "ver como", `/v1`, binario con tareas en segundo plano, host de plugins con wasmtime, SDK, testkit y `plugins-examples/hola` con tests de contrato. F2: plugin oficial `plugins-official/blizzard-forever` (login con Battle.net y sincronización del roster), instalable con `scripts/install-plugins.sh`.
+Fase 1 implementada (diciembre de 2026): dominio, BD con auditoría y outbox, web completa (Askama + htmx + SSE), cuentas propias con registro y aprobación, logins externos por plugin (`identity`), "ver como", `/v1`, binario con tareas en segundo plano, host de plugins con wasmtime, SDK, testkit y `plugins-examples/hola` con tests de contrato. F2: plugin oficial `plugins-official/blizzard-forever` (login con Battle.net y sincronización del roster), instalable con `scripts/install-plugins.sh`. Retratos de pjs (D-87) y web rediseñada al estilo Apple. Pestaña Guild, respuesta en un toque desde Inicio, asistencia por roster, errores de tareas de plugins visibles, textos Fluent de plugins (D-91), configuración por roster (D-92), 7 idiomas y permisos configurables por rango (D-93) y por plugin (D-94) (09-12-2026).
 
 Pendiente:
-- Textos de, fr, it, pt, ru (paso 16): hoy caen a inglés.
-- Cargar los textos Fluent propios de cada plugin (D-75).
-- Configuración de plugins por roster: se guarda, pero la instancia usa solo la global.
-- Plugin `blizzard-forever` (F2): hechos el login con Battle.net y la sincronización del roster; faltan perfiles y gear, estadísticas y el reclamo automático (D-72). Probar el login completo en un navegador con un cliente real.
-- Comprobar `cargo zigbuild` para `aarch64` en local (lo hace la CI).
+- Plugin `blizzard-forever` (F2): hechos el login con Battle.net, la sincronización del roster y los retratos; faltan perfiles y gear, estadísticas y el reclamo automático (D-72). Probar el login completo en un navegador con un cliente real.
+- Comprobar `cargo zigbuild` para `aarch64` en local (lo hace la CI) y probar en una Raspberry Pi real.
+- Revisar los textos de, fr, it, pt, ru con hablantes nativos.
 
 Para probar en local: tu nombre en `security.developers`, `cargo run -p raidmgr-server -- --config config.toml` y regístrate en `/register`.

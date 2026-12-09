@@ -1,16 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<p class="muted">{{ p.t("plugins-install-help") }}</p>
-{% if plugins.is_empty() %}<p class="muted">{{ p.t("plugins-empty") }}</p>{% endif %}
-<ul class="list">
+<div class="page-head"><div class="titles"><p class="eyebrow"><a href="/admin">{{ p.icon("chevron-left")|safe }}{{ p.t("nav-admin") }}</a></p><h1>{{ p.title }}</h1><p class="sub"><span>{{ p.icon("info")|safe }}{{ p.t("plugins-install-help") }}</span></p></div></div>
+{% if no_secret_key %}<p class="flash error">{{ p.icon("warn")|safe }}{{ p.t("plugins-no-secret-key") }}</p>{% endif %}
+{% if plugins.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("plugin")|safe }}<strong>{{ p.t("plugins-empty") }}</strong></div></div>
+{% else %}
+<div class="group"><ul class="rows with-icon">
 {% for pl in plugins %}
-  <li>
-    <a href="/admin/plugins/{{ pl.id }}"><strong>{{ pl.id }}</strong></a>
-    <span class="muted">v{{ pl.version }} · API {{ pl.api_version }}</span>
-    {% if pl.enabled %}<span class="badge ok">{{ p.t("active") }}</span>{% else %}<span class="badge warn">{{ p.t("inactive") }}</span>{% endif %}
-    {% if let Some(r) = pl.disabled_reason %}<span class="badge danger" title="{{ r }}">{{ p.t("plugins-auto-disabled") }}</span>{% endif %}
-  </li>
+  <li><a class="row" href="/admin/plugins/{{ pl.id }}">
+    <span class="tile-icon {% if pl.enabled %}ti-teal{% else %}ti-gray{% endif %}">{{ p.icon("plugin")|safe }}</span>
+    <span class="grow"><span class="title">{{ pl.id }}</span><span class="sub"><span>v{{ pl.version }}</span><span>API {{ pl.api_version }}</span></span></span>
+    <span class="trail">
+      {% if failing.contains(pl.id) %}<span class="chip danger">{{ p.icon("warn")|safe }}{{ p.t("plugins-job-failed") }}</span>{% endif %}
+      {% if let Some(r) = pl.disabled_reason %}<span class="chip danger" title="{{ r }}">{{ p.icon("warn")|safe }}{{ p.t("plugins-auto-disabled") }}</span>{% endif %}
+      {% if pl.enabled %}<span class="chip ok">{{ p.t("active") }}</span>{% else %}<span class="chip">{{ p.t("inactive") }}</span>{% endif %}
+      {{ p.icon("chevron-right")|safe }}
+    </span>
+  </a></li>
 {% endfor %}
-</ul>
+</ul></div>
+{% endif %}
 {% endblock %}

@@ -1,44 +1,68 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<p><strong>{{ username }}</strong>{% if is_developer %} · <span class="badge info">{{ p.t("role-developer") }}</span>{% endif %}</p>
+<div class="page-head">
+  <div class="titles">
+    <h1>{{ p.title }}</h1>
+    <p class="sub"><span class="me" aria-hidden="true">{{ p.user_initial() }}</span><strong>{{ username }}</strong>{% if is_developer %}<span class="badge info">{{ p.icon("code")|safe }}{{ p.t("role-developer") }}</span>{% endif %}</p>
+  </div>
+  <div class="actions"><form method="post" action="/logout"><button>{{ p.icon("logout")|safe }}{{ p.t("logout") }}</button></form></div>
+</div>
+
+<div class="settings-grid">
 <form method="post" action="/profile" class="card">
-  <label>{{ p.t("profile-locale") }}
-    <select name="locale">
-      <option value="">{{ p.t("profile-locale-guild") }}</option>
-      {% for l in locales %}<option value="{{ l }}"{% if locale == *l %} selected{% endif %}>{{ p.t(format!("lang-{}", l).as_str()) }}</option>{% endfor %}
-    </select>
-  </label>
-  <button>{{ p.t("save") }}</button>
+  <div class="card-head"><span class="tile-icon ti-blue">{{ p.icon("globe")|safe }}</span><h2>{{ p.t("profile-locale") }}</h2></div>
+  <label class="sr" for="locale">{{ p.t("profile-locale") }}</label>
+  <select id="locale" name="locale" data-autosubmit>
+    <option value="">{{ p.t("profile-locale-guild") }}</option>
+    {% for l in locales %}<option value="{{ l }}"{% if locale == *l %} selected{% endif %}>{{ p.t(format!("lang-{}", l).as_str()) }}</option>{% endfor %}
+  </select>
+  <div class="form-actions js-hide"><button>{{ p.t("save") }}</button></div>
 </form>
+
 <form method="post" action="/profile/password" class="card">
-  <h2>{% if has_password %}{{ p.t("profile-password") }}{% else %}{{ p.t("profile-password-create") }}{% endif %}</h2>
-  {% if has_password %}<label>{{ p.t("profile-password-current") }} <input name="current" type="password" required autocomplete="current-password"></label>{% endif %}
-  <label>{{ p.t("profile-password-new") }} <input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
-  <label>{{ p.t("register-password2") }} <input name="password2" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
-  <p class="muted small">{{ p.t("profile-password-help") }}</p>
-  <button>{{ p.t("save") }}</button>
+  <div class="card-head"><span class="tile-icon ti-gray">{{ p.icon("key")|safe }}</span><h2>{% if has_password %}{{ p.t("profile-password") }}{% else %}{{ p.t("profile-password-create") }}{% endif %}</h2></div>
+  <div class="fields">
+    {% if has_password %}<label class="wide">{{ p.t("profile-password-current") }} <input name="current" type="password" required autocomplete="current-password"></label>{% endif %}
+    <label>{{ p.t("profile-password-new") }} <input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+    <label>{{ p.t("register-password2") }} <input name="password2" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+  </div>
+  <p class="help">{{ p.t("profile-password-help") }}</p>
+  <div class="form-actions"><button class="primary">{{ p.t("save") }}</button></div>
 </form>
-<section class="card">
-  <h2>{{ p.t("profile-accounts") }}</h2>
-  {% if accounts.is_empty() %}<p class="muted">{{ p.t("profile-accounts-none") }}</p>{% endif %}
-  <ul class="list">
+</div>
+
+<section>
+  <div class="sec-head"><h2>{{ p.t("profile-accounts") }}</h2></div>
+  <div class="group"><ul class="rows with-icon">
+  {% if accounts.is_empty() %}<li class="row"><span class="tile-icon ti-gray">{{ p.icon("link")|safe }}</span><span class="grow muted">{{ p.t("profile-accounts-none") }}</span></li>{% endif %}
   {% for (a, name) in accounts %}
-    <li><strong>{{ name }}</strong>{% if let Some(d) = a.display_name %} · {{ d }}{% endif %}
-      <form method="post" action="/profile/accounts/{{ a.provider }}/unlink" class="inline" hx-confirm="{{ p.t("profile-accounts-unlink-confirm") }}"><button class="small">{{ p.t("profile-accounts-unlink") }}</button></form>
+    <li class="row">
+      <span class="tile-icon ti-blue">{{ p.icon("link")|safe }}</span>
+      <span class="grow"><span class="title">{{ name }}</span>{% if let Some(d) = a.display_name %}<span class="sub"><span>{{ d }}</span></span>{% endif %}</span>
+      <form method="post" action="/profile/accounts/{{ a.provider }}/unlink" class="inline" hx-confirm="{{ p.t("profile-accounts-unlink-confirm") }}"><button class="small danger">{{ p.t("profile-accounts-unlink") }}</button></form>
     </li>
   {% endfor %}
-  </ul>
-  {% for (id, name) in linkable %}<p><a class="button" href="/auth/external/{{ id }}" hx-boost="false">{{ p.t1("profile-accounts-link", "name", name) }}</a></p>{% endfor %}
+  {% for (id, name) in linkable %}
+    <li><a class="row" href="/auth/external/{{ id }}" hx-boost="false">
+      <span class="tile-icon ti-green">{{ p.icon("plus")|safe }}</span>
+      <span class="grow title">{{ p.t1("profile-accounts-link", "name", name) }}</span>{{ p.icon("chevron-right")|safe }}
+    </a></li>
+  {% endfor %}
+  </ul></div>
 </section>
-<section class="card">
-  <h2>{{ p.t("profile-data") }}</h2>
-  <p><a class="button" href="/profile/export" hx-boost="false">{{ p.t("profile-export") }}</a></p>
-  <form method="post" action="/profile/delete" hx-confirm="{{ p.t("profile-delete-confirm") }}">
-    <p class="muted">{{ p.t("profile-delete-help") }}</p>
-    <label>{{ p.t1("profile-delete-type", "name", username) }} <input name="confirm" required autocomplete="off"></label>
-    <button class="danger">{{ p.t("profile-delete") }}</button>
-  </form>
+
+<section>
+  <div class="sec-head"><h2>{{ p.t("profile-data") }}</h2></div>
+  <div class="group"><ul class="rows with-icon">
+    <li><a class="row" href="/profile/export" hx-boost="false"><span class="tile-icon ti-teal">{{ p.icon("download")|safe }}</span><span class="grow title">{{ p.t("profile-export") }}</span>{{ p.icon("chevron-right")|safe }}</a></li>
+  </ul></div>
+  <details class="card">
+    <summary><span class="tile-icon ti-red">{{ p.icon("trash")|safe }}</span>{{ p.t("profile-delete") }}</summary>
+    <form method="post" action="/profile/delete" hx-confirm="{{ p.t("profile-delete-confirm") }}">
+      <p class="help">{{ p.t("profile-delete-help") }}</p>
+      <label>{{ p.t1("profile-delete-type", "name", username) }} <input name="confirm" required autocomplete="off"></label>
+      <div class="form-actions"><button class="danger">{{ p.icon("trash")|safe }}{{ p.t("profile-delete") }}</button></div>
+    </form>
+  </details>
 </section>
-<form method="post" action="/logout"><button>{{ p.t("logout") }}</button></form>
 {% endblock %}

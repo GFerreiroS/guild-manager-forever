@@ -1,31 +1,38 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<form method="get" action="/admin/audit" class="card filters">
-  <label>{{ p.t("audit-action") }} <input name="action" value="{{ q.action }}" placeholder="lineup."></label>
-  <label>{{ p.t("audit-entity") }} <input name="entity_kind" value="{{ q.entity_kind }}" placeholder="raid_event"></label>
-  <label>ID <input name="entity_id" value="{{ q.entity_id }}" inputmode="numeric"></label>
-  <label>{{ p.t("audit-actor") }} <input name="actor" value="{{ q.actor }}" inputmode="numeric"></label>
-  <label>{{ p.t("field-roster") }} <input name="roster" value="{{ q.roster }}" inputmode="numeric"></label>
-  <label>{{ p.t("from") }} <input name="from" type="date" value="{{ q.from }}"></label>
-  <label>{{ p.t("to") }} <input name="to" type="date" value="{{ q.to }}"></label>
-  <button>{{ p.t("search") }}</button>
-</form>
-{% if rows.is_empty() %}<p class="muted">{{ p.t("audit-empty") }}</p>{% endif %}
-<div class="scroll"><table class="audit">
+<div class="page-head"><div class="titles"><p class="eyebrow"><a href="/admin">{{ p.icon("chevron-left")|safe }}{{ p.t("nav-admin") }}</a></p><h1>{{ p.title }}</h1></div></div>
+<details class="card"{% if !q.action.is_empty() || !q.entity_kind.is_empty() || !q.entity_id.is_empty() || !q.actor.is_empty() || !q.roster.is_empty() || !q.from.is_empty() || !q.to.is_empty() %} open{% endif %}>
+  <summary><span class="tile-icon ti-gray">{{ p.icon("search")|safe }}</span>{{ p.t("filter") }}</summary>
+  <form method="get" action="/admin/audit">
+    <div class="fields">
+      <label>{{ p.t("audit-action") }} <input name="action" value="{{ q.action }}" placeholder="lineup."></label>
+      <label>{{ p.t("audit-entity") }} <input name="entity_kind" value="{{ q.entity_kind }}" placeholder="raid_event"></label>
+      <label>ID <input name="entity_id" value="{{ q.entity_id }}" inputmode="numeric"></label>
+      <label>{{ p.t("audit-actor") }} <input name="actor" value="{{ q.actor }}" inputmode="numeric"></label>
+      <label>{{ p.t("field-roster") }} <input name="roster" value="{{ q.roster }}" inputmode="numeric"></label>
+      <label>{{ p.t("from") }} <input name="from" type="date" value="{{ q.from }}"></label>
+      <label>{{ p.t("to") }} <input name="to" type="date" value="{{ q.to }}"></label>
+    </div>
+    <div class="form-actions"><button class="primary">{{ p.icon("search")|safe }}{{ p.t("search") }}</button><a class="button plain" href="/admin/audit">{{ p.icon("x")|safe }}</a></div>
+  </form>
+</details>
+{% if rows.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("doc")|safe }}<span>{{ p.t("audit-empty") }}</span></div></div>
+{% else %}
+<div class="table-wrap"><table class="audit">
   <thead><tr><th>{{ p.t("audit-when") }}</th><th>{{ p.t("audit-actor") }}</th><th>{{ p.t("audit-action") }}</th><th>{{ p.t("audit-entity") }}</th><th>{{ p.t("audit-change") }}</th></tr></thead>
   <tbody>
   {% for r in rows %}
   <tr>
-    <td title="{{ r.request_id.as_deref().unwrap_or("") }}">{{ p.dt(r.at) }}</td>
+    <td class="nowrap num" title="{{ r.request_id.as_deref().unwrap_or("") }}">{{ p.dt(r.at) }}</td>
     <td>
-      {% if let Some(pl) = r.actor_plugin_id %}<span class="tag">{{ pl }}</span>{% endif %}
-      {% if let Some(b) = r.actor_name %}{{ b }}{% else %}{% if let Some(u) = r.actor_user_id %}#{{ u }}{% else %}{{ p.label("actor", r.actor_kind) }}{% endif %}{% endif %}
+      {% if let Some(pl) = r.actor_plugin_id %}<span class="chip">{{ p.icon("plugin")|safe }}{{ pl }}</span>{% endif %}
+      {% if let Some(b) = r.actor_name %}<strong>{{ b }}</strong>{% else %}{% if let Some(u) = r.actor_user_id %}#{{ u }}{% else %}<span class="muted">{{ p.label("actor", r.actor_kind) }}</span>{% endif %}{% endif %}
       {% if r.actor_is_developer %} <span class="badge info">{{ p.t("developer") }}</span>{% endif %}
-      {% if let Some(v) = r.view_as_user_id %} <span class="badge warn">{{ p.t1("audit-view-as", "id", v) }}</span>{% endif %}
+      {% if let Some(v) = r.view_as_user_id %} <span class="badge warn">{{ p.icon("eye")|safe }}{{ p.t1("audit-view-as", "id", v) }}</span>{% endif %}
     </td>
-    <td><code>{{ r.action }}</code></td>
-    <td>{% if let Some(k) = r.entity_kind %}{{ k }}{% endif %}{% if let Some(i) = r.entity_id %} #{{ i }}{% endif %}</td>
+    <td><code class="tag">{{ r.action }}</code></td>
+    <td class="nowrap">{% if let Some(k) = r.entity_kind %}{{ k }}{% endif %}{% if let Some(i) = r.entity_id %} <span class="muted">#{{ i }}</span>{% endif %}</td>
     <td class="diff">
       {% if let Some(b) = r.before_json %}<details><summary>{{ p.t("audit-before") }}</summary><pre>{{ b }}</pre></details>{% endif %}
       {% if let Some(a) = r.after_json %}<details><summary>{{ p.t("audit-after") }}</summary><pre>{{ a }}</pre></details>{% endif %}
@@ -34,7 +41,8 @@
   {% endfor %}
   </tbody>
 </table></div>
+{% endif %}
 {% if let Some(n) = next %}
-<p><a href="/admin/audit?action={{ q.action|urlencode }}&entity_kind={{ q.entity_kind|urlencode }}&entity_id={{ q.entity_id|urlencode }}&actor={{ q.actor|urlencode }}&roster={{ q.roster|urlencode }}&from={{ q.from|urlencode }}&to={{ q.to|urlencode }}&before={{ n }}">{{ p.t("more") }}</a></p>
+<p class="pager"><a class="button" href="/admin/audit?action={{ q.action|urlencode }}&entity_kind={{ q.entity_kind|urlencode }}&entity_id={{ q.entity_id|urlencode }}&actor={{ q.actor|urlencode }}&roster={{ q.roster|urlencode }}&from={{ q.from|urlencode }}&to={{ q.to|urlencode }}&before={{ n }}">{{ p.t("more") }}{{ p.icon("chevron-right")|safe }}</a></p>
 {% endif %}
 {% endblock %}

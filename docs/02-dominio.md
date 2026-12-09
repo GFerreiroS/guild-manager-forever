@@ -108,6 +108,10 @@ Estas reglas también están en el skill `raidmgr-invariantes`. Si cambias una, 
 | Ver quién es desarrollador | — | — | — | — | ✅ | ✅ |
 | Exportar o borrar sus propios datos | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
+**Configurable (D-93).** La matriz de arriba es el valor **por defecto**. El GM la cambia en Administración → Permisos por **rango de la guild** (cada rango parte de los valores de su rol: miembro u oficial) y para los cargos **RL** y **oficial de roster**, que solo valen en su roster y se suman a los del rango. Va por áreas con «ver» y «editar»: apuntarse, personajes de la guild (ver = pestaña Guild), cuentas nuevas, crear rosters, ajustes del roster, miembros, horario (por rango solo en rosters sin RL), convocatoria, asistencia (ver = porcentajes), lockouts, auditoría y ver como. Fijo, sin interruptor: el GM y el desarrollador lo pueden todo; plugins, ajustes de la guild (rangos y permisos incluidos) y la lista de desarrolladores son solo del GM; reclamar los propios pjs y sus datos, siempre. Un usuario con varios pjs suma los permisos de todos sus rangos. "Ver como" compara lo que puede cada uno, área por área, roster por roster y plugin por plugin.
+
+**Plugins (D-94).** Aparte, por cada plugin instalado y por rango: «ver» sus paneles y «usar» sus botones. Por defecto, todos; el GM siempre.
+
 Los permisos se calculan en **un único módulo** del servidor y se comprueban en cada petición. La web solo oculta lo que no puedes hacer; la seguridad la pone el servidor.
 
 ## Flujos

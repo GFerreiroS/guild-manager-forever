@@ -21,5 +21,10 @@ for dir in "$root"/plugins-official/*/; do
     mkdir -p "$dest/$folder"
     cp "$manifest" "$dest/$folder/plugin.toml"
     cp "$root/target/wasm32-wasip2/release/${package//-/_}.wasm" "$dest/$folder/$wasm"
+    # Textos propios del plugin (D-75), si los trae.
+    if [ -d "$dir/locales" ]; then
+        rm -rf "$dest/$folder/locales"
+        cp -r "$dir/locales" "$dest/$folder/locales"
+    fi
     echo "   instalado en $dest/$folder"
 done

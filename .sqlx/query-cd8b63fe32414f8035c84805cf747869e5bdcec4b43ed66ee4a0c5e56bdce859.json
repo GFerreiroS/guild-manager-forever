@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM permission_override WHERE area = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "cd8b63fe32414f8035c84805cf747869e5bdcec4b43ed66ee4a0c5e56bdce859"
+}

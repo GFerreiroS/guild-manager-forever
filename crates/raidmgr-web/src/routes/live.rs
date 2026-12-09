@@ -78,7 +78,7 @@ pub fn topics_for(path: &str, users: &[i64]) -> Vec<Topic> {
         ["admin"] => vec![a(Users), a(Characters), a(Plugins)],
         ["admin", "guild", ..] => vec![a(Guild), a(Characters), a(Plugins)],
         ["admin", "users" | "view-as" | "developers", ..] => vec![a(Users)],
-        ["admin", "characters", ..] => vec![a(Characters), a(Guild)],
+        ["guild"] | ["admin", "characters", ..] => vec![a(Characters), a(Guild)],
         ["admin", "instances", ..] => vec![a(Instances)],
         ["admin", "audit", ..] => vec![a(Audit)],
         ["admin", "plugins", ..] => vec![a(Plugins)],

@@ -97,6 +97,7 @@ pub(crate) struct Loaded {
     pub component: Component,
     pub enabled: AtomicBool,
     pub instance: Mutex<Option<Live>>,
+    pub texts: crate::texts::Texts,
 }
 
 pub(crate) struct Live {
@@ -264,12 +265,28 @@ impl Shared {
             .await?
             .is_some_and(|p| p.enabled);
         info!(plugin = %id, registered = ?reg, enabled, "plugin registrado");
+        // Textos propios (D-75): solo una subcarpeta del plugin, nunca fuera de ella.
+        let texts_dir = manifest
+            .i18n
+            .as_ref()
+            .and_then(|v| v.get("dir"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("locales");
+        let texts = if Path::new(texts_dir)
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+        {
+            crate::texts::Texts::load(&id, &path.join(texts_dir))
+        } else {
+            crate::texts::Texts::default()
+        };
         let loaded = Arc::new(Loaded {
             id: id.clone(),
             manifest: Arc::new(manifest),
             component,
             enabled: AtomicBool::new(enabled),
             instance: Mutex::new(None),
+            texts,
         });
         if let Ok(mut m) = self.plugins.write() {
             m.insert(id.clone(), loaded);
@@ -410,6 +427,39 @@ pub(crate) fn describe(e: &wit::PluginError) -> String {
     }
 }
 
+/// Configuración efectiva para un roster: la global con la del roster encima (claves de primer
+/// nivel). Si alguna no es un objeto JSON, gana la del roster tal cual.
+pub(crate) fn merge_config(global: &str, roster: Option<&str>) -> String {
+    let Some(roster) = roster else {
+        return global.to_owned();
+    };
+    match (
+        serde_json::from_str::<serde_json::Value>(global),
+        serde_json::from_str::<serde_json::Value>(roster),
+    ) {
+        (Ok(serde_json::Value::Object(mut g)), Ok(serde_json::Value::Object(r))) => {
+            g.extend(r);
+            serde_json::Value::Object(g).to_string()
+        }
+        _ => roster.to_owned(),
+    }
+}
+
+/// `(activo en ese roster, configuración efectiva)`. Sin configuración propia, el roster usa
+/// la global y el plugin está activo en él.
+pub(crate) async fn roster_config(db: &Db, id: &str, roster_id: Option<i64>) -> (bool, String) {
+    let rows = plugins::configs(&db.read, id).await.unwrap_or_default();
+    let global = rows
+        .iter()
+        .find(|c| c.roster_id.is_none())
+        .map_or_else(|| "{}".to_owned(), |c| c.config_json.clone());
+    let own = roster_id.and_then(|r| rows.iter().find(|c| c.roster_id == Some(r)));
+    (
+        own.is_none_or(|c| c.enabled),
+        merge_config(&global, own.map(|c| c.config_json.as_str())),
+    )
+}
+
 async fn global_config(db: &Db, id: &str) -> String {
     plugins::configs(&db.read, id)
         .await
@@ -504,5 +554,20 @@ pub(crate) fn hook_response(r: wit::HttpResponse) -> HookResponse {
         status: r.status,
         headers: r.headers.into_iter().map(|h| (h.name, h.value)).collect(),
         body: r.body,
+    }
+}
+
+#[cfg(test)]
+mod config_tests {
+    use super::merge_config;
+
+    #[test]
+    fn roster_keys_override_the_global_ones() {
+        assert_eq!(
+            merge_config(r#"{"a":1,"b":2}"#, Some(r#"{"b":3,"c":4}"#)),
+            r#"{"a":1,"b":3,"c":4}"#
+        );
+        assert_eq!(merge_config(r#"{"a":1}"#, None), r#"{"a":1}"#);
+        assert_eq!(merge_config("[1]", Some(r#"{"b":1}"#)), r#"{"b":1}"#);
     }
 }

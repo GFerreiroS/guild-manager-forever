@@ -1,39 +1,69 @@
 <!doctype html>
-<html lang="{{ p.tr.lang }}">
+<html lang="{{ p.tr.lang }}" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0}'>
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"scrollIntoViewOnBoost":false}'>
 <title>{{ p.title }} · Raid Manager</title>
+<link rel="icon" href="/assets/favicon.svg?v={{ p.asset_v }}" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/app.css?v={{ p.asset_v }}">
 <script src="/assets/vendor/htmx.min.js?v={{ p.asset_v }}" defer></script>
 <script src="/assets/vendor/Sortable.min.js?v={{ p.asset_v }}" defer></script>
 <script src="/assets/app.js?v={{ p.asset_v }}" defer></script>
 </head>
-<body hx-boost="true">
+<body hx-boost="true" data-saved="{{ p.t("saved") }}">
 {% if let Some(name) = p.view_as_name %}
 <div class="viewas" role="status">
-  <span>{{ p.t1("viewas-banner", "name", name) }}</span>
+  {{ p.icon("eye")|safe }}<span>{{ p.t1("viewas-banner", "name", name) }}</span>
   <form method="post" action="/view-as/exit"><button class="small">{{ p.t("viewas-exit") }}</button></form>
 </div>
 {% endif %}
-<header class="top">
-  <a href="/" class="brand">Raid Manager</a>
+<div class="app">
+<aside class="sidebar" id="chrome-side" data-chrome>
+  <a href="/" class="brand"><span class="brand-mark">{{ p.icon("crown")|safe }}</span>Raid Manager</a>
   <nav aria-label="{{ p.t("nav-label") }}">
-    <a href="/"{% if p.nav == "home" %} aria-current="page"{% endif %}>{{ p.t("nav-home") }}</a>
-    <a href="/calendar"{% if p.nav == "calendar" %} aria-current="page"{% endif %}>{{ p.t("nav-calendar") }}</a>
-    <a href="/rosters"{% if p.nav == "rosters" %} aria-current="page"{% endif %}>{{ p.t("nav-rosters") }}</a>
-    <a href="/characters"{% if p.nav == "characters" %} aria-current="page"{% endif %}>{{ p.t("nav-characters") }}</a>
-    {% if p.show_admin %}<a href="/admin"{% if p.nav == "admin" %} aria-current="page"{% endif %}>{{ p.t("nav-admin") }}</a>{% endif %}
-    <a href="/notifications"{% if p.nav == "notifications" %} aria-current="page"{% endif %}>{{ p.t("nav-notifications") }}{% if p.unread > 0 %} <span class="count">{{ p.unread }}</span>{% endif %}</a>
-    <a href="/profile"{% if p.nav == "profile" %} aria-current="page"{% endif %}>{{ p.user_name }}</a>
+    <a href="/"{% if p.nav == "home" %} aria-current="page"{% endif %}>{{ p.icon("home")|safe }}{{ p.t("nav-home") }}</a>
+    <a href="/calendar"{% if p.nav == "calendar" %} aria-current="page"{% endif %}>{{ p.icon("calendar")|safe }}{{ p.t("nav-calendar") }}</a>
+    <a href="/rosters"{% if p.nav == "rosters" %} aria-current="page"{% endif %}>{{ p.icon("rosters")|safe }}{{ p.t("nav-rosters") }}</a>
+    {% if p.show_guild %}<a href="/guild"{% if p.nav == "guild" %} aria-current="page"{% endif %}>{{ p.icon("castle")|safe }}{{ p.t("nav-guild") }}</a>{% endif %}
+    <a href="/characters"{% if p.nav == "characters" %} aria-current="page"{% endif %}>{{ p.icon("person")|safe }}{{ p.t("nav-characters") }}</a>
+    <a href="/notifications"{% if p.nav == "notifications" %} aria-current="page"{% endif %}>{{ p.icon("bell")|safe }}{{ p.t("nav-notifications") }}{% if p.unread > 0 %}<span class="count">{{ p.unread }}</span>{% endif %}</a>
   </nav>
+  {% if p.show_admin %}
+  <p class="side-label">{{ p.t("nav-admin") }}</p>
+  <nav aria-label="{{ p.t("nav-admin") }}">
+    <a href="/admin"{% if p.nav == "admin" %} aria-current="page"{% endif %}>{{ p.icon("admin")|safe }}{{ p.t("nav-admin") }}</a>
+  </nav>
+  {% endif %}
+  <div class="side-foot">
+    <a class="who" href="/profile"{% if p.nav == "profile" %} aria-current="page"{% endif %}><span class="me" aria-hidden="true">{{ p.user_initial() }}</span><span>{{ p.user_name }}</span></a>
+    <form method="post" action="/logout"><button class="icon plain" aria-label="{{ p.t("logout") }}" title="{{ p.t("logout") }}">{{ p.icon("logout")|safe }}</button></form>
+  </div>
+  <p class="tz">{{ p.icon("globe")|safe }} {{ p.t1("footer-tz", "tz", p.tz_name) }}</p>
+</aside>
+<div class="content">
+<header class="top" id="chrome-top" data-chrome>
+  <a href="/" class="brand"><span class="brand-mark">{{ p.icon("crown")|safe }}</span>Raid Manager</a>
+  <span class="spacer"></span>
+  {% if p.show_admin %}<a class="icon-btn" href="/admin" aria-label="{{ p.t("nav-admin") }}"{% if p.nav == "admin" %} aria-current="page"{% endif %}>{{ p.icon("admin")|safe }}</a>{% endif %}
+  <a class="icon-btn" href="/profile" aria-label="{{ p.t("profile-title") }}: {{ p.user_name }}"><span class="me">{{ p.user_initial() }}</span></a>
 </header>
-<div id="flash" aria-live="polite"></div>
 <main data-live>
 {% block content %}{% endblock %}
 </main>
-<footer class="foot">{{ p.t1("footer-tz", "tz", p.tz_name) }}</footer>
+</div>
+</div>
+<nav class="tabbar" id="chrome-tabs" data-chrome aria-label="{{ p.t("nav-label") }}">
+  <a href="/"{% if p.nav == "home" %} aria-current="page"{% endif %}>{{ p.icon("home")|safe }}{{ p.t("nav-home") }}</a>
+  <a href="/calendar"{% if p.nav == "calendar" %} aria-current="page"{% endif %}>{{ p.icon("calendar")|safe }}{{ p.t("nav-calendar") }}</a>
+  <a href="/rosters"{% if p.nav == "rosters" %} aria-current="page"{% endif %}>{{ p.icon("rosters")|safe }}{{ p.t("nav-rosters") }}</a>
+  {% if p.show_guild %}<a href="/guild"{% if p.nav == "guild" %} aria-current="page"{% endif %}>{{ p.icon("castle")|safe }}{{ p.t("nav-guild") }}</a>{% endif %}
+  <a href="/characters"{% if p.nav == "characters" %} aria-current="page"{% endif %}>{{ p.icon("person")|safe }}{{ p.t("tab-characters") }}</a>
+  <a href="/notifications"{% if p.nav == "notifications" %} aria-current="page"{% endif %}>{{ p.icon("bell")|safe }}{{ p.t("nav-notifications") }}{% if p.unread > 0 %}<span class="dot-count">{{ p.unread }}</span>{% endif %}</a>
+</nav>
+<div id="flash" aria-live="polite"></div>
 </body>
 </html>

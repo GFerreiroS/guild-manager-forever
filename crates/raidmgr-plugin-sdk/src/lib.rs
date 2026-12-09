@@ -33,8 +33,8 @@ pub use bindings::export_plugin;
 pub use bindings::exports::raidmgr::plugin::handler::Guest;
 pub use bindings::raidmgr::plugin::types::{self, PluginError, WriteOutcome};
 pub use bindings::raidmgr::plugin::{
-    domain_read, domain_write, events, identity, kv, logging, outbound_http, plugin_data, plugins,
-    secrets, ui,
+    config, domain_read, domain_write, events, identity, kv, logging, outbound_http, plugin_data,
+    plugins, secrets, ui,
 };
 
 /// Cabecera de `on-http` con la URL pública del hook del plugin (útil como redirect URI).
@@ -178,8 +178,8 @@ pub mod prelude {
         ActionButton, BadgeLevel, Component, KeyValue, Panel, RenderContext, Slot,
     };
     pub use super::{
-        basic_auth, domain_read, domain_write, events, header, identity, json, kv, log, logging,
-        path, plugin_data, query_param, redirect, url,
+        basic_auth, config, domain_read, domain_write, events, header, identity, json, kv, log,
+        logging, path, plugin_data, query_param, redirect, url,
     };
 }
 

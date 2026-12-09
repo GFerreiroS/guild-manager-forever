@@ -33,6 +33,9 @@ interface types {
 
     enum lockout-source { wcl, addon, blizzard, manual }
 
+    /// Imagen de un personaje: avatar = cara cuadrada; inset = retrato apaisado.
+    enum portrait-kind { avatar, inset }
+
     /// Errores que devuelve el host.
     variant plugin-error {
         not-found,
@@ -270,7 +273,7 @@ interface domain-read {
 
 /// Escrituras del dominio. Pasan por las mismas reglas y la misma auditoría que las de un usuario.
 interface domain-write {
-    use types.{entity-id, plugin-error, write-outcome, lockout-kill, signup-status, role, attendance};
+    use types.{entity-id, plugin-error, write-outcome, lockout-kill, signup-status, role, attendance, portrait-kind};
 
     record guild-member-sync {
         region: string,
@@ -306,6 +309,9 @@ interface domain-write {
     /// El pj ya no está en la guild: se cierran sus pertenencias y se retiran sus sign-ups futuros.
     mark-left-guild: func(character-id: entity-id) -> result<write-outcome, plugin-error>;
     update-character-profile: func(profile: character-profile) -> result<write-outcome, plugin-error>;
+    /// Imagen del pj (capacidad write:characters). JPEG, PNG o WebP de hasta 256 KiB; el host
+    /// comprueba el formato por su contenido. Si es la misma que ya tenía, no cambia nada.
+    set-character-portrait: func(character-id: entity-id, kind: portrait-kind, image: list<u8>) -> result<write-outcome, plugin-error>;
 
     /// Capacidad write:lockouts.
     record-lockout-kill: func(kill: lockout-kill) -> result<write-outcome, plugin-error>;
@@ -346,6 +352,15 @@ interface secrets {
     use types.{plugin-error};
 
     get: func(name: string) -> result<option<string>, plugin-error>;
+}
+
+/// Configuración que el GM puso al plugin (Administración → Plugins). Desde 0.1 (09-12-2026).
+interface config {
+    use types.{entity-id, plugin-error};
+
+    /// JSON de la configuración efectiva: la global con la del roster encima (claves de primer
+    /// nivel). Sin roster, la global. "{}" si no hay ninguna.
+    get: func(roster-id: option<entity-id>) -> result<string, plugin-error>;
 }
 
 /// HTTP saliente. El host solo permite los dominios del manifiesto y aplica timeout y tamaño máximo.
@@ -433,6 +448,7 @@ world plugin {
     import plugin-data;
     import kv;
     import secrets;
+    import config;
     import outbound-http;
     import events;
     import plugins;

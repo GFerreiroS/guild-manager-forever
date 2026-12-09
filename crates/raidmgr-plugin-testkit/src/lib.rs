@@ -68,6 +68,16 @@ impl TestHost {
         std::fs::create_dir_all(&pdir)?;
         std::fs::write(pdir.join("plugin.toml"), &text)?;
         std::fs::copy(wasm_path.as_ref(), pdir.join(&manifest.plugin.wasm))?;
+        // Textos propios del plugin (`locales/<idioma>/*.ftl`), si los trae junto al manifiesto.
+        if let Some(src) = manifest_path.as_ref().parent().map(|p| p.join("locales")) {
+            for lang in std::fs::read_dir(&src).into_iter().flatten().flatten() {
+                let to = pdir.join("locales").join(lang.file_name());
+                std::fs::create_dir_all(&to)?;
+                for f in std::fs::read_dir(lang.path())?.flatten() {
+                    std::fs::copy(f.path(), to.join(f.file_name()))?;
+                }
+            }
+        }
         let db = Db::open(&dir.path().join("test.db"), 2).await?;
         let actor = Actor::system();
         let mut tx = db.begin(&actor).await?;
@@ -143,9 +153,19 @@ impl TestHost {
     }
 
     pub async fn set_config(&self, config: &serde_json::Value) -> Result<()> {
+        self.set_roster_config(None, true, config).await
+    }
+
+    /// Configuración del plugin para un roster (o la global con `None`).
+    pub async fn set_roster_config(
+        &self,
+        roster_id: Option<i64>,
+        enabled: bool,
+        config: &serde_json::Value,
+    ) -> Result<()> {
         let actor = Actor::system();
         let mut tx = self.db.begin(&actor).await?;
-        plugins::set_config(&mut tx, &self.plugin_id, None, true, config).await?;
+        plugins::set_config(&mut tx, &self.plugin_id, roster_id, enabled, config).await?;
         tx.commit(&self.db).await?;
         self.host.reload(&self.plugin_id).await;
         Ok(())

@@ -2,7 +2,7 @@
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| **F1 · MVP** | Core completo + web + reclamar personajes | Hecha salvo textos de, fr, it, pt, ru (paso 16) |
+| **F1 · MVP** | Core completo + web + reclamar personajes | Hecha (09-12-2026): 7 idiomas, textos y configuración por roster de plugins |
 | **F2** | Plugins Blizzard (Forever), Warcraft Logs y Discord | — |
 | **F3** | Addon del juego y app de escritorio | **En pausa** (revisar antes el addon que ya usa la guild) |
 | **F4** | BIS, sims, loot, plugins de terceros y marketplace | — |

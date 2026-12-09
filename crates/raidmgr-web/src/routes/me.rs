@@ -28,7 +28,7 @@ pub struct NotificationView {
 }
 
 impl NotificationView {
-    pub fn new(ctx: &Ctx, n: Notification) -> Self {
+    pub fn new(ctx: &Ctx, host: &raidmgr_plugin_host::Host, n: Notification) -> Self {
         let page = ctx.page("");
         let params: serde_json::Value = serde_json::from_str(&n.params_json).unwrap_or_default();
         let mut args: Vec<(&str, String)> = Vec::new();
@@ -50,7 +50,10 @@ impl NotificationView {
             .filter(|l| l.starts_with('/') && !l.starts_with("//"));
         Self {
             id: n.id,
-            text: ctx.tr.ta(&n.kind, &args),
+            // Los de plugins, con sus propios textos (D-75); si no los trae, la clave del core.
+            text: host
+                .plugin_text(ctx.tr.lang, &n.kind, &args)
+                .unwrap_or_else(|| ctx.tr.ta(&n.kind, &args)),
             link,
             created_at: n.created_at,
             read: n.read_at.is_some(),
@@ -69,7 +72,7 @@ pub async fn notifications(State(st): State<AppState>, ctx: Ctx) -> AppResult<Ht
     let items = notifications::list(&st.db.read, ctx.viewer_id(), 100)
         .await?
         .into_iter()
-        .map(|n| NotificationView::new(&ctx, n))
+        .map(|n| NotificationView::new(&ctx, &st.host, n))
         .collect();
     Ok(Html(
         NotificationsPage {

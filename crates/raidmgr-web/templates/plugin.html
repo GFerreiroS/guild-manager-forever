@@ -1,73 +1,75 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ name }} <span class="muted small">{{ pl.id }} · v{{ pl.version }}</span></h1>
-{% if !description.is_empty() %}<p>{{ description }}</p>{% endif %}
-<p class="muted small">SHA-256 <code>{{ pl.wasm_sha256 }}</code> · {{ p.t("plugins-installed") }} {{ p.dt(pl.installed_at) }}</p>
+<div class="page-head">
+  <div class="titles">
+    <p class="eyebrow"><a href="/admin/plugins">{{ p.icon("chevron-left")|safe }}{{ p.t("plugins-title") }}</a></p>
+    <h1>{{ name }}</h1>
+    <p class="sub"><span class="tag">{{ pl.id }}</span><span>v{{ pl.version }}</span><span>{{ p.t("plugins-installed") }} {{ p.dt(pl.installed_at) }}</span></p>
+  </div>
+  <form method="post" action="/admin/plugins/{{ pl.id }}/enable" class="actions">
+    <label class="toggle"><input type="checkbox" name="enabled" value="1" data-autosubmit{% if pl.enabled %} checked{% endif %}{% if p.read_only() %} disabled{% endif %}><span>{% if pl.enabled %}{{ p.icon("check")|safe }}{% endif %}{{ p.t("active") }}</span></label>
+    {% if !p.read_only() %}<button class="small js-hide">{{ p.t("save") }}</button>{% endif %}
+  </form>
+</div>
+<div class="group"><ul class="rows with-icon"><li><a class="row" href="/admin/permissions?view=plugins&amp;plugin={{ pl.id }}"><span class="tile-icon ti-red">{{ p.icon("person")|safe }}</span><span class="grow"><span class="title">{{ p.t("perm-plugin-who") }}</span><span class="sub"><span>{{ p.t("perm-plugin-who-help") }}</span></span></span>{{ p.icon("chevron-right")|safe }}</a></li></ul></div>
+{% if let Some(r) = pl.disabled_reason %}<p class="flash error">{{ p.icon("warn")|safe }}{{ p.t("plugins-auto-disabled") }}: {{ r }}</p>{% endif %}
+{% if no_secret_key && !secret_declared.is_empty() %}<p class="flash error">{{ p.icon("warn")|safe }}{{ p.t("plugins-no-secret-key") }}</p>{% endif %}
+{% if !description.is_empty() %}<p class="muted">{{ description }}</p>{% endif %}
 
-<form method="post" action="/admin/plugins/{{ pl.id }}/enable" class="card inline-form">
-  {% if let Some(r) = pl.disabled_reason %}<p class="flash error">{{ p.t("plugins-auto-disabled") }}: {{ r }}</p>{% endif %}
-  <label class="check"><input type="checkbox" name="enabled" value="1"{% if pl.enabled %} checked{% endif %}{% if p.read_only() %} disabled{% endif %}> {{ p.t("active") }}</label>
-  {% if !p.read_only() %}<button>{{ p.t("save") }}</button>{% endif %}
-</form>
+{% if !jobs.is_empty() %}
+<section class="card">
+  <div class="card-head"><span class="tile-icon ti-purple">{{ p.icon("clock")|safe }}</span><div class="grow"><h2>{{ p.t("plugins-jobs") }}</h2><p class="help">{{ p.t("plugins-jobs-help") }}</p></div></div>
+  <ul class="rows job-rows">
+  {% for j in jobs %}
+    <li class="row">
+      {% if j.last_status.as_deref() == Some("error") %}<span class="ri bad">{{ p.icon("warn")|safe }}</span>{% else if j.last_status.as_deref() == Some("ok") %}<span class="ri good">{{ p.icon("check")|safe }}</span>{% else %}<span class="ri">{{ p.icon("clock")|safe }}</span>{% endif %}
+      <span class="grow">
+        <span class="title">{{ j.job }}</span>
+        <span class="sub"><span>{{ p.t("plugins-job-last") }}: {% if let Some(at) = j.last_run_at %}{{ p.dt(at) }}{% else %}{{ p.t("plugins-job-never") }}{% endif %}</span><span>{{ p.t("plugins-job-next") }}: {{ p.dt(j.next_run_at) }}</span></span>
+        {% if let Some(e) = j.last_error %}<span class="job-error">{{ e }}</span>{% endif %}
+      </span>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
 
 <section class="card">
-  <h2>{{ p.t("plugins-permissions") }}</h2>
-  <p class="muted">{{ p.t("plugins-permissions-help") }}</p>
-  <h3>{{ p.t("plugins-read") }}</h3>
-  <p>{% for c in read %}<span class="tag">{{ c }}</span> {% endfor %}{% if read.is_empty() %}—{% endif %}</p>
+  <div class="card-head"><span class="tile-icon ti-orange">{{ p.icon("key")|safe }}</span><div class="grow"><h2>{{ p.t("plugins-permissions") }}</h2><p class="help">{{ p.t("plugins-permissions-help") }}</p></div></div>
   <h3>{{ p.t("plugins-write") }}</h3>
-  {% if write.is_empty() %}<p>—</p>{% endif %}
+  {% if write.is_empty() %}<p class="muted">—</p>{% endif %}
   {% for c in write %}
-  <form method="post" action="/admin/plugins/{{ pl.id }}/grant" class="inline-form">
+  <form method="post" action="/admin/plugins/{{ pl.id }}/grant" class="grant-row">
     <input type="hidden" name="capability" value="write:{{ c }}">
     <strong>{{ c }}</strong>
-    <select name="mode" aria-label="{{ c }}"{% if p.read_only() %} disabled{% endif %}>{% for m in modes %}<option value="{{ m }}"{% if self.grant_mode(&format!("write:{c}")) == **m %} selected{% endif %}>{{ p.label("grant", m) }}</option>{% endfor %}</select>
+    {% let cur = self.grant_mode(&format!("write:{c}")) %}
+    <span class="chip {% if cur == "direct" %}ok{% else %}danger{% endif %}">{% if cur == "direct" %}{{ p.icon("check")|safe }}{% else %}{{ p.icon("x")|safe }}{% endif %}{{ p.label("grant", cur) }}</span>
+    <select name="mode" aria-label="{{ c }}"{% if p.read_only() %} disabled{% endif %}>{% for m in modes %}<option value="{{ m }}"{% if cur == **m %} selected{% endif %}>{{ p.label("grant", m) }}</option>{% endfor %}</select>
     <select name="roster_id" aria-label="{{ p.t("field-roster") }}"{% if p.read_only() %} disabled{% endif %}><option value="">{{ p.t("plugins-global") }}</option>{% for r in rosters %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
     {% if !p.read_only() %}<button class="small">{{ p.t("save") }}</button>{% endif %}
   </form>
   {% endfor %}
   {% if !grants.is_empty() %}
-  <details><summary>{{ p.t("plugins-grants") }}</summary>
-    <ul>{% for (g, rname) in grants %}<li><code>{{ g.capability }}</code> · {{ p.label("grant", g.mode) }}{% if !rname.is_empty() %} · {{ rname }}{% endif %}</li>{% endfor %}</ul>
+  <details class="disclosure"><summary>{{ p.t("plugins-grants") }}</summary>
+    <ul class="logs">{% for (g, rname) in grants %}<li><code>{{ g.capability }}</code> · {{ p.label("grant", g.mode) }}{% if !rname.is_empty() %} · {{ rname }}{% endif %}</li>{% endfor %}</ul>
   </details>
   {% endif %}
+  <h3>{{ p.t("plugins-read") }}</h3>
+  <p class="btn-row">{% for c in read %}<span class="tag">{{ c }}</span>{% endfor %}{% if read.is_empty() %}—{% endif %}</p>
   <h3>{{ p.t("plugins-network") }}</h3>
-  <p>{% for d in network %}<code>{{ d }}</code> {% endfor %}{% if network.is_empty() %}—{% endif %}</p>
+  <p class="btn-row">{% for d in network %}<span class="tag">{{ p.icon("globe")|safe }}{{ d }}</span>{% endfor %}{% if network.is_empty() %}—{% endif %}</p>
   <h3>{{ p.t("plugins-events") }}</h3>
-  <p>{% for e in events %}<code>{{ e }}</code> {% endfor %}{% if events.is_empty() %}—{% endif %}</p>
-</section>
-
-<section class="card">
-  <h2>{{ p.t("plugins-config") }}</h2>
-  {% for (c, rname) in configs %}
-  <form method="post" action="/admin/plugins/{{ pl.id }}/config">
-    <h3>{% if let Some(rid) = c.roster_id %}{{ rname }}<input type="hidden" name="roster_id" value="{{ rid }}">{% else %}{{ p.t("plugins-global") }}{% endif %}</h3>
-    <label class="check"><input type="checkbox" name="enabled" value="1"{% if c.enabled %} checked{% endif %}> {{ p.t("active") }}</label>
-    <label>JSON <textarea name="config_json" rows="6" spellcheck="false">{{ c.config_json }}</textarea></label>
-    {% if !p.read_only() %}<button class="small">{{ p.t("save") }}</button>{% endif %}
-  </form>
-  {% endfor %}
-  {% if !p.read_only() %}
-  <details><summary>{{ p.t("plugins-config-add") }}</summary>
-  <form method="post" action="/admin/plugins/{{ pl.id }}/config">
-    <label>{{ p.t("field-roster") }} <select name="roster_id"><option value="">{{ p.t("plugins-global") }}</option>{% for r in rosters %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
-    <label class="check"><input type="checkbox" name="enabled" value="1" checked> {{ p.t("active") }}</label>
-    <label>JSON <textarea name="config_json" rows="6" spellcheck="false">{}</textarea></label>
-    <button class="small">{{ p.t("save") }}</button>
-  </form>
-  </details>
-  {% endif %}
+  <p class="btn-row">{% for e in events %}<span class="tag">{{ e }}</span>{% endfor %}{% if events.is_empty() %}—{% endif %}</p>
 </section>
 
 {% if !secret_declared.is_empty() %}
 <section class="card">
-  <h2>{{ p.t("plugins-secrets") }}</h2>
-  <p class="muted">{{ p.t("plugins-secrets-help") }}</p>
+  <div class="card-head"><span class="tile-icon ti-gray">{{ p.icon("lock")|safe }}</span><div class="grow"><h2>{{ p.t("plugins-secrets") }}</h2><p class="help">{{ p.t("plugins-secrets-help") }}</p></div></div>
   {% for s in secret_declared %}
-  <form method="post" action="/admin/plugins/{{ pl.id }}/secret" class="inline-form">
+  <form method="post" action="/admin/plugins/{{ pl.id }}/secret" class="grant-row">
     <input type="hidden" name="name" value="{{ s }}">
     <strong>{{ s }}</strong>
-    {% if secret_set.contains(s) %}<span class="badge ok">{{ p.t("plugins-secret-set") }}</span>{% else %}<span class="badge warn">{{ p.t("plugins-secret-missing") }}</span>{% endif %}
+    {% if secret_set.contains(s) %}<span class="chip ok">{{ p.icon("check")|safe }}{{ p.t("plugins-secret-set") }}</span>{% else %}<span class="chip warn">{{ p.icon("warn")|safe }}{{ p.t("plugins-secret-missing") }}</span>{% endif %}
     {% if !p.read_only() %}<input name="value" type="password" autocomplete="off" required aria-label="{{ s }}"><button class="small">{{ p.t("save") }}</button>{% endif %}
   </form>
   {% endfor %}
@@ -75,8 +77,33 @@
 {% endif %}
 
 <section class="card">
-  <h2>{{ p.t("plugins-logs") }}</h2>
+  <div class="card-head"><span class="tile-icon ti-blue">{{ p.icon("admin")|safe }}</span><div class="grow"><h2>{{ p.t("plugins-config") }}</h2><p class="help">{{ p.t("plugins-config-help") }}</p></div></div>
+  {% for (c, rname) in configs %}
+  <form method="post" action="/admin/plugins/{{ pl.id }}/config">
+    <h3>{% if let Some(rid) = c.roster_id %}{{ rname }}<input type="hidden" name="roster_id" value="{{ rid }}">{% else %}{{ p.t("plugins-global") }}{% endif %}</h3>
+    <label class="check"><input type="checkbox" name="enabled" value="1"{% if c.enabled %} checked{% endif %}> {{ p.t("active") }}</label>
+    <label>JSON <textarea name="config_json" rows="6" spellcheck="false" class="mono">{{ c.config_json }}</textarea></label>
+    {% if !p.read_only() %}<div class="form-actions"><button class="small">{{ p.t("save") }}</button></div>{% endif %}
+  </form>
+  {% endfor %}
+  {% if !p.read_only() %}
+  <details class="disclosure"><summary>{{ p.icon("plus")|safe }}{{ p.t("plugins-config-add") }}</summary>
+  <form method="post" action="/admin/plugins/{{ pl.id }}/config">
+    <div class="fields">
+      <label>{{ p.t("field-roster") }} <select name="roster_id"><option value="">{{ p.t("plugins-global") }}</option>{% for r in rosters %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
+      <label class="check"><input type="checkbox" name="enabled" value="1" checked> {{ p.t("active") }}</label>
+      <label class="wide">JSON <textarea name="config_json" rows="6" spellcheck="false" class="mono">{}</textarea></label>
+    </div>
+    <div class="form-actions"><button class="small">{{ p.t("save") }}</button></div>
+  </form>
+  </details>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><span class="tile-icon ti-gray">{{ p.icon("doc")|safe }}</span><h2>{{ p.t("plugins-logs") }}</h2></div>
   {% if logs.is_empty() %}<p class="muted">{{ p.t("plugins-logs-empty") }}</p>{% endif %}
   <ul class="logs">{% for l in logs %}<li class="log-{{ l.level }}"><span class="muted">{{ p.dt(l.at) }}</span> <strong>{{ l.level }}</strong> {{ l.message }}</li>{% endfor %}</ul>
 </section>
+<p class="foot-note">SHA-256 <code>{{ pl.wasm_sha256 }}</code></p>
 {% endblock %}

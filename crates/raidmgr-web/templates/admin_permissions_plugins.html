@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>{{ p.title }}</h1></div></div>
+{% let plugins_mode = true %}
+{% include "perm_mode.html" %}
+<p class="answer-help">{{ p.t("perm-plugins-help") }}</p>
+{% if tabs.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("plugin")|safe }}<strong>{{ p.t("plugins-empty") }}</strong></div></div>
+{% else %}
+<nav class="seg perm-tabs" aria-label="{{ p.t("plugins-title") }}">
+  {% for (id, n, on) in tabs %}<a href="/admin/permissions?view=plugins&amp;plugin={{ id }}"{% if on %} aria-current="true"{% endif %}><span>{{ n }}</span></a>{% endfor %}
+</nav>
+<section>
+  <div class="sec-head"><h2>{{ name }}</h2><span class="chip">{{ plugin }}</span></div>
+  {% if !description.is_empty() %}<p class="foot-note">{{ description }}</p>{% endif %}
+  {% if rows.is_empty() %}
+  <div class="group"><div class="empty-state">{{ p.icon("star")|safe }}<span>{{ p.t("guild-ranks-empty") }}</span></div></div>
+  {% else %}
+  <div class="group"><ul class="rows perm-rows">
+    {% for r in rows %}
+    <li class="row perm-row">
+      <span class="grow"><span class="title">{{ r.name }}{% if r.changed %} <span class="chip mid">{{ p.t("perm-changed") }}</span>{% endif %}</span><span class="sub"><span>{{ p.label("guild-role", r.role) }}</span></span></span>
+      <span class="perm-switches">
+        {% if r.is_gm %}
+        <span class="chip ok">{{ p.icon("crown")|safe }}{{ p.t("perm-always") }}</span>
+        {% else %}
+        <form method="post" action="/admin/permissions/plugin"><input type="hidden" name="subject" value="{{ r.subject }}"><input type="hidden" name="plugin" value="{{ plugin }}"><input type="hidden" name="field" value="view">
+          <label class="switch"><input type="checkbox" name="on" data-autosubmit{% if r.view %} checked{% endif %}{% if p.read_only() %} disabled{% endif %}><span class="track" aria-hidden="true"></span><span class="switch-label">{{ p.t("perm-view") }}</span></label>
+        </form>
+        <form method="post" action="/admin/permissions/plugin"><input type="hidden" name="subject" value="{{ r.subject }}"><input type="hidden" name="plugin" value="{{ plugin }}"><input type="hidden" name="field" value="use">
+          <label class="switch"><input type="checkbox" name="on" data-autosubmit{% if r.use_ %} checked{% endif %}{% if p.read_only() %} disabled{% endif %}><span class="track" aria-hidden="true"></span><span class="switch-label">{{ p.t("perm-use") }}</span></label>
+        </form>
+        {% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul></div>
+  {% endif %}
+  <p class="foot-note">{{ p.t("perm-plugins-note") }} <a href="/admin/plugins/{{ plugin }}">{{ p.t("perm-plugin-settings") }}</a></p>
+  {% if any_changed && !p.read_only() %}
+  <form method="post" action="/admin/permissions/plugin/reset" hx-confirm="{{ p.t("perm-plugin-reset-confirm") }}" class="form-actions">
+    <input type="hidden" name="plugin" value="{{ plugin }}">
+    <button>{{ p.icon("repeat")|safe }}{{ p.t("perm-plugin-reset") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

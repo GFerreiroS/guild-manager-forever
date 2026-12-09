@@ -1,0 +1,4 @@
+<nav class="seg perm-mode" aria-label="{{ p.t("perm-mode") }}">
+  <a href="/admin/permissions"{% if !plugins_mode %} aria-current="true"{% endif %}><span>{{ p.icon("globe")|safe }}{{ p.t("perm-mode-web") }}</span></a>
+  <a href="/admin/permissions?view=plugins"{% if plugins_mode %} aria-current="true"{% endif %}><span>{{ p.icon("plugin")|safe }}{{ p.t("perm-mode-plugins") }}</span></a>
+</nav>

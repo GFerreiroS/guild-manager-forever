@@ -643,18 +643,22 @@ pub async fn due_jobs(pool: &sqlx::SqlitePool, now: i64) -> DbResult<Vec<(String
     Ok(rows.into_iter().map(|r| (r.plugin_id, r.job)).collect())
 }
 
+/// Apunta el resultado de una tarea: `error` es `None` si fue bien (y borra el anterior).
 pub async fn job_ran(
     pool: &sqlx::SqlitePool,
     plugin_id: &str,
     job: &str,
     status: &str,
+    error: Option<&str>,
     now: i64,
     next_run_at: i64,
 ) -> DbResult<()> {
+    let error: Option<String> = error.map(|e| e.chars().take(500).collect());
     sqlx::query!(
-        "UPDATE plugin_schedule_run SET last_run_at = ?, last_status = ?, next_run_at = ? WHERE plugin_id = ? AND job = ?",
+        "UPDATE plugin_schedule_run SET last_run_at = ?, last_status = ?, last_error = ?, next_run_at = ? WHERE plugin_id = ? AND job = ?",
         now,
         status,
+        error,
         next_run_at,
         plugin_id,
         job
@@ -662,6 +666,35 @@ pub async fn job_ran(
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Estado de una tarea programada de un plugin.
+#[derive(Debug, Clone, Serialize)]
+pub struct JobRun {
+    pub job: String,
+    pub last_run_at: Option<i64>,
+    pub last_status: Option<String>,
+    pub last_error: Option<String>,
+    pub next_run_at: i64,
+}
+
+pub async fn jobs(pool: &sqlx::SqlitePool, plugin_id: &str) -> DbResult<Vec<JobRun>> {
+    Ok(sqlx::query_as!(
+        JobRun,
+        "SELECT job, last_run_at, last_status, last_error, next_run_at FROM plugin_schedule_run WHERE plugin_id = ? ORDER BY job",
+        plugin_id
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Plugins con alguna tarea cuya última ejecución falló.
+pub async fn failing_plugins(pool: &sqlx::SqlitePool) -> DbResult<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT DISTINCT plugin_id FROM plugin_schedule_run WHERE last_status = 'error' ORDER BY plugin_id"
+    )
+    .fetch_all(pool)
+    .await?)
 }
 
 // ---------------------------------------------------------------------------

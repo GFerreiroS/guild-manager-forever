@@ -116,6 +116,11 @@ text_enum!(
 );
 
 text_enum!(
+    /// Imagen de un personaje: `avatar` (cara cuadrada) o `inset` (retrato apaisado).
+    PortraitKind { Avatar => "avatar", Inset => "inset" }
+);
+
+text_enum!(
     /// Modo de una concesión a un plugin: la escritura se aplica o se deniega (D-86).
     GrantMode { Direct => "direct", Deny => "deny" }
 );

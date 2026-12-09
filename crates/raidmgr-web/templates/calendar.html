@@ -1,32 +1,38 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<form method="get" action="/calendar" class="filters">
+<div class="page-head">
+  <div class="titles"><h1>{{ p.title }}</h1></div>
+  <div class="actions">
+    <a class="button icon" href="/calendar?week={{ week - 1 }}{% if let Some(r) = roster %}&roster={{ r }}{% endif %}{% if mine %}&mine=on{% endif %}" aria-label="{{ p.t("calendar-prev") }}" title="{{ p.t("calendar-prev") }}">{{ p.icon("chevron-left")|safe }}</a>
+    <a class="button" href="/calendar">{{ p.t("calendar-today") }}</a>
+    <a class="button icon" href="/calendar?week={{ week + 1 }}{% if let Some(r) = roster %}&roster={{ r }}{% endif %}{% if mine %}&mine=on{% endif %}" aria-label="{{ p.t("calendar-next") }}" title="{{ p.t("calendar-next") }}">{{ p.icon("chevron-right")|safe }}</a>
+  </div>
+</div>
+<form method="get" action="/calendar" class="toolbar">
   <input type="hidden" name="week" value="{{ week }}">
-  <label>{{ p.t("calendar-roster") }}
-    <select name="roster">
-      <option value="">{{ p.t("calendar-all") }}</option>
-      {% for (id, name) in rosters %}<option value="{{ id }}"{% if p.is(roster, id) %} selected{% endif %}>{{ name }}</option>{% endfor %}
-    </select>
-  </label>
-  <label class="check"><input type="checkbox" name="mine"{% if mine %} checked{% endif %}> {{ p.t("calendar-mine") }}</label>
-  <button class="small">{{ p.t("filter") }}</button>
+  <label class="sr" for="cal-roster">{{ p.t("calendar-roster") }}</label>
+  <select id="cal-roster" name="roster" data-autosubmit class="grow">
+    <option value="">{{ p.t("calendar-all") }}</option>
+    {% for (id, name) in rosters %}<option value="{{ id }}"{% if p.is(roster, id) %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <label class="toggle"><input type="checkbox" name="mine" data-autosubmit{% if mine %} checked{% endif %}><span>{{ p.icon("person")|safe }}{{ p.t("calendar-mine") }}</span></label>
+  <button class="small js-hide">{{ p.t("filter") }}</button>
 </form>
-<p class="pager">
-  <a href="/calendar?week={{ week - 1 }}{% if let Some(r) = roster %}&roster={{ r }}{% endif %}{% if mine %}&mine=on{% endif %}">← {{ p.t("calendar-prev") }}</a>
-  <a href="/calendar">{{ p.t("calendar-today") }}</a>
-  <a href="/calendar?week={{ week + 1 }}{% if let Some(r) = roster %}&roster={{ r }}{% endif %}{% if mine %}&mine=on{% endif %}">{{ p.t("calendar-next") }} →</a>
-</p>
 <div class="calendar">
 {% for d in days %}
   <section class="day{% if d.today %} today{% endif %}{% if d.events.is_empty() %} empty{% endif %}">
     <h2>{{ d.label }}</h2>
     {% for c in d.events %}
     <a class="cal-event {{ c.event.status }}" href="/events/{{ c.event.id }}">
-      <strong>{{ p.time(c.event.starts_at) }}</strong> {{ c.event.roster_name }}
-      {% if let Some(i) = c.event.instance_name %}<span class="muted">{{ i }}</span>{% endif %}
-      {% if c.event.status != "scheduled" %}<span class="badge">{{ p.label("event-status", c.event.status) }}</span>{% endif %}
-      <span class="roles"><span title="{{ p.t("role-tank") }}">🛡 {{ c.tanks }}</span> <span title="{{ p.t("role-heal") }}">✚ {{ c.heals }}</span> <span title="{{ p.t("role-dps") }}">⚔ {{ c.dps }}</span></span>
+      <span class="t">{{ p.time(c.event.starts_at) }}</span>
+      <span class="n">{% if let Some(i) = c.event.instance_name %}{{ i }}{% else %}{{ c.event.roster_name }}{% endif %}</span>
+      {% if c.event.instance_name.is_some() %}<span class="muted small">{{ c.event.roster_name }}</span>{% endif %}
+      {% if c.event.status != "scheduled" %}<span class="badge{% if c.event.status == "cancelled" %} danger{% endif %}">{{ p.label("event-status", c.event.status) }}</span>{% endif %}
+      <span class="roles" aria-label="{{ p.t("role-tank") }} {{ c.tanks }}, {{ p.t("role-heal") }} {{ c.heals }}, {{ p.t("role-dps") }} {{ c.dps }}">
+        <span class="ri-tank" title="{{ p.t("role-tank") }}">{{ p.icon("tank")|safe }}{{ c.tanks }}</span>
+        <span class="ri-heal" title="{{ p.t("role-heal") }}">{{ p.icon("heal")|safe }}{{ c.heals }}</span>
+        <span class="ri-dps" title="{{ p.t("role-dps") }}">{{ p.icon("dps")|safe }}{{ c.dps }}</span>
+      </span>
     </a>
     {% endfor %}
   </section>

@@ -6,7 +6,7 @@ id = "raidmgr/blizzard-forever"
 name = "Battle.net"
 version = "0.1.0"
 api = "0.1"
-description = "Entrar con Battle.net y sincronizar cada hora el roster de la guild (miembros, clase, nivel y rango) con la API de WoW Forever."
+description = "Entrar con Battle.net, sincronizar cada hora el roster de la guild (miembros, clase, nivel y rango) y traer las imágenes de los personajes desde la API de WoW Forever."
 license = "MIT"
 authors = ["Raid Manager"]
 wasm = "blizzard_forever.wasm"
@@ -14,19 +14,26 @@ wasm = "blizzard_forever.wasm"
 [permissions]
 read = ["guild", "characters"]
 # guild-sync: altas, cambios y bajas de la guild. identity: "Entrar con Battle.net" (solo en modo directo).
-write = ["guild-sync", "identity"]
+# characters: imágenes de los personajes (avatar y retrato).
+write = ["guild-sync", "identity", "characters"]
 network = [
     "oauth.battle.net",
     "eu.api.blizzard.com",
     "us.api.blizzard.com",
     "kr.api.blizzard.com",
     "tw.api.blizzard.com",
+    "render.worldofwarcraft.com",
 ]
 
 # Sincronización completa cada hora.
 [[schedule]]
 job = "sync-roster"
 every = "1h"
+
+# Imágenes de los personajes: cada minuto mira los que nunca se miraron o hace más de un día.
+[[schedule]]
+job = "sync-portraits"
+every = "1m"
 
 # Atiende el botón "Sincronizar ahora" (la acción solo deja la petición; aquí hay más tiempo).
 [[schedule]]

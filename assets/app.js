@@ -2,6 +2,8 @@
 (function () {
   "use strict";
 
+  document.documentElement.classList.replace("no-js", "js");
+
   // Escritura en segundo plano con las mismas rutas que los formularios. Con la cabecera
   // HX-Request, los errores vuelven como fragmento para la zona de avisos (#flash).
   function post(url, values) {
@@ -15,12 +17,12 @@
       if (r.headers.get("HX-Retarget")) {
         return r.text().then(function (html) {
           var flash = document.getElementById("flash");
-          if (flash) { flash.innerHTML = html; }
+          if (flash) { flash.innerHTML = html; autoDismiss(); }
         });
       }
     }).catch(function () {
       var flash = document.getElementById("flash");
-      if (flash) { flash.textContent = flash.getAttribute("data-offline") || "⚠"; }
+      if (flash) { flash.innerHTML = '<div class="flash error" role="alert">⚠</div>'; autoDismiss(); }
     }).finally(function () {
       document.body.dispatchEvent(new CustomEvent("refresh-live", { bubbles: true }));
     });
@@ -58,16 +60,45 @@
     });
   }
 
-  // Cerrar avisos al pulsarlos.
+  // Avisos flotantes: se cierran al pulsarlos o solos a los 6 s.
   document.addEventListener("click", function (ev) {
     var t = ev.target;
     if (t instanceof Element && t.closest("#flash .flash")) { t.closest(".flash").remove(); }
   });
+  function autoDismiss() {
+    document.querySelectorAll("#flash .flash:not([data-timer])").forEach(function (f) {
+      f.setAttribute("data-timer", "");
+      window.setTimeout(function () { f.remove(); }, 6000);
+    });
+  }
+  document.addEventListener("htmx:afterSwap", autoDismiss);
 
-  // Cambiar de idioma o de zona en un <select data-autosubmit> envía su formulario.
+  // Tras guardar algo con éxito, un "Guardado ✓" breve: quien no está acostumbrado a la web
+  // necesita ver que el botón ha hecho algo. Salir no cuenta.
+  document.addEventListener("htmx:afterRequest", function (ev) {
+    var d = ev.detail;
+    if (!d || !d.successful || !d.requestConfig || d.requestConfig.verb !== "post") { return; }
+    if (d.xhr && d.xhr.getResponseHeader("HX-Retarget")) { return; }
+    var path = d.requestConfig.path || "";
+    if (path === "/logout" || path.indexOf("/view-as") === 0) { return; }
+    var text = document.body.getAttribute("data-saved");
+    var flash = document.getElementById("flash");
+    if (!text || !flash) { return; }
+    var f = document.createElement("div");
+    f.className = "flash ok saved";
+    f.setAttribute("role", "status");
+    f.textContent = "✓ " + text;
+    flash.appendChild(f);
+    f.setAttribute("data-timer", "");
+    window.setTimeout(function () { f.remove(); }, 2500);
+  });
+
+  // Un <select>, radio o casilla con data-autosubmit envía su formulario al cambiar
+  // (idioma, respuesta, rol, asistencia…).
   document.addEventListener("change", function (ev) {
     var t = ev.target;
-    if (t instanceof HTMLSelectElement && t.hasAttribute("data-autosubmit") && t.form) { t.form.requestSubmit(); }
+    if ((t instanceof HTMLSelectElement || t instanceof HTMLInputElement) &&
+        t.hasAttribute("data-autosubmit") && t.form) { t.form.requestSubmit(); }
   });
 
   // Tiempo real (D-13). Un único EventSource por pestaña: el servidor avisa de que algo que
@@ -80,6 +111,7 @@
   function editing(el) {
     return el instanceof Element && el.closest("main") !== null &&
       el.matches("input, textarea, select, [contenteditable]") &&
+      !el.hasAttribute("data-autosubmit") &&
       !(el instanceof HTMLInputElement && (el.type === "submit" || el.type === "button" || el.type === "hidden"));
   }
 
@@ -108,9 +140,11 @@
     var y = window.scrollY;
     keepDetails(oldMain, newMain);
     oldMain.replaceWith(newMain);
-    var oldHead = document.querySelector("header.top");
-    var newHead = doc.querySelector("header.top");
-    if (oldHead && newHead) { oldHead.replaceWith(newHead); }
+    // Navegación (barra lateral, superior y pestañas): contadores de avisos, etc.
+    doc.querySelectorAll("[data-chrome][id]").forEach(function (fresh) {
+      var cur = document.getElementById(fresh.id);
+      if (cur) { cur.replaceWith(fresh); }
+    });
     if (doc.title) { document.title = doc.title; }
     if (typeof htmx !== "undefined") { htmx.process(newMain); }
     initLineup(newMain);
@@ -185,6 +219,12 @@
   });
 
   document.addEventListener("htmx:load", function (ev) { initLineup(ev.detail.elt); });
+  // Al navegar (enlace o formulario GET) se sube arriba; al guardar un formulario POST se queda
+  // donde estaba, para seguir editando la lista.
+  document.addEventListener("htmx:afterSettle", function (ev) {
+    var d = ev.detail || {};
+    if (d.boosted && d.requestConfig && d.requestConfig.verb === "get") { window.scrollTo(0, 0); }
+  });
   document.addEventListener("htmx:afterSettle", connect);
   document.addEventListener("htmx:historyRestore", connect);
   window.addEventListener("popstate", function () { window.setTimeout(connect, 0); });

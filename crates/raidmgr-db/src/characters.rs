@@ -113,6 +113,29 @@ pub async fn list(pool: &sqlx::SqlitePool, after_id: i64, limit: i64) -> DbResul
     )
 }
 
+/// Pjs que siguen en la guild, por rango (los sin rango al final) y nombre.
+pub async fn in_guild(pool: &sqlx::SqlitePool) -> DbResult<Vec<Character>> {
+    Ok(select_character!(
+        "WHERE in_guild = 1 ORDER BY guild_rank_index IS NULL, guild_rank_index, lookup_key"
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Pjs de la guild que no están en ningún roster de ese tamaño (candidatos para añadir).
+/// Una sola consulta: con cientos de pjs, una por pj hacía lenta la página del roster.
+pub async fn free_for_size(pool: &sqlx::SqlitePool, roster_size: i64) -> DbResult<Vec<Character>> {
+    Ok(select_character!(
+        "WHERE in_guild = 1 AND NOT EXISTS (
+             SELECT 1 FROM roster_member m
+             WHERE m.character_id = game_character.id AND m.left_at IS NULL AND m.roster_size = ?
+         ) ORDER BY lookup_key",
+        roster_size
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
 /// Búsqueda por nombre (prefijo de `lookup_key` o del apellido).
 pub async fn search(
     pool: &sqlx::SqlitePool,
@@ -679,5 +702,83 @@ pub async fn claimed_in_guild(pool: &sqlx::SqlitePool, user_id: i64) -> DbResult
         user_id
     )
     .fetch_all(pool)
+    .await?)
+}
+
+/// Imagen guardada de un personaje.
+#[derive(Debug, Clone)]
+pub struct Portrait {
+    pub mime: String,
+    pub data: Vec<u8>,
+    pub sha256: String,
+}
+
+/// Guarda la imagen de un pj. Solo escribe (y audita) si cambió; devuelve si cambió.
+pub async fn set_portrait(
+    tx: &mut Tx<'_>,
+    character_id: i64,
+    kind: raidmgr_domain::PortraitKind,
+    data: &[u8],
+) -> DbResult<bool> {
+    use sha2::{Digest, Sha256};
+
+    let mime = raidmgr_domain::character::portrait_mime(data)?;
+    get_tx(tx, character_id).await?;
+    let kind = kind.as_str();
+    let sha = hex::encode(Sha256::digest(data));
+    let before = sqlx::query_scalar!(
+        "SELECT sha256 FROM character_portrait WHERE character_id = ? AND kind = ?",
+        character_id,
+        kind
+    )
+    .fetch_optional(&mut *tx.tx)
+    .await?;
+    if before.as_deref() == Some(sha.as_str()) {
+        return Ok(false);
+    }
+    let now = tx.now;
+    sqlx::query!(
+        "INSERT INTO character_portrait (character_id, kind, mime, data, sha256, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (character_id, kind)
+         DO UPDATE SET mime = excluded.mime, data = excluded.data, sha256 = excluded.sha256,
+                       updated_at = excluded.updated_at",
+        character_id,
+        kind,
+        mime,
+        data,
+        sha,
+        now
+    )
+    .execute(&mut *tx.tx)
+    .await?;
+    audit::record(
+        tx,
+        "character.portrait",
+        "character",
+        character_id,
+        before
+            .map(|b| json!({ "kind": kind, "sha256": b }))
+            .as_ref(),
+        Some(&json!({ "kind": kind, "sha256": sha, "bytes": data.len() })),
+    )
+    .await?;
+    Ok(true)
+}
+
+/// Imagen de un pj, si la hay.
+pub async fn portrait(
+    pool: &sqlx::SqlitePool,
+    character_id: i64,
+    kind: raidmgr_domain::PortraitKind,
+) -> DbResult<Option<Portrait>> {
+    let kind = kind.as_str();
+    Ok(sqlx::query_as!(
+        Portrait,
+        "SELECT mime, data, sha256 FROM character_portrait WHERE character_id = ? AND kind = ?",
+        character_id,
+        kind
+    )
+    .fetch_optional(pool)
     .await?)
 }

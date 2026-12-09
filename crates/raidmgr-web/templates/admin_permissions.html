@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>{{ p.title }}</h1></div></div>
+{% let plugins_mode = false %}
+{% include "perm_mode.html" %}
+<p class="answer-help">{{ p.t("perm-help") }}</p>
+
+<nav class="seg perm-tabs" aria-label="{{ p.t("perm-who") }}">
+  {% for (key, name, on) in tabs %}<a href="/admin/permissions?subject={{ key }}"{% if on %} aria-current="true"{% endif %}><span>{{ name }}</span></a>{% endfor %}
+</nav>
+
+<section>
+  <div class="sec-head"><h2>{{ name }}</h2>{% if !role.is_empty() %}<span class="chip">{{ p.label("guild-role", role) }}</span>{% endif %}</div>
+  {% if roster_scope %}<p class="foot-note">{{ p.t("perm-roster-scope") }}</p>{% endif %}
+  {% if is_gm %}
+  <div class="group"><div class="empty-state">{{ p.icon("crown")|safe }}<strong>{{ p.t("perm-gm") }}</strong><span>{{ p.t("perm-gm-help") }}</span></div></div>
+  {% else %}
+  <div class="group"><ul class="rows perm-rows">
+    {% for r in rows %}
+    <li class="row perm-row">
+      <span class="grow"><span class="title">{{ p.label("perm-area", r.area) }}{% if r.changed %} <span class="chip mid">{{ p.t("perm-changed") }}</span>{% endif %}</span><span class="sub"><span>{{ p.label("perm-area-help", r.area) }}</span></span></span>
+      <span class="perm-switches">
+        {% if r.has_view %}
+        <form method="post" action="/admin/permissions"><input type="hidden" name="subject" value="{{ subject }}"><input type="hidden" name="area" value="{{ r.area }}"><input type="hidden" name="field" value="view">
+          <label class="switch"><input type="checkbox" name="on" data-autosubmit{% if r.view %} checked{% endif %}{% if p.read_only() %} disabled{% endif %}><span class="track" aria-hidden="true"></span><span class="switch-label">{{ p.t("perm-view") }}</span></label>
+        </form>
+        {% endif %}
+        {% if r.has_edit %}
+        <form method="post" action="/admin/permissions"><input type="hidden" name="subject" value="{{ subject }}"><input type="hidden" name="area" value="{{ r.area }}"><input type="hidden" name="field" value="edit">
+          <label class="switch"><input type="checkbox" name="on" data-autosubmit{% if r.edit %} checked{% endif %}{% if p.read_only() %} disabled{% endif %}><span class="track" aria-hidden="true"></span><span class="switch-label">{% if r.has_view %}{{ p.t("perm-edit") }}{% else %}{{ p.t("perm-allowed") }}{% endif %}</span></label>
+        </form>
+        {% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul></div>
+  {% if any_changed && !p.read_only() %}
+  <form method="post" action="/admin/permissions/reset" hx-confirm="{{ p.t("perm-reset-confirm") }}" class="form-actions">
+    <input type="hidden" name="subject" value="{{ subject }}">
+    <button>{{ p.icon("repeat")|safe }}{{ p.t("perm-reset") }}</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

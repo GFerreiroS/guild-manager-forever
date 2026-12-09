@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin_schedule_run SET last_run_at = ?, last_status = ?, last_error = ?, next_run_at = ? WHERE plugin_id = ? AND job = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "fb0ad7000edd8e709b23769d47beacdd5561e522088f524ab60a7f3516da433a"
+}

@@ -1,41 +1,123 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
+<div class="page-head">
+  <div class="titles">
+    <h1>{{ p.title }}</h1>
+    <p class="sub"><span>{{ p.t1("home-hello", "name", p.user_name) }}</span></p>
+  </div>
+</div>
+
 {% if !pending.is_empty() %}
-<section class="card warn">
-  <h2>{{ p.t("home-pending") }}</h2>
-  <ul class="plain">
-  {% for e in pending %}
-    <li><a href="/events/{{ e.id }}">{{ p.dt(e.starts_at) }} · {{ e.roster_name }}{% if let Some(i) = e.instance_name %} · {{ i }}{% endif %}</a></li>
+<section class="answer-box" aria-labelledby="answer-title">
+  <div class="sec-head"><h2 id="answer-title">{{ p.icon("bell")|safe }}{{ p.t("home-answer-title") }}</h2><span class="count-pill">{{ pending.len() }}</span></div>
+  <p class="answer-help">{{ p.t("home-answer-help") }}</p>
+  <ul class="answer-list">
+  {% for a in pending %}
+    {% if loop.index0 == pending_open %}</ul><details class="disclosure more-answers"><summary>{{ p.t1("home-answer-more", "n", pending.len() - pending_open) }}</summary><ul class="answer-list">{% endif %}
+    <li class="answer-card">
+      <a class="answer-what" href="/events/{{ a.event.id }}">
+        <span class="datebox"><small>{{ p.month_short(a.event.starts_at) }}</small><b>{{ p.day_num(a.event.starts_at) }}</b></span>
+        <span class="grow">
+          <span class="title">{% if let Some(i) = a.event.instance_name %}{{ i }}{% else %}{{ a.event.roster_name }}{% endif %}</span>
+          <span class="sub"><span>{{ p.icon("clock")|safe }}{{ p.dt(a.event.starts_at) }}</span><span>{{ p.icon("rosters")|safe }}{{ a.event.roster_name }}</span></span>
+        </span>
+        {{ p.icon("chevron-right")|safe }}
+      </a>
+      {% for c in a.chars %}
+      <div class="answer-char">
+        {% if a.chars.len() > 1 %}<span class="who {{ p.class_css(c.class_id) }}">{{ p.avatar(c.character_id, c.class_id, "sm")|safe }}<span class="name">{{ c.name }}</span></span>{% endif %}
+        <div class="answer-btns">
+          {% for r in c.roles %}
+          <form method="post" action="/events/{{ a.event.id }}/signup">
+            <input type="hidden" name="character_id" value="{{ c.character_id }}"><input type="hidden" name="status" value="yes"><input type="hidden" name="role" value="{{ r }}"><input type="hidden" name="back" value="/">
+            <button class="answer-yes"{% if p.read_only() %} disabled{% endif %}>{% if c.roles.len() == 1 %}{{ p.icon("check")|safe }}{{ p.t("home-answer-yes") }}{% else %}{{ p.icon(r)|safe }}{{ p.t1("home-answer-yes-as", "role", p.label("role", r)) }}{% endif %}</button>
+          </form>
+          {% endfor %}
+          <form method="post" action="/events/{{ a.event.id }}/signup">
+            <input type="hidden" name="character_id" value="{{ c.character_id }}"><input type="hidden" name="status" value="no"><input type="hidden" name="back" value="/">
+            <button class="answer-no"{% if p.read_only() %} disabled{% endif %}>{{ p.icon("x")|safe }}{{ p.t("home-answer-no") }}</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </li>
+    {% if loop.last && pending.len() > pending_open %}</ul></details><ul class="answer-list">{% endif %}
   {% endfor %}
   </ul>
 </section>
 {% endif %}
+
+{% if rows.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("calendar")|safe }}<strong>{{ p.t("home-no-events") }}</strong><a href="/calendar">{{ p.t("nav-calendar") }}</a></div></div>
+{% endif %}
+
+{% for r in rows %}
+{% if loop.first %}
 <section>
-  <h2>{{ p.t("home-upcoming") }}</h2>
-  {% if rows.is_empty() %}<p class="muted">{{ p.t("home-no-events") }}</p>{% endif %}
-  <ul class="events">
-  {% for r in rows %}
-    <li class="event-row{% if r.event.status == "cancelled" %} cancelled{% endif %}">
-      <a href="/events/{{ r.event.id }}">
-        <span class="when">{{ p.dt(r.event.starts_at) }}</span>
-        <span class="what">{{ r.event.roster_name }}{% if let Some(i) = r.event.instance_name %} · {{ i }}{% endif %}{% if let Some(t) = r.event.title %} · {{ t }}{% endif %}</span>
-      </a>
-      <span class="mine">
-      {% for m in r.mine %}
-        <span class="tag">{{ m.name }}: {% if let Some(s) = m.status %}{{ p.label("status", s) }}{% else %}{{ p.t("home-no-answer") }}{% endif %}{% if m.convoked %} · <strong>{{ p.t("home-convoked") }}</strong>{% endif %}</span>
-      {% endfor %}
+  <a class="hero-event" href="/events/{{ r.event.id }}">
+    {% let left = p.until(r.event.starts_at) %}
+    {% if !left.is_empty() && r.event.status == "scheduled" %}<span class="countdown">{{ left }}</span>{% endif %}
+    <span class="when">{{ p.icon("clock")|safe }}{{ p.t("home-next-raid") }} · {{ p.dt(r.event.starts_at) }}</span>
+    <h2>{% if let Some(i) = r.event.instance_name %}{{ i }}{% else %}{{ r.event.roster_name }}{% endif %}</h2>
+    <div class="meta">
+      <span>{{ p.icon("rosters")|safe }}{{ r.event.roster_name }} · {{ r.event.roster_size }}</span>
+      {% if let Some(t) = r.event.title %}<span>{{ t }}</span>{% endif %}
       {% if r.event.status == "cancelled" %}<span class="badge danger">{{ p.label("event-status", r.event.status) }}</span>{% endif %}
-      </span>
-    </li>
-  {% endfor %}
-  </ul>
+    </div>
+    {% if !r.mine.is_empty() %}
+    <div class="mine">
+      {% for m in r.mine %}
+      <span class="chip">{{ p.avatar(m.character_id, m.class_id, "xs")|safe }}{{ m.name }}
+        {% if let Some(s) = m.status %}· {{ p.status_icon(s)|safe }}{{ p.label("status", s) }}{% else %}· {{ p.t("home-no-answer") }}{% endif %}
+        {% if m.convoked %}· {{ p.icon("star")|safe }}{{ p.t("home-convoked") }}{% endif %}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </a>
 </section>
+{% if rows.len() > 1 %}
+<section>
+  <div class="sec-head"><h2>{{ p.t("home-upcoming") }}</h2><a href="/calendar">{{ p.t("nav-calendar") }}</a></div>
+  <div class="group"><ul class="rows">
+{% endif %}
+{% else %}
+    <li><a class="row{% if r.event.status == "cancelled" %} cancelled{% endif %}" href="/events/{{ r.event.id }}">
+      <span class="datebox"><small>{{ p.month_short(r.event.starts_at) }}</small><b>{{ p.day_num(r.event.starts_at) }}</b></span>
+      <span class="grow">
+        <span class="title">{% if let Some(i) = r.event.instance_name %}{{ i }}{% else %}{{ r.event.roster_name }}{% endif %}{% if let Some(t) = r.event.title %} · {{ t }}{% endif %}</span>
+        <span class="sub">
+          <span>{{ p.icon("clock")|safe }}{{ p.time(r.event.starts_at) }}</span>
+          <span>{{ p.icon("rosters")|safe }}{{ r.event.roster_name }}</span>
+        </span>
+        {% if !r.mine.is_empty() %}
+        <span class="mine-mini">
+          {% for m in r.mine %}
+          <span class="mm {% if let Some(s) = m.status %}st-{{ s }}{% else %}st-none{% endif %}" title="{{ m.name }}: {% if let Some(s) = m.status %}{{ p.label("status", s) }}{% else %}{{ p.t("home-no-answer") }}{% endif %}">{{ p.avatar(m.character_id, m.class_id, "xs")|safe }}{% if let Some(s) = m.status %}{{ p.status_icon(s)|safe }}{% else %}{{ p.icon("question")|safe }}{% endif %}<span class="sr">{{ m.name }}: {% if let Some(s) = m.status %}{{ p.label("status", s) }}{% else %}{{ p.t("home-no-answer") }}{% endif %}</span>{% if m.convoked %}{{ p.icon("star")|safe }}{% endif %}</span>
+          {% endfor %}
+        </span>
+        {% endif %}
+      </span>
+      <span class="trail">{% if r.event.status == "cancelled" %}<span class="badge danger">{{ p.label("event-status", r.event.status) }}</span>{% endif %}{{ p.icon("chevron-right")|safe }}</span>
+    </a></li>
+{% if loop.last %}
+  </ul></div>
+</section>
+{% endif %}
+{% endif %}
+{% endfor %}
+
 {% if !notifications.is_empty() %}
 <section>
-  <h2>{{ p.t("home-unread") }}</h2>
-  <ul class="plain">{% for n in notifications %}<li>{% if let Some(l) = n.link %}<a href="{{ l }}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}</li>{% endfor %}</ul>
-  <p><a href="/notifications">{{ p.t("home-all-notifications") }}</a></p>
+  <div class="sec-head"><h2>{{ p.t("home-unread") }}</h2><a href="/notifications">{{ p.t("home-all-notifications") }}</a></div>
+  <div class="group"><ul class="rows with-icon">
+  {% for n in notifications %}
+    <li>{% if let Some(l) = n.link %}<a class="row" href="{{ l }}">{% else %}<div class="row">{% endif %}
+      <span class="tile-icon ti-red">{{ p.icon("bell")|safe }}</span>
+      <span class="grow">{{ n.text }}<span class="sub"><span>{{ p.dt(n.created_at) }}</span></span></span>
+      {% if n.link.is_some() %}{{ p.icon("chevron-right")|safe }}</a>{% else %}</div>{% endif %}
+    </li>
+  {% endfor %}
+  </ul></div>
 </section>
 {% endif %}
 {% endblock %}

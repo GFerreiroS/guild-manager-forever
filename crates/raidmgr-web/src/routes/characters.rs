@@ -7,7 +7,8 @@ use axum::response::{Html, Response};
 use axum::{Form, Json};
 use raidmgr_db::characters::{self, Character};
 use raidmgr_db::instances::LockoutKill;
-use raidmgr_db::{instances, rosters};
+use raidmgr_db::{instances, lineup, rosters};
+use raidmgr_domain::attendance;
 use raidmgr_domain::permissions::Action;
 use raidmgr_domain::{DomainError, Region};
 use raidmgr_plugin_host::{PanelView, Slot};
@@ -76,7 +77,8 @@ pub async fn claim(
 struct CharacterPage {
     p: Page,
     c: Character,
-    rosters: Vec<(i64, String, i64, String)>,
+    /// `(roster, nombre, tamaño, cargo, % de asistencia)`.
+    rosters: Vec<(i64, String, i64, String, Option<i64>)>,
     lockouts: Vec<(String, Vec<LockoutKill>)>,
     panels: Vec<PanelView>,
     back: String,
@@ -91,10 +93,30 @@ pub async fn detail(
         .await?
         .ok_or(DomainError::NotFound)?;
     let now = raidmgr_db::now_ms();
+    let attendance = lineup::attendance_for_character(
+        &st.db.read,
+        id,
+        now - attendance::DEFAULT_WEEKS * 7 * 86_400_000,
+        now,
+    )
+    .await?;
     let rosters = rosters::active_memberships(&st.db.read, id)
         .await?
         .into_iter()
-        .map(|(m, role)| (m.roster_id, m.roster_name, i64::from(m.roster_size), role))
+        .map(|(m, role)| {
+            let rate = attendance
+                .iter()
+                .filter(|_| ctx.can(Action::ViewAttendance(m.roster_id)))
+                .find(|(r, _)| *r == m.roster_id)
+                .and_then(|(_, n)| n.rate());
+            (
+                m.roster_id,
+                m.roster_name,
+                i64::from(m.roster_size),
+                role,
+                rate,
+            )
+        })
         .collect();
     let mut lockouts = Vec::new();
     for i in instances::list(&st.db.read)
@@ -113,7 +135,13 @@ pub async fn detail(
     }
     let panels = st
         .host
-        .panels(Slot::CharacterPage, id, Some(ctx.viewer_id()), ctx.tr.lang)
+        .panels_for(
+            Slot::CharacterPage,
+            id,
+            Some(ctx.viewer_id()),
+            ctx.tr.lang,
+            &|id| ctx.p.can_plugin(id, false),
+        )
         .await;
     let page = CharacterPage {
         p: ctx
@@ -160,4 +188,97 @@ pub async fn search(
             })
             .collect(),
     ))
+}
+
+/// Color de cada clase de `WoW` para el avatar de reserva (los oficiales, algo oscurecidos para
+/// que las iniciales blancas se lean).
+fn class_colors(class_id: Option<i64>) -> (&'static str, &'static str) {
+    match class_id {
+        Some(1) => ("#C69B6D", "#7A5A3A"),
+        Some(2) => ("#F48CBA", "#A8466F"),
+        Some(3) => ("#AAD372", "#557F2A"),
+        Some(4) => ("#E6D14A", "#8A7A12"),
+        Some(5) => ("#C9CED6", "#5F6672"),
+        Some(6) => ("#E0475F", "#7D1022"),
+        Some(7) => ("#2E8CEB", "#0A4C91"),
+        Some(8) => ("#3FC7EB", "#13708A"),
+        Some(9) => ("#8788EE", "#4446A8"),
+        Some(11) => ("#FF7C0A", "#A04A00"),
+        _ => ("#8E8E93", "#48484A"),
+    }
+}
+
+/// Avatar de reserva: iniciales sobre el color de la clase. Solo letras (los nombres ya se
+/// validan), pero se escapan igual.
+fn fallback_svg(c: &Character, kind: raidmgr_domain::PortraitKind) -> String {
+    let (light, dark) = class_colors(c.class_id);
+    // El banner (`inset`) lleva encima el nombre: solo el degradado. El avatar, las iniciales.
+    let (w, h, text) = match kind {
+        raidmgr_domain::PortraitKind::Avatar => {
+            let initials: String = [&c.name, &c.surname]
+                .iter()
+                .filter_map(|s| s.chars().next())
+                .flat_map(char::to_uppercase)
+                .filter(|ch| ch.is_alphabetic())
+                .collect();
+            let text = format!(
+                r##"<text x="50%" y="50%" dy=".35em" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="34" font-weight="600" fill="#fff" fill-opacity=".95">{initials}</text>"##
+            );
+            (84, 84, text)
+        }
+        raidmgr_domain::PortraitKind::Inset => (230, 116, String::new()),
+    };
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{light}"/><stop offset="1" stop-color="{dark}"/></linearGradient></defs><rect width="{w}" height="{h}" fill="url(#g)"/>{text}</svg>"#
+    )
+}
+
+/// Imagen de un personaje (`avatar` o `inset`). Si el plugin aún no la trajo, un avatar con las
+/// iniciales y el color de la clase. Con `ETag`: las listas piden muchas y casi nunca cambian.
+pub async fn portrait(
+    State(st): State<AppState>,
+    _ctx: Ctx,
+    headers: HeaderMap,
+    Path((id, kind)): Path<(i64, String)>,
+) -> AppResult<Response> {
+    use axum::http::{HeaderValue, StatusCode, header};
+    use axum::response::IntoResponse;
+    use sha2::{Digest, Sha256};
+
+    let kind: raidmgr_domain::PortraitKind = kind.parse().map_err(|_| DomainError::NotFound)?;
+    // La de reserva se revalida siempre, para que la real aparezca en cuanto llegue.
+    let (mime, body, tag, cache) =
+        if let Some(p) = characters::portrait(&st.db.read, id, kind).await? {
+            (p.mime, p.data, p.sha256, "private, max-age=600")
+        } else {
+            let c = characters::get(&st.db.read, id)
+                .await?
+                .ok_or(DomainError::NotFound)?;
+            let svg = fallback_svg(&c, kind).into_bytes();
+            let tag = hex::encode(&Sha256::digest(&svg)[..12]);
+            ("image/svg+xml".to_owned(), svg, tag, "private, no-cache")
+        };
+    let etag = format!("\"{}\"", &tag[..tag.len().min(24)]);
+    let cache = HeaderValue::from_static(cache);
+    let etag_value = HeaderValue::from_str(&etag).map_err(|_| DomainError::NotFound)?;
+    if headers
+        .get(header::IF_NONE_MATCH)
+        .is_some_and(|v| v.as_bytes() == etag.as_bytes())
+    {
+        return Ok((
+            StatusCode::NOT_MODIFIED,
+            [(header::ETAG, etag_value), (header::CACHE_CONTROL, cache)],
+        )
+            .into_response());
+    }
+    let mime = HeaderValue::from_str(&mime).map_err(|_| DomainError::NotFound)?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::ETAG, etag_value),
+            (header::CACHE_CONTROL, cache),
+        ],
+        body,
+    )
+        .into_response())
 }

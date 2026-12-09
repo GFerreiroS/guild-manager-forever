@@ -73,6 +73,30 @@ impl Live {
     pub fn by_role(&self, role: &str) -> Vec<&SlotView> {
         self.slots.iter().filter(|s| s.s.role == role).collect()
     }
+
+    /// La convocatoria tiene tantos pjs como plazas el roster.
+    pub fn full(&self) -> bool {
+        i64::try_from(self.count).unwrap_or(i64::MAX) >= self.event.roster_size
+    }
+
+    /// Mínimo del roster para un rol (los DPS no tienen).
+    pub fn min_for(&self, role: &str) -> Option<i64> {
+        match role {
+            "tank" => Some(self.event.min_tanks),
+            "heal" => Some(self.event.min_heals),
+            _ => None,
+        }
+    }
+
+    /// No llega al mínimo de tanques o sanadores del roster.
+    pub fn short(&self, role: &str) -> bool {
+        let n = i64::try_from(self.by_role(role).len()).unwrap_or(i64::MAX);
+        match role {
+            "tank" => n < self.event.min_tanks,
+            "heal" => n < self.event.min_heals,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Template)]
@@ -157,7 +181,13 @@ async fn load_live(st: &AppState, ctx: &Ctx, event: Event) -> AppResult<Live> {
         let mut badges: Vec<(String, &'static str)> = Vec::new();
         for panel in st
             .host
-            .panels(Slot::LineupRow, s.character_id, Some(viewer), ctx.tr.lang)
+            .panels_for(
+                Slot::LineupRow,
+                s.character_id,
+                Some(viewer),
+                ctx.tr.lang,
+                &|id| ctx.p.can_plugin(id, false),
+            )
             .await
         {
             for c in panel.components {
@@ -292,7 +322,9 @@ pub async fn detail(
         });
     let panels = st
         .host
-        .panels(Slot::EventPage, id, Some(viewer), ctx.tr.lang)
+        .panels_for(Slot::EventPage, id, Some(viewer), ctx.tr.lang, &|id| {
+            ctx.p.can_plugin(id, false)
+        })
         .await;
     let title = format!(
         "{} · {}",
@@ -379,6 +411,8 @@ pub struct SignupForm {
     status: String,
     role: Option<String>,
     comment: Option<String>,
+    /// A dónde volver (el inicio responde sin abrir el evento). Solo rutas locales.
+    back: Option<String>,
 }
 
 pub async fn signup(
@@ -406,7 +440,11 @@ pub async fn signup(
     )
     .await?;
     tx.commit(&st.db).await?;
-    Ok(redirect(&headers, &format!("/events/{id}")))
+    let back = f
+        .back
+        .filter(|b| b.starts_with('/') && !b.starts_with("//") && !b.contains('\\'))
+        .unwrap_or_else(|| format!("/events/{id}"));
+    Ok(redirect(&headers, &back))
 }
 
 #[derive(Deserialize)]

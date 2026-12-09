@@ -4,6 +4,7 @@
 
 use raidmgr_plugin_sdk::logging::Level;
 use raidmgr_plugin_sdk::prelude::*;
+use raidmgr_plugin_sdk::types::PortraitKind;
 
 struct Hola;
 
@@ -122,9 +123,30 @@ impl Guest for Hola {
 
     fn on_action(
         action_id: String,
-        _payload_json: Option<String>,
+        payload_json: Option<String>,
         viewer_user_id: Option<i64>,
     ) -> Result<(), PluginError> {
+        // Imagen de un pj (payload = su id): un PNG de 1×1, o un SVG que el host debe rechazar.
+        if action_id == "portrait" || action_id == "portrait-svg" {
+            let id: i64 = payload_json
+                .as_deref()
+                .and_then(|p| p.trim().parse().ok())
+                .ok_or_else(|| PluginError::Invalid("payload".into()))?;
+            let image: &[u8] = if action_id == "portrait" {
+                TINY_PNG
+            } else {
+                b"<svg xmlns='http://www.w3.org/2000/svg'/>"
+            };
+            let _ = domain_write::set_character_portrait(id, PortraitKind::Avatar, image)?;
+            return Ok(());
+        }
+        // Configuración efectiva de un roster (payload = su id), guardada en el kv para el test.
+        if action_id == "config" {
+            let roster: Option<i64> = payload_json.as_deref().and_then(|p| p.trim().parse().ok());
+            let json = config::get(roster)?;
+            kv::set("last-config", json.as_bytes())?;
+            return Ok(());
+        }
         if action_id != "wave" {
             return Err(PluginError::Invalid(action_id));
         }
@@ -142,6 +164,15 @@ impl Guest for Hola {
         }
     }
 }
+
+/// PNG válido de 1×1 píxel.
+const TINY_PNG: &[u8] = &[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+    0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+    0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+    0x42, 0x60, 0x82,
+];
 
 /// Objeto JSON cualquiera (para validar la configuración sin depender de `serde_json`).
 mod serde_json_value {

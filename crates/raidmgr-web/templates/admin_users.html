@@ -1,19 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-<p class="muted">{{ p.t("users-help") }}</p>
-{% if pending.is_empty() %}<p class="muted">{{ p.t("users-none") }}</p>{% endif %}
-<ul class="list">
+<div class="page-head"><div class="titles"><p class="eyebrow"><a href="/admin">{{ p.icon("chevron-left")|safe }}{{ p.t("nav-admin") }}</a></p><h1>{{ p.title }}</h1><p class="sub"><span>{{ p.t("users-help") }}</span></p></div></div>
+{% if pending.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("check")|safe }}<strong>{{ p.t("users-none") }}</strong></div></div>
+{% else %}
+<div class="group"><ul class="rows with-icon">
 {% for (u, accounts) in pending %}
-  <li>
-    <strong>{{ u.display() }}</strong>
-    <span class="muted small">{{ p.dt(u.created_at) }}</span>
-    {% for a in accounts %}<span class="badge">{{ a }}</span>{% endfor %}
+  <li class="row">
+    <span class="tile-icon ti-green">{{ p.icon("user-plus")|safe }}</span>
+    <span class="grow"><span class="title">{{ u.display() }}</span><span class="sub"><span>{{ p.icon("clock")|safe }}{{ p.dt(u.created_at) }}</span>{% for a in accounts %}<span class="chip">{{ p.icon("link")|safe }}{{ a }}</span>{% endfor %}</span></span>
     {% if !p.read_only() %}
-    <form method="post" action="/admin/users/{{ u.id }}" class="inline"><input type="hidden" name="approve" value="1"><button class="small primary">{{ p.t("approve") }}</button></form>
-    <form method="post" action="/admin/users/{{ u.id }}" class="inline" hx-confirm="{{ p.t("users-reject-confirm") }}"><input type="hidden" name="approve" value="0"><button class="small">{{ p.t("reject") }}</button></form>
+    <span class="btn-row">
+      <form method="post" action="/admin/users/{{ u.id }}" class="inline" hx-confirm="{{ p.t("users-reject-confirm") }}"><input type="hidden" name="approve" value="0"><button class="small danger">{{ p.icon("x")|safe }}{{ p.t("reject") }}</button></form>
+      <form method="post" action="/admin/users/{{ u.id }}" class="inline"><input type="hidden" name="approve" value="1"><button class="small primary">{{ p.icon("check")|safe }}{{ p.t("approve") }}</button></form>
+    </span>
     {% endif %}
   </li>
 {% endfor %}
-</ul>
+</ul></div>
+{% endif %}
 {% endblock %}

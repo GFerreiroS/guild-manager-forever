@@ -1,30 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-{% if groups.is_empty() %}<p class="muted">{{ p.t("rosters-empty") }}</p>{% endif %}
+<div class="page-head">
+  <div class="titles"><h1>{{ p.title }}</h1></div>
+  {% if can_create && !p.read_only() %}<div class="actions"><a class="button primary" href="#new-roster">{{ p.icon("plus")|safe }}{{ p.t("rosters-create") }}</a></div>{% endif %}
+</div>
+{% if groups.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("rosters")|safe }}<strong>{{ p.t("rosters-empty") }}</strong></div></div>
+{% endif %}
 {% for g in groups %}
 <section>
-  <h2>{{ p.t1("rosters-size", "size", g.size) }}</h2>
-  <ul class="list">
+  <div class="sec-head"><h2>{{ p.t1("rosters-size", "size", g.size) }}</h2><span class="count-pill">{{ g.rosters.len() }}</span></div>
+  <div class="cards">
   {% for r in g.rosters %}
-    <li>
-      <a href="/rosters/{{ r.id }}"><strong>{{ r.name }}</strong></a>
-      <span>{% if let Some(l) = r.leader_name %}{{ p.t1("rosters-leader", "name", l) }}{% else %}<span class="badge warn">{{ p.t("roster-vacant") }}</span>{% endif %}</span>
-      <span class="muted">{{ p.t1("rosters-members", "count", r.members) }}</span>
-      {% if let Some(n) = r.next_event_at %}<span class="muted">{{ p.t("rosters-next") }}: {{ p.dt(n) }}</span>{% endif %}
-    </li>
+    <a class="roster-card" href="/rosters/{{ r.id }}">
+      <span class="top-line"><span class="tile-icon ti-gold">{{ p.icon("rosters")|safe }}</span><h3>{{ r.name }}</h3><span class="size-pill">{{ r.size }}</span></span>
+      <span class="facts">
+        {% if let Some(l) = r.leader_name %}<span class="lead-chip">{{ p.icon("crown")|safe }}{{ l }}</span>{% else %}<span class="badge warn">{{ p.icon("warn")|safe }}{{ p.t("roster-vacant") }}</span>{% endif %}
+        <span>{{ p.icon("person")|safe }}{{ p.t1("rosters-members", "count", r.members) }}</span>
+      </span>
+      <span class="facts">
+        {% if let Some(n) = r.next_event_at %}<span>{{ p.icon("calendar")|safe }}{{ p.dt(n) }}</span>{% else %}<span>{{ p.icon("calendar")|safe }}{{ p.t("rosters-no-next") }}</span>{% endif %}
+      </span>
+    </a>
   {% endfor %}
-  </ul>
+  </div>
 </section>
 {% endfor %}
 {% if can_create && !p.read_only() %}
-<form method="post" action="/rosters" class="card">
-  <h2>{{ p.t("rosters-create") }}</h2>
-  <label>{{ p.t("field-name") }} <input name="name" required maxlength="60"></label>
-  <label>{{ p.t("field-size") }} <select name="size">{% for s in sizes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
-  <label>{{ p.t("field-min-tanks") }} <input name="min_tanks" type="number" min="0" value="0"></label>
-  <label>{{ p.t("field-min-heals") }} <input name="min_heals" type="number" min="0" value="0"></label>
-  <button class="primary">{{ p.t("create") }}</button>
+<form method="post" action="/rosters" class="card" id="new-roster">
+  <div class="card-head"><span class="tile-icon ti-gold">{{ p.icon("plus")|safe }}</span><h2>{{ p.t("rosters-create") }}</h2></div>
+  <div class="fields">
+    <label>{{ p.t("field-name") }} <input name="name" required maxlength="60"></label>
+    <label>{{ p.t("field-size") }} <select name="size">{% for s in sizes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
+    <label>{{ p.icon("tank")|safe }} {{ p.t("field-min-tanks") }} <input name="min_tanks" type="number" min="0" value="0" inputmode="numeric"></label>
+    <label>{{ p.icon("heal")|safe }} {{ p.t("field-min-heals") }} <input name="min_heals" type="number" min="0" value="0" inputmode="numeric"></label>
+  </div>
+  <div class="form-actions"><button class="primary">{{ p.t("create") }}</button></div>
 </form>
 {% endif %}
 {% endblock %}

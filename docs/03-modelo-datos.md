@@ -24,6 +24,7 @@ PRAGMAs por conexión: `foreign_keys = ON`, `busy_timeout = 5000`, `synchronous 
 |---|---|
 | `guild_settings` | Fila única: región, slug y nombre de la guild, ruleset, **zona horaria IANA**, idioma por defecto. |
 | `guild_rank` | Mapeo de cada rango de la guild (0-9) a `gm`, `officer` o `member`. |
+| `permission_override` | Cambios del GM sobre los permisos por defecto (D-93, migración 0008): `subject` (`rank-N`, `roster-leader`, `roster-officer`), `area` (un área de la web o `plugin:<id>`, D-94; en un plugin `can_edit` es «usar»), `can_view`, `can_edit`. Sin fila, vale el valor por defecto. |
 
 ### Usuarios y personajes
 
@@ -33,6 +34,7 @@ PRAGMAs por conexión: `foreign_keys = ON`, `busy_timeout = 5000`, `synchronous 
 | `user_identity` | Cuentas externas vinculadas (D-77): proveedor (id del plugin), id de la cuenta externa, nombre visible. Única por `(proveedor, cuenta)` y por `(usuario, proveedor)`. |
 | `external_login` | Logins externos en curso (minutos): hash del `state`, proveedor, usuario a vincular, y, al completarse, la cuenta y el hash del token de un solo uso. Se borran al usarse o caducar. |
 | `game_character` | El pj: región, nombre, apellido, `lookup_key` (`nombre-apellido` en minúsculas), `blizzard_id` (estable ante renombres), `addon_guid` (F3), clase, nivel, usuario, estado del reclamo, si sigue en la guild y su rango. |
+| `character_portrait` | Retrato del pj por tipo (`avatar` o `inset`): MIME (`image/jpeg`, `image/png`, `image/webp`), bytes (≤ 256 KiB, comprobado en el dominio), SHA-256 y fecha. Clave `(character_id, kind)`. Lo escribe un plugin con `set-character-portrait` (D-87). |
 
 Reglas en la base de datos:
 - Único por `(region, lookup_key)` y por `blizzard_id`.
@@ -101,7 +103,7 @@ Reglas que se comprueban en la aplicación (no se pueden expresar bien en SQL):
 | `plugin_secret` | Secretos cifrados (nonce + texto cifrado). La clave maestra está fuera de la base de datos. |
 | `plugin_data` | Datos del plugin colgados de una entidad. Legibles por todos los plugins salvo `is_private`. |
 | `plugin_kv` | Almacén privado del plugin (tokens en caché, cursores…). |
-| `plugin_schedule_run` | Última y próxima ejecución de cada tarea programada. |
+| `plugin_schedule_run` | Última y próxima ejecución de cada tarea programada, su resultado y su último error (`last_error`, migración 0007, D-88). |
 | ~~`proposal`~~ | Borrada en la migración 0005 (D-86): ya no hay propuestas. |
 
 ### Outbox

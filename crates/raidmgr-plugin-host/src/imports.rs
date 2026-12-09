@@ -11,7 +11,7 @@ use raidmgr_domain::{DomainError, GrantMode};
 use serde_json::Value;
 
 use crate::runtime::raidmgr::plugin::{
-    domain_read, domain_write, events as wevents, identity, kv, logging, outbound_http,
+    config, domain_read, domain_write, events as wevents, identity, kv, logging, outbound_http,
     plugin_data, plugins as wplugins, secrets,
 };
 use crate::runtime::{Shared, State, wit, wui};
@@ -451,6 +451,23 @@ impl domain_write::Host for State {
         })
     }
 
+    fn set_character_portrait(
+        &mut self,
+        character_id: i64,
+        kind: wit::PortraitKind,
+        image: Vec<u8>,
+    ) -> R<wit::WriteOutcome> {
+        let kind = match kind {
+            wit::PortraitKind::Avatar => "avatar",
+            wit::PortraitKind::Inset => "inset",
+        };
+        self.write(&WriteOp::SetCharacterPortrait {
+            character_id,
+            kind: kind.into(),
+            image,
+        })
+    }
+
     fn record_lockout_kill(&mut self, k: wit::LockoutKill) -> R<wit::WriteOutcome> {
         let source = match k.source {
             wit::LockoutSource::Wcl => "wcl",
@@ -643,6 +660,18 @@ impl secrets::Host for State {
         key.open(&crate::secrets::aad(&self.id, &name), &nonce, &ct)
             .map(Some)
             .map_err(|_| wit::PluginError::Internal("secreto ilegible".into()))
+    }
+}
+
+impl config::Host for State {
+    fn get(&mut self, roster_id: Option<i64>) -> R<String> {
+        let sh = self.shared()?;
+        let (_, json) = self.block(async {
+            Ok::<_, raidmgr_db::DbError>(
+                crate::runtime::roster_config(&sh.db, &self.id, roster_id).await,
+            )
+        })?;
+        Ok(json)
     }
 }
 

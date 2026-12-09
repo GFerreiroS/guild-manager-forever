@@ -48,6 +48,12 @@ struct LoginPage {
 }
 
 impl LoginPage {
+    fn icon(&self, name: &str) -> String {
+        format!(
+            r#"<svg class="i" aria-hidden="true" focusable="false"><use href="/assets/icons.svg?v={}#{name}"></use></svg>"#,
+            self.asset_v
+        )
+    }
     fn is_register(&self) -> bool {
         self.mode == Mode::Register
     }

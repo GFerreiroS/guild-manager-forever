@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO character_portrait (character_id, kind, mime, data, sha256, updated_at)\n         VALUES (?, ?, ?, ?, ?, ?)\n         ON CONFLICT (character_id, kind)\n         DO UPDATE SET mime = excluded.mime, data = excluded.data, sha256 = excluded.sha256,\n                       updated_at = excluded.updated_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "2e8a58f52d036ef69944ed462e4dbc60282ed73ab4f26a38ee1f2b05873d9c5d"
+}

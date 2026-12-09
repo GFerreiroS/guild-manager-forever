@@ -11,7 +11,7 @@ wasm = "hola.wasm"
 
 [permissions]
 read = ["guild", "characters", "events"]
-write = ["notifications", "identity"]
+write = ["notifications", "identity", "characters"]
 network = []
 
 [events]

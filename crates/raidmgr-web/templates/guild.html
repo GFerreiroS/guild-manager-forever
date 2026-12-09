@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div class="titles"><p class="eyebrow">{{ p.icon("castle")|safe }}{{ guild_name }}</p><h1>{{ p.title }}</h1></div></div>
+<div class="stats trio">
+  <div class="stat"><span class="tile-icon ti-gold">{{ p.icon("castle")|safe }}</span><span><b>{{ total }}</b><small>{{ p.t("guild-stat-total") }}</small></span></div>
+  <div class="stat"><span class="tile-icon ti-green">{{ p.icon("check")|safe }}</span><span><b>{{ claimed }}</b><small>{{ p.t("guild-stat-claimed") }}</small></span></div>
+  <div class="stat"><span class="tile-icon ti-gray">{{ p.icon("question")|safe }}</span><span><b>{{ total - claimed }}</b><small>{{ p.t("guild-stat-unclaimed") }}</small></span></div>
+</div>
+
+<form method="get" action="/guild" class="guild-filter">
+  <span class="searchbar">{{ p.icon("search")|safe }}<input name="q" value="{{ q }}" type="search" placeholder="{{ p.t("guild-search") }}" aria-label="{{ p.t("guild-search") }}" autocomplete="off"></span>
+  <fieldset class="class-filter">
+    <legend class="sr">{{ p.t("field-class") }}</legend>
+    <label><input type="radio" name="class" value="" data-autosubmit{% if class.is_none() %} checked{% endif %}><span>{{ p.t("guild-all") }} <small>{{ total }}</small></span></label>
+    {% for (id, n, selected) in classes %}
+    <label><input type="radio" name="class" value="{{ id }}" data-autosubmit{% if *selected %} checked{% endif %}><span><i class="dot c-{{ id }}" aria-hidden="true"></i>{{ p.t(&format!("class-{id}")) }} <small>{{ n }}</small></span></label>
+    {% endfor %}
+  </fieldset>
+  <button class="small js-hide">{{ p.t("search") }}</button>
+</form>
+
+{% if shown == 0 %}
+<div class="group"><div class="empty-state">{{ p.icon("search")|safe }}<strong>{{ p.t("guild-none") }}</strong></div></div>
+{% endif %}
+{% for g in groups %}
+<section>
+  <div class="sec-head"><h2>{{ g.name }}</h2><span class="count-pill">{{ g.chars.len() }}</span></div>
+  <ul class="guild-grid">
+  {% for c in g.chars %}
+    <li><a class="guild-tile" href="/characters/{{ c.id }}">
+      {{ p.avatar(c.id, c.class_id, "lg")|safe }}
+      {% if c.is_claimed() %}<span class="claimed" title="{{ p.t("guild-stat-claimed") }}">{{ p.icon("check")|safe }}<span class="sr">{{ p.t("guild-stat-claimed") }}</span></span>{% endif %}
+      <span class="name {{ p.class_css(c.class_id) }}">{{ c.name }}</span>
+      <span class="surname">{{ c.surname }}</span>
+      <span class="meta">{{ p.class_name(c.class_id) }}{% if let Some(l) = c.level %} · {{ l }}{% endif %}</span>
+    </a></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

@@ -13,6 +13,9 @@ use tokio::sync::watch;
 use tracing::{Instrument, info, info_span, warn};
 
 const MINUTE: Duration = Duration::from_mins(1);
+/// Cada cuánto se miran las tareas de plugins pendientes. Menor que la tarea más frecuente
+/// (`1m`): si fuera igual, un pequeño retraso la dejaría para la vuelta siguiente (cada 2 min).
+const PLUGIN_TICK: Duration = Duration::from_secs(15);
 const DAY: Duration = Duration::from_hours(24);
 const DAY_MS: i64 = 86_400_000;
 
@@ -68,7 +71,7 @@ pub fn spawn_all(
         let (db, host, max) = (db.clone(), host.clone(), cfg.max_consecutive_failures);
         handles.push(periodic(
             "plugin-schedules",
-            MINUTE,
+            PLUGIN_TICK,
             shutdown.clone(),
             move || {
                 let (db, host) = (db.clone(), host.clone());
@@ -168,20 +171,38 @@ async fn cleanup(db: &Db) -> anyhow::Result<()> {
 async fn plugin_schedules(db: &Db, host: &Host, max_failures: i64) -> anyhow::Result<()> {
     let now = now_ms();
     for (plugin_id, job) in plugins::due_jobs(&db.read, now).await? {
-        let status = match host.run_job(&plugin_id, &job).await {
-            Ok(()) => "ok",
+        let (status, error) = match host.run_job(&plugin_id, &job).await {
+            Ok(()) => ("ok", None),
             Err(CallError::Unavailable) => continue,
             Err(CallError::Failed(e)) => {
                 warn!(plugin = %plugin_id, job = %job, error = %e, "tarea de plugin fallida");
+                // En su log también, para que el GM lo vea en la página del plugin.
+                plugins::log(
+                    db.write_pool(),
+                    &plugin_id,
+                    "error",
+                    &format!("{job}: {e}"),
+                    now,
+                )
+                .await?;
                 let actor = Actor::system();
                 let mut tx = db.begin(&actor).await?;
                 plugins::record_failure(&mut tx, &plugin_id, max_failures, &e).await?;
                 tx.commit(db).await?;
-                "error"
+                ("error", Some(e))
             }
         };
         let every = host.job_every(&plugin_id, &job).unwrap_or(3_600_000);
-        plugins::job_ran(db.write_pool(), &plugin_id, &job, status, now, now + every).await?;
+        plugins::job_ran(
+            db.write_pool(),
+            &plugin_id,
+            &job,
+            status,
+            error.as_deref(),
+            now,
+            now + every,
+        )
+        .await?;
     }
     Ok(())
 }

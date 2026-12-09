@@ -1,23 +1,23 @@
 {% for panel in panels %}
-<section class="card plugin-panel" aria-label="{{ panel.plugin_id }}">
-  <h3>{{ panel.title }} <span class="muted small">{{ panel.plugin_id }}</span></h3>
+<section class="card plugin-panel" aria-label="{{ panel.title }}">
+  <div class="card-head"><span class="tile-icon ti-teal">{{ p.icon("plugin")|safe }}</span><div class="grow"><h3>{{ panel.title }}</h3><p class="help">{{ panel.plugin_id }}</p></div></div>
   {% for c in panel.components %}
     {% match c %}
     {% when raidmgr_plugin_host::Component::Heading(t) %}<h4>{{ t }}</h4>
     {% when raidmgr_plugin_host::Component::Text(t) %}<p>{{ t }}</p>
     {% when raidmgr_plugin_host::Component::Pairs(kv) %}<dl class="pairs">{% for (k, v) in kv %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
-    {% when raidmgr_plugin_host::Component::Badge { label, level } %}<span class="badge {{ level.css() }}">{{ label }}</span>
+    {% when raidmgr_plugin_host::Component::Badge { label, level } %}<p><span class="badge {{ level.css() }}">{{ label }}</span></p>
     {% when raidmgr_plugin_host::Component::Table { columns, rows } %}
-      <div class="scroll"><table><thead><tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+      <div class="table-wrap"><table><thead><tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
       <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-    {% when raidmgr_plugin_host::Component::Link { label, url } %}<p><a href="{{ url }}" rel="noopener noreferrer" target="_blank" hx-boost="false">{{ label }}</a></p>
+    {% when raidmgr_plugin_host::Component::Link { label, url } %}<p><a href="{{ url }}" rel="noopener noreferrer" target="_blank" hx-boost="false">{{ p.icon("link")|safe }} {{ label }}</a></p>
     {% when raidmgr_plugin_host::Component::Button { label, action_id, payload_json, confirm } %}
-      {% if !p.read_only() %}
-      <form method="post" action="/plugins/{{ panel.plugin_id }}/action"{% if let Some(cf) = confirm %} hx-confirm="{{ cf }}"{% endif %} class="inline">
+      {% if !p.read_only() && !p.plugin_locked(panel.plugin_id) %}
+      <form method="post" action="/plugins/{{ panel.plugin_id }}/action"{% if let Some(cf) = confirm %} hx-confirm="{{ cf }}"{% endif %} class="form-actions">
         <input type="hidden" name="action_id" value="{{ action_id }}">
         {% if let Some(pl) = payload_json %}<input type="hidden" name="payload_json" value="{{ pl }}">{% endif %}
         <input type="hidden" name="back" value="{{ back }}">
-        <button class="small">{{ label }}</button>
+        <button>{{ label }}</button>
       </form>
       {% endif %}
     {% endmatch %}

@@ -239,6 +239,7 @@ async fn pages_render_for_every_role() {
             "/rosters",
             "/rosters/1",
             "/characters",
+            "/guild",
             "/notifications",
             "/profile",
         ] {
@@ -754,4 +755,351 @@ async fn external_login_links_creates_pending_and_logs_in() {
     let (state, token) = external(&app, Some(gm.id), "77").await;
     let (s, _, _) = finish(&app, &state, &token, None).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn portraits_fall_back_to_initials_and_revalidate() {
+    let app = app().await;
+    // Sin sesión, a la entrada.
+    let (s, _, _) = app.get("/characters/1/portrait/avatar", None).await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+
+    let member = app.session(3).await;
+    // Sin imagen del plugin: iniciales con el color de la clase, que se revalidan siempre.
+    let (s, h, body) = app
+        .get("/characters/1/portrait/avatar", Some(&member))
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(h[header::CONTENT_TYPE], "image/svg+xml");
+    assert_eq!(h[header::CACHE_CONTROL], "private, no-cache");
+    assert!(body.contains(">JT</text>"), "{body}");
+    let etag = h[header::ETAG].to_str().unwrap().to_owned();
+    let req = Request::get("/characters/1/portrait/avatar")
+        .header(header::COOKIE, format!("rm_session={member}"))
+        .header(header::IF_NONE_MATCH, &etag)
+        .body(Body::empty())
+        .unwrap();
+    let (s, _, _) = app.send(req).await;
+    assert_eq!(s, StatusCode::NOT_MODIFIED);
+
+    // El banner de reserva no lleva iniciales: encima va el nombre.
+    let (s, _, body) = app.get("/characters/1/portrait/inset", Some(&member)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(body.contains("<rect") && !body.contains("<text"), "{body}");
+
+    // Con imagen guardada, se sirve tal cual.
+    let png: &[u8] = b"\x89PNG\r\n\x1a\nresto";
+    let actor = Actor::system();
+    let mut tx = app.db.begin(&actor).await.unwrap();
+    characters::set_portrait(&mut tx, 1, raidmgr_domain::PortraitKind::Inset, png)
+        .await
+        .unwrap();
+    tx.commit(&app.db).await.unwrap();
+    let (s, h, _) = app.get("/characters/1/portrait/inset", Some(&member)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(h[header::CONTENT_TYPE], "image/png");
+    assert_eq!(h[header::CACHE_CONTROL], "private, max-age=600");
+
+    // Tipo o pj desconocidos.
+    let (s, _, _) = app.get("/characters/1/portrait/main", Some(&member)).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _, _) = app
+        .get("/characters/999/portrait/avatar", Some(&member))
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn guild_tab_lists_members_by_rank_with_filters() {
+    let app = app().await;
+    let actor = Actor::system();
+    let mut tx = app.db.begin(&actor).await.unwrap();
+    let mut ids = Vec::new();
+    for (name, class_id) in [("Sacer", 5), ("Ida", 8)] {
+        let c = characters::create_manual(
+            &mut tx,
+            NewCharacter {
+                region: Region::Eu,
+                name: name.into(),
+                surname: "Fuera".into(),
+                class_id: Some(class_id),
+                level: Some(42),
+                rank_index: None,
+            },
+        )
+        .await
+        .unwrap();
+        ids.push(c.id);
+    }
+    characters::mark_left_guild(&mut tx, ids[1]).await.unwrap();
+    tx.commit(&app.db).await.unwrap();
+
+    let member = app.session(3).await;
+    let (s, _, body) = app.get("/guild", Some(&member)).await;
+    assert_eq!(s, StatusCode::OK, "{body}");
+    // Por rango (los sin rango al final), y sin los que dejaron la guild.
+    let (gm, raider, none) = (
+        body.find(">GM</h2>").unwrap(),
+        body.find(">Raider</h2>").unwrap(),
+        body.find(">Sin rango</h2>").unwrap(),
+    );
+    assert!(gm < raider && raider < none, "{body}");
+    assert!(body.contains(">Sacer</span>"), "{body}");
+    assert!(!body.contains(">Ida</span>"), "{body}");
+
+    let (_, _, body) = app.get("/guild?class=5", Some(&member)).await;
+    assert!(
+        body.contains(">Sacer</span>") && !body.contains(">Jefa</span>"),
+        "{body}"
+    );
+    let (_, _, body) = app.get("/guild?q=jefa+te", Some(&member)).await;
+    assert!(
+        body.contains(">Jefa</span>") && !body.contains(">Sacer</span>"),
+        "{body}"
+    );
+    let (_, _, body) = app.get("/guild?q=nadie", Some(&member)).await;
+    assert!(body.contains("Nadie coincide"), "{body}");
+
+    let (s, _, _) = app.get("/guild", None).await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn home_offers_one_tap_answers_and_comes_back() {
+    let app = app().await;
+    let gm = app.session(2).await;
+    let (s, _, _) = app.post("/admin/instances/seed", Some(&gm), "").await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let start = day_after_tomorrow_21h();
+    let (s, h, body) = app
+        .post(
+            "/rosters/1/events",
+            Some(&gm),
+            &format!("starts_at={start}&duration_min=180&instance_id=1"),
+        )
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER, "{body}");
+    let event = h
+        .get(header::LOCATION)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+
+    // El miembro (pj 2, solo dps) ve la raid sin responder con "Voy" y "No puedo".
+    let member = app.session(3).await;
+    let (_, _, body) = app.get("/", Some(&member)).await;
+    assert!(body.contains("answer-card"), "{body}");
+    assert!(body.contains("name=\"role\" value=\"dps\""), "{body}");
+    assert!(body.contains("No puedo"), "{body}");
+
+    // Responde desde el inicio y vuelve al inicio; ya no le pregunta.
+    let (s, h, body) = app
+        .post(
+            &format!("{event}/signup"),
+            Some(&member),
+            "character_id=2&status=yes&role=dps&back=%2F",
+        )
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER, "{body}");
+    assert_eq!(h[header::LOCATION], "/");
+    let (_, _, body) = app.get("/", Some(&member)).await;
+    assert!(!body.contains("answer-card"), "{body}");
+
+    // Un "back" a otro sitio se ignora.
+    let (_, h, _) = app
+        .post(
+            &format!("{event}/signup"),
+            Some(&member),
+            "character_id=2&status=no&back=%2F%2Fevil.example",
+        )
+        .await;
+    assert_eq!(h[header::LOCATION], event.as_str());
+}
+
+/// Pasado mañana a las 21:00, en el formato del formulario (`YYYY-MM-DDTHH:MM`).
+fn day_after_tomorrow_21h() -> String {
+    let in_two_days = jiff::Timestamp::now()
+        .checked_add(jiff::SignedDuration::from_hours(48))
+        .unwrap();
+    let d = jiff::tz::TimeZone::UTC.to_datetime(in_two_days).date();
+    format!("{d}T21%3A00")
+}
+
+#[tokio::test]
+async fn gm_switches_permissions_per_rank() {
+    let app = app().await;
+    let gm = app.session(2).await;
+    let member = app.session(3).await;
+
+    // Página de permisos: solo el GM, con los rangos y los cargos de roster.
+    let (s, _, _) = app.get("/admin/permissions", Some(&member)).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _, body) = app
+        .get("/admin/permissions?subject=rank-2", Some(&gm))
+        .await;
+    assert_eq!(s, StatusCode::OK, "{body}");
+    assert!(body.contains("Personajes de la guild"), "{body}");
+    assert!(body.contains("RL de un roster"), "{body}");
+    let (_, _, body) = app
+        .get("/admin/permissions?subject=rank-0", Some(&gm))
+        .await;
+    assert!(body.contains("El GM lo puede todo"), "{body}");
+
+    // Por defecto, un Raider ve la pestaña Guild.
+    let (s, _, body) = app.get("/", Some(&member)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(body.contains(r#"href="/guild""#), "{body}");
+
+    // El GM se la quita: desaparece del menú y la página dice que no.
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions",
+            Some(&gm),
+            "subject=rank-2&area=guild&field=view",
+        )
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (_, _, body) = app.get("/", Some(&member)).await;
+    assert!(!body.contains(r#"href="/guild""#), "{body}");
+    let (s, _, _) = app.get("/guild", Some(&member)).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (_, _, body) = app
+        .get("/admin/permissions?subject=rank-2", Some(&gm))
+        .await;
+    assert!(body.contains("cambiado"), "{body}");
+
+    // Y le da aprobar cuentas nuevas.
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions",
+            Some(&gm),
+            "subject=rank-2&area=users&field=edit&on=on",
+        )
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, _) = app.get("/admin/users", Some(&member)).await;
+    assert_eq!(s, StatusCode::OK);
+
+    // El rango 0 (GM) no se toca; un miembro no puede cambiar permisos.
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions",
+            Some(&gm),
+            "subject=rank-0&area=users&field=edit",
+        )
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions",
+            Some(&member),
+            "subject=rank-2&area=guild&field=view&on=on",
+        )
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // Volver a los valores por defecto.
+    let (s, _, _) = app
+        .post("/admin/permissions/reset", Some(&gm), "subject=rank-2")
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, _) = app.get("/guild", Some(&member)).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _, _) = app.get("/admin/users", Some(&member)).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn gm_decides_who_sees_and_uses_each_plugin() {
+    let app = app().await;
+    let actor = Actor::system();
+    let mut tx = app.db.begin(&actor).await.unwrap();
+    raidmgr_db::plugins::register(
+        &mut tx,
+        "acme/dkp",
+        "1.0.0",
+        "1.0",
+        "00",
+        &serde_json::json!({"plugin": {"name": "DKP", "description": "Puntos de la guild"}}),
+        &[],
+        &[],
+    )
+    .await
+    .unwrap();
+    tx.commit(&app.db).await.unwrap();
+    let gm = app.session(2).await;
+    let member = app.session(3).await;
+
+    // Apartado de plugins: cada rango con Ver y Usar; el GM, siempre.
+    let (s, _, body) = app.get("/admin/permissions?view=plugins", Some(&gm)).await;
+    assert_eq!(s, StatusCode::OK, "{body}");
+    assert!(body.contains(">DKP<") && body.contains("Raider"), "{body}");
+    assert!(body.contains("Siempre"), "{body}");
+
+    // Por defecto el Raider puede pulsar sus botones (el plugin no está cargado: no disponible).
+    let (s, _, _) = app
+        .post("/plugins/acme/dkp/action", Some(&member), "action_id=x")
+        .await;
+    assert_ne!(s, StatusCode::FORBIDDEN);
+
+    // Solo ver: ya no puede usarlo.
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions/plugin",
+            Some(&gm),
+            "subject=rank-2&plugin=acme%2Fdkp&field=use",
+        )
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, _) = app
+        .post("/plugins/acme/dkp/action", Some(&member), "action_id=x")
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (_, _, body) = app
+        .get("/admin/permissions?view=plugins&plugin=acme/dkp", Some(&gm))
+        .await;
+    assert!(body.contains("cambiado"), "{body}");
+
+    // Un plugin que no existe o el rango del GM no se tocan.
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions/plugin",
+            Some(&gm),
+            "subject=rank-2&plugin=nadie%2Fnada&field=use",
+        )
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions/plugin",
+            Some(&gm),
+            "subject=rank-0&plugin=acme%2Fdkp&field=view",
+        )
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // Restablecer el plugin no toca los permisos de la web, y viceversa.
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions",
+            Some(&gm),
+            "subject=rank-2&area=guild&field=view",
+        )
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, _) = app
+        .post(
+            "/admin/permissions/plugin/reset",
+            Some(&gm),
+            "plugin=acme%2Fdkp",
+        )
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, _) = app
+        .post("/plugins/acme/dkp/action", Some(&member), "action_id=x")
+        .await;
+    assert_ne!(s, StatusCode::FORBIDDEN);
+    let (s, _, _) = app.get("/guild", Some(&member)).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "la web sigue cambiada");
 }

@@ -5,6 +5,7 @@
 //! reglas se garantizan además en la base de datos (ver `migrations/`).
 
 pub mod account;
+pub mod attendance;
 pub mod character;
 pub mod error;
 pub mod lineup;

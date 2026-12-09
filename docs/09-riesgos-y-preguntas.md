@@ -34,7 +34,7 @@ Marcadas como **P** en `02-dominio.md` o como "Propuesta" en `01-decisiones.md`.
 | Q9 | "Ver como": ¿solo hacia usuarios con permisos iguales o menores? | Sí (el desarrollador, a cualquiera) |
 | Q10 | ¿Datos privados en `plugin-data`? | Sí, opcionales, para datos personales como IDs de Discord |
 | Q11 | Nombre definitivo del proyecto | "Raid Manager" / `raidmgr` provisional |
-| Q12 | ¿Estadísticas de asistencia? ¿Cuáles? | Porcentaje por pj y roster en las últimas N semanas (F1 tardía o F2) |
+| Q12 | ¿Estadísticas de asistencia? ¿Cuáles? | Porcentaje por pj y roster en las últimas 4/8/12 semanas — implementado (D-90) |
 | Q13 | Idioma fuente de los textos | Español, con inglés completo como reserva |
 | Q14 | Retención del outbox entregado | 30 días |
 | Q15 | ¿Contenido exacto y momento de `event.starting_soon`? | 60 minutos antes, configurable |

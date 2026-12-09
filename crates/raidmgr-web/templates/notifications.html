@@ -1,16 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title }}</h1>
-{% if items.is_empty() %}<p class="muted">{{ p.t("notifications-empty") }}</p>{% else %}
-{% if !p.read_only() %}<form method="post" action="/notifications/read"><button class="small">{{ p.t("notifications-read-all") }}</button></form>{% endif %}
-<ul class="list">
+<div class="page-head">
+  <div class="titles"><h1>{{ p.title }}</h1></div>
+  {% if !items.is_empty() && !p.read_only() %}<div class="actions"><form method="post" action="/notifications/read"><button>{{ p.icon("check")|safe }}{{ p.t("notifications-read-all") }}</button></form></div>{% endif %}
+</div>
+{% if items.is_empty() %}
+<div class="group"><div class="empty-state">{{ p.icon("bell")|safe }}<strong>{{ p.t("notifications-empty") }}</strong></div></div>
+{% else %}
+<div class="group"><ul class="rows with-icon">
 {% for n in items %}
-  <li class="{% if !n.read %}unread{% endif %}">
-    <span class="muted small">{{ p.dt(n.created_at) }}</span>
-    {% if let Some(l) = n.link %}<a href="{{ l }}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}
-    {% if !n.read && !p.read_only() %}<form method="post" action="/notifications/read" class="inline"><input type="hidden" name="id" value="{{ n.id }}"><button class="link">{{ p.t("notifications-read") }}</button></form>{% endif %}
+  <li class="row{% if !n.read %} unread{% endif %}">
+    <span class="tile-icon {% if n.read %}ti-gray{% else %}ti-red{% endif %}">{% if let Some(l) = n.link %}{% if l.starts_with("/events") %}{{ p.icon("calendar")|safe }}{% else if l.starts_with("/rosters") %}{{ p.icon("rosters")|safe }}{% else if l.starts_with("/admin") %}{{ p.icon("admin")|safe }}{% else %}{{ p.icon("bell")|safe }}{% endif %}{% else %}{{ p.icon("bell")|safe }}{% endif %}</span>
+    <span class="grow">
+      {% if let Some(l) = n.link %}<a href="{{ l }}"{% if !n.read %} class="title"{% endif %}>{{ n.text }}</a>{% else %}<span{% if !n.read %} class="title"{% endif %}>{{ n.text }}</span>{% endif %}
+      <span class="sub"><span>{{ p.dt(n.created_at) }}</span></span>
+    </span>
+    {% if !n.read && !p.read_only() %}<form method="post" action="/notifications/read" class="inline"><input type="hidden" name="id" value="{{ n.id }}"><button class="icon" aria-label="{{ p.t("notifications-read") }}" title="{{ p.t("notifications-read") }}">{{ p.icon("check")|safe }}</button></form>{% endif %}
   </li>
 {% endfor %}
-</ul>
+</ul></div>
 {% endif %}
 {% endblock %}

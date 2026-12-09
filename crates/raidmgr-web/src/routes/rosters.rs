@@ -2,13 +2,15 @@
 
 use askama::Template;
 use axum::Form;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::response::{Html, Response};
+use raidmgr_db::characters::Character;
 use raidmgr_db::events::{Event, Series};
 use raidmgr_db::instances::Instance;
 use raidmgr_db::rosters::{Member, Roster, RosterSummary};
-use raidmgr_db::{characters, events, instances, rosters};
+use raidmgr_db::{characters, events, instances, lineup, rosters};
+use raidmgr_domain::attendance::{self, AttendanceCount};
 use raidmgr_domain::permissions::Action;
 use raidmgr_domain::roster::RosterSpec;
 use raidmgr_domain::{DomainError, MgmtRole, Region, RoleSet};
@@ -91,6 +93,19 @@ pub async fn create(
     Ok(redirect(&headers, &format!("/rosters/{}", r.id)))
 }
 
+/// Asistencia de un miembro en la ventana elegida.
+pub struct AttRow {
+    pub character_id: i64,
+    pub class_id: Option<i64>,
+    pub name: String,
+    pub count: AttendanceCount,
+}
+
+#[derive(Deserialize, Default)]
+pub struct RosterQuery {
+    weeks: Option<i64>,
+}
+
 pub struct MemberRow {
     pub m: Member,
     pub can_remove: bool,
@@ -109,6 +124,9 @@ struct RosterPage {
     instances: Vec<Instance>,
     candidates: Vec<String>,
     panels: Vec<PanelView>,
+    attendance: Vec<AttRow>,
+    show_attendance: bool,
+    weeks: i64,
     can_edit: bool,
     can_archive: bool,
     can_members: bool,
@@ -120,8 +138,34 @@ struct RosterPage {
 }
 
 impl RosterPage {
+    /// `(semanas, elegida)` para los enlaces del periodo.
+    fn weeks_options(&self) -> Vec<(i64, bool)> {
+        attendance::WINDOW_WEEKS
+            .iter()
+            .map(|w| (*w, *w == self.weeks))
+            .collect()
+    }
+
+    fn any_attendance(&self) -> bool {
+        self.attendance
+            .iter()
+            .any(|a| a.count.counted() + a.count.excused > 0)
+    }
+
     fn back(&self) -> String {
         format!("/rosters/{}", self.r.id)
+    }
+
+    /// Miembros que pueden hacer un rol (`tank`, `heal`, `dps`).
+    fn can_count(&self, role: &str) -> usize {
+        self.members
+            .iter()
+            .filter(|row| match role {
+                "tank" => row.m.can_tank,
+                "heal" => row.m.can_heal,
+                _ => row.m.can_dps,
+            })
+            .count()
     }
 }
 
@@ -135,6 +179,7 @@ pub async fn detail(
     State(st): State<AppState>,
     ctx: Ctx,
     Path(id): Path<i64>,
+    Query(q): Query<RosterQuery>,
 ) -> AppResult<Html<String>> {
     let r = load_roster(&st, id).await?;
     let now = raidmgr_db::now_ms();
@@ -148,6 +193,26 @@ pub async fn detail(
         .iter()
         .find(|m| m.mgmt_role == "leader")
         .map(Member::display);
+    let weeks = attendance::window_weeks(q.weeks);
+    let show_attendance = ctx.can(Action::ViewAttendance(id));
+    let counts = if show_attendance {
+        lineup::attendance_for_roster(&st.db.read, id, now - weeks * 7 * 86_400_000, now).await?
+    } else {
+        Vec::new()
+    };
+    let attendance = members_raw
+        .iter()
+        .filter(|_| show_attendance)
+        .map(|m| AttRow {
+            character_id: m.character_id,
+            class_id: m.class_id,
+            name: m.display(),
+            count: counts
+                .iter()
+                .find(|(c, _)| *c == m.character_id)
+                .map_or_default(|(_, n)| *n),
+        })
+        .collect();
     let members = members_raw
         .into_iter()
         .map(|m| {
@@ -182,20 +247,11 @@ pub async fn detail(
     }
     // Candidatos: pjs de la guild que no están en un roster de este tamaño.
     let candidates = if can_members {
-        let mut out = Vec::new();
-        let mut after = 0;
-        loop {
-            let batch = characters::list(&st.db.read, after, 500).await?;
-            let Some(last) = batch.last() else { break };
-            after = last.id;
-            for c in batch.into_iter().filter(|c| c.in_guild) {
-                let ms = rosters::active_memberships(&st.db.read, c.id).await?;
-                if !ms.iter().any(|(m, _)| m.roster_size == r.size as u32) {
-                    out.push(c.display());
-                }
-            }
-        }
-        out
+        characters::free_for_size(&st.db.read, r.size)
+            .await?
+            .iter()
+            .map(Character::display)
+            .collect()
     } else {
         Vec::new()
     };
@@ -209,7 +265,13 @@ pub async fn detail(
     let today = raidmgr_domain::schedule::local_date(now, &ctx.tz)?.to_string();
     let panels = st
         .host
-        .panels(Slot::RosterPage, id, Some(ctx.viewer_id()), ctx.tr.lang)
+        .panels_for(
+            Slot::RosterPage,
+            id,
+            Some(ctx.viewer_id()),
+            ctx.tr.lang,
+            &|id| ctx.p.can_plugin(id, false),
+        )
         .await;
     let tpl = RosterPage {
         can_edit: open && ctx.can(Action::SetMinimums(id)),
@@ -232,6 +294,9 @@ pub async fn detail(
             .collect(),
         candidates,
         panels,
+        attendance,
+        show_attendance,
+        weeks,
         add_roles,
         weekdays,
         today,
