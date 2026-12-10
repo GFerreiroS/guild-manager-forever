@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM plugin_schedule_run WHERE plugin_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "6036a3b9d6bd2b58c0dbe9d153dca8ea58a7affee11f874ff7b54e51b7293c90"
+}

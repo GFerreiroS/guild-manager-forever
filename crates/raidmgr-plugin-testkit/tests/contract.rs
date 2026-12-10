@@ -526,3 +526,90 @@ async fn marketplace_installs_and_updates_without_restart() {
     t.host.forget_marketplace(7).unwrap();
     assert!(t.host.catalog(7).unwrap().is_none());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn uninstall_unloads_and_reinstall_starts_from_scratch() {
+    let tmp = tempfile::tempdir().unwrap();
+    let url = marketplace_repo(tmp.path());
+    let cfg = HostConfig {
+        marketplace_dir: tmp.path().join("markets"),
+        allow_local_marketplaces: true,
+        ..HostConfig::default()
+    };
+    let t = TestHost::with_config(
+        root().join("plugins-examples/hola/plugin.toml"),
+        hola_wasm(),
+        cfg,
+    )
+    .await
+    .unwrap();
+    t.set_config(&serde_json::json!({"saludo": "hola"}))
+        .await
+        .unwrap();
+    let actor = raidmgr_db::Actor::system();
+    let mut tx = t.db.begin(&actor).await.unwrap();
+    raidmgr_db::plugins::uninstall(&mut tx, "raidmgr/hola", false)
+        .await
+        .unwrap();
+    tx.commit(&t.db).await.unwrap();
+    t.host.uninstall("raidmgr/hola").await.unwrap();
+
+    assert_eq!(t.host.loaded(), Vec::<String>::new());
+    let c = t.character("Ana", "Luz").await.unwrap();
+    assert!(t.render(Slot::CharacterPage, c, "es").await.is_none());
+    assert!(
+        raidmgr_db::plugins::get(&t.db.read, "raidmgr/hola")
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let ids: Vec<String> = raidmgr_db::plugins::list(&t.db.read)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(ids, Vec::<String>::new());
+    let caps: Vec<String> = raidmgr_db::plugins::grants(&t.db.read, "raidmgr/hola")
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|g| g.capability)
+        .collect();
+    assert_eq!(caps, Vec::<String>::new());
+    // Sin "borrar datos", la configuración se queda.
+    assert_eq!(
+        raidmgr_db::plugins::configs(&t.db.read, "raidmgr/hola")
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    // Desinstalar dos veces: no existe.
+    let mut tx = t.db.begin(&actor).await.unwrap();
+    assert!(
+        raidmgr_db::plugins::uninstall(&mut tx, "raidmgr/hola", false)
+            .await
+            .is_err()
+    );
+    drop(tx);
+
+    // Reinstalar desde el marketplace: desactivado, lecturas sí, escrituras en "nada".
+    t.host.fetch_marketplace(1, &url).await.unwrap();
+    t.host.install(1, "raidmgr__hola").await.unwrap();
+    let row = raidmgr_db::plugins::get(&t.db.read, "raidmgr/hola")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!((row.version.as_str(), row.enabled), ("0.2.0", false));
+    let grants = raidmgr_db::plugins::grants(&t.db.read, "raidmgr/hola")
+        .await
+        .unwrap();
+    assert!(
+        grants
+            .iter()
+            .all(|g| (g.mode == "direct") == g.capability.starts_with("read:")),
+        "{grants:?}"
+    );
+    assert!(t.host.loaded().contains(&"raidmgr/hola".to_owned()));
+}

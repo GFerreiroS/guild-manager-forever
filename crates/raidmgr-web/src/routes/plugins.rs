@@ -393,3 +393,28 @@ pub async fn hook(
         }
     }
 }
+
+#[derive(Deserialize)]
+pub struct UninstallForm {
+    purge: Option<String>,
+}
+
+/// Desinstala un plugin (D-102). Sin reiniciar; sus datos se quedan salvo que se pida borrarlos.
+pub async fn uninstall(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    headers: HeaderMap,
+    Path((editor, name)): Path<(String, String)>,
+    Form(f): Form<UninstallForm>,
+) -> AppResult<Response> {
+    ctx.require(Action::ManagePlugins)?;
+    let id = plugin_id(&editor, &name);
+    let actor = ctx.actor();
+    let mut tx = st.db.begin(&actor).await?;
+    plugins::uninstall(&mut tx, &id, checked(f.purge.as_ref())).await?;
+    tx.commit(&st.db).await?;
+    if let Err(e) = st.host.uninstall(&id).await {
+        tracing::warn!(plugin = %id, error = %e, "no se pudo borrar la carpeta del plugin");
+    }
+    Ok(redirect(&headers, "/admin/plugins"))
+}

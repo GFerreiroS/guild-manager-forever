@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT version, wasm_sha256 FROM plugin WHERE id = ?",
+  "query": "SELECT version, wasm_sha256, uninstalled_at FROM plugin WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -24,6 +24,17 @@
             "name": "wasm_sha256"
           }
         }
+      },
+      {
+        "name": "uninstalled_at",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "plugin",
+            "name": "uninstalled_at"
+          }
+        }
       }
     ],
     "parameters": {
@@ -31,8 +42,9 @@
     },
     "nullable": [
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "cec5c3eb7c6c7cd4838b7cadcad269fe24ab8940a98080c800d70a3ad500874b"
+  "hash": "8a056909845feaed1500d3e04ceb8ed77bf8003b931275e51976b7844b79b616"
 }

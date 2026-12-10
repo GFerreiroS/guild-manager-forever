@@ -116,6 +116,7 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/plugins/{editor}/{name}/grant", post(plugins::grant))
         .route("/admin/plugins/{editor}/{name}/config", post(plugins::config))
         .route("/admin/plugins/{editor}/{name}/secret", post(plugins::secret))
+        .route("/admin/plugins/{editor}/{name}/uninstall", post(plugins::uninstall))
         .route("/plugins/{editor}/{name}/action", post(plugins::action))
         .route("/plugins/{editor}/{name}/hook/{*rest}", axum::routing::any(plugins::hook))
         // API para clientes externos

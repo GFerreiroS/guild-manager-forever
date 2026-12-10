@@ -27,7 +27,7 @@ pub async fn list(pool: &sqlx::SqlitePool) -> DbResult<Vec<PluginRow>> {
         PluginRow,
         r#"SELECT id AS "id!", version, api_version, wasm_sha256, manifest_json, source, enabled AS "enabled: bool",
                   installed_at, updated_at, consecutive_failures, disabled_reason
-           FROM plugin ORDER BY id"#
+           FROM plugin WHERE uninstalled_at IS NULL ORDER BY id"#
     )
     .fetch_all(pool)
     .await?)
@@ -38,7 +38,7 @@ pub async fn get(pool: &sqlx::SqlitePool, id: &str) -> DbResult<Option<PluginRow
         PluginRow,
         r#"SELECT id AS "id!", version, api_version, wasm_sha256, manifest_json, source, enabled AS "enabled: bool",
                   installed_at, updated_at, consecutive_failures, disabled_reason
-           FROM plugin WHERE id = ?"#,
+           FROM plugin WHERE id = ? AND uninstalled_at IS NULL"#,
         id
     )
     .fetch_optional(pool)
@@ -70,43 +70,17 @@ pub async fn register(
 ) -> DbResult<Registered> {
     let now = tx.now;
     let manifest_s = manifest.to_string();
-    let existing = sqlx::query!("SELECT version, wasm_sha256 FROM plugin WHERE id = ?", id)
-        .fetch_optional(&mut *tx.tx)
-        .await?;
+    let existing = sqlx::query!(
+        "SELECT version, wasm_sha256, uninstalled_at FROM plugin WHERE id = ?",
+        id
+    )
+    .fetch_optional(&mut *tx.tx)
+    .await?;
     match existing {
-        None => {
-            sqlx::query!(
-                "INSERT INTO plugin (id, version, api_version, wasm_sha256, manifest_json, installed_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)",
-                id,
-                version,
-                api_version,
-                sha256,
-                manifest_s,
-                now,
-                now
-            )
-            .execute(&mut *tx.tx)
-            .await?;
-            for cap in read_caps {
-                insert_grant(tx, id, &format!("read:{cap}"), None, GrantMode::Direct).await?;
+        Some(e) if e.uninstalled_at.is_none() => {
+            if e.wasm_sha256 == sha256 && e.version == version {
+                return Ok(Registered::Unchanged);
             }
-            for cap in write_caps {
-                // Las escrituras empiezan en "nada": el GM las activa a mano (D-86).
-                insert_grant(tx, id, &format!("write:{cap}"), None, GrantMode::Deny).await?;
-            }
-            audit::record(
-                tx,
-                "plugin.install",
-                "plugin",
-                id,
-                None,
-                Some(&json!({ "version": version, "sha256": sha256 })),
-            )
-            .await?;
-            Ok(Registered::New)
-        }
-        Some(e) if e.wasm_sha256 != sha256 || e.version != version => {
             sqlx::query!(
                 "UPDATE plugin SET version = ?, api_version = ?, wasm_sha256 = ?, manifest_json = ?, updated_at = ? WHERE id = ?",
                 version,
@@ -148,7 +122,62 @@ pub async fn register(
             .await?;
             Ok(Registered::Updated)
         }
-        Some(_) => Ok(Registered::Unchanged),
+        existing => {
+            let reinstall = existing.is_some();
+            if reinstall {
+                // Desinstalado antes (D-102): vuelve como nuevo, desactivado y sin escrituras.
+                sqlx::query!(
+                    "UPDATE plugin SET version = ?, api_version = ?, wasm_sha256 = ?, manifest_json = ?,
+                         source = 'manual', enabled = 0, installed_by = NULL, installed_at = ?,
+                         updated_at = ?, consecutive_failures = 0, disabled_reason = NULL,
+                         uninstalled_at = NULL
+                     WHERE id = ?",
+                    version,
+                    api_version,
+                    sha256,
+                    manifest_s,
+                    now,
+                    now,
+                    id
+                )
+                .execute(&mut *tx.tx)
+                .await?;
+                sqlx::query!("DELETE FROM plugin_grant WHERE plugin_id = ?", id)
+                    .execute(&mut *tx.tx)
+                    .await?;
+            } else {
+                sqlx::query!(
+                    "INSERT INTO plugin (id, version, api_version, wasm_sha256, manifest_json, installed_at, updated_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    id,
+                    version,
+                    api_version,
+                    sha256,
+                    manifest_s,
+                    now,
+                    now
+                )
+                .execute(&mut *tx.tx)
+                .await?;
+            }
+            for cap in read_caps {
+                insert_grant(tx, id, &format!("read:{cap}"), None, GrantMode::Direct).await?;
+            }
+            for cap in write_caps {
+                // Las escrituras empiezan en "nada": el GM las activa a mano (D-86).
+                insert_grant(tx, id, &format!("write:{cap}"), None, GrantMode::Deny).await?;
+            }
+            audit::record(
+                tx,
+                "plugin.install",
+                "plugin",
+                id,
+                None,
+                Some(&json!({ "version": version, "sha256": sha256 })),
+            )
+            .await?;
+            Ok(Registered::New)
+        }
     }
 }
 
@@ -174,6 +203,70 @@ async fn insert_grant(
     .execute(&mut *tx.tx)
     .await?;
     Ok(())
+}
+
+/// Desinstala un plugin (D-102): queda marcado (la auditoría lo referencia), desactivado y sin
+/// concesiones, tareas ni entregas pendientes. Con `purge`, además se borran sus datos, su
+/// almacén, configuración, secretos, logs y los permisos de personas sobre él.
+pub async fn uninstall(tx: &mut Tx<'_>, id: &str, purge: bool) -> DbResult<()> {
+    let row = sqlx::query!(
+        "SELECT version FROM plugin WHERE id = ? AND uninstalled_at IS NULL",
+        id
+    )
+    .fetch_optional(&mut *tx.tx)
+    .await?
+    .ok_or(DomainError::NotFound)?;
+    let now = tx.now;
+    sqlx::query!(
+        "UPDATE plugin SET enabled = 0, uninstalled_at = ?, updated_at = ? WHERE id = ?",
+        now,
+        now,
+        id
+    )
+    .execute(&mut *tx.tx)
+    .await?;
+    sqlx::query!("DELETE FROM plugin_grant WHERE plugin_id = ?", id)
+        .execute(&mut *tx.tx)
+        .await?;
+    sqlx::query!("DELETE FROM plugin_schedule_run WHERE plugin_id = ?", id)
+        .execute(&mut *tx.tx)
+        .await?;
+    sqlx::query!(
+        "DELETE FROM event_delivery WHERE plugin_id = ? AND delivered_at IS NULL",
+        id
+    )
+    .execute(&mut *tx.tx)
+    .await?;
+    if purge {
+        sqlx::query!("DELETE FROM plugin_data WHERE plugin_id = ?", id)
+            .execute(&mut *tx.tx)
+            .await?;
+        sqlx::query!("DELETE FROM plugin_kv WHERE plugin_id = ?", id)
+            .execute(&mut *tx.tx)
+            .await?;
+        sqlx::query!("DELETE FROM plugin_config WHERE plugin_id = ?", id)
+            .execute(&mut *tx.tx)
+            .await?;
+        sqlx::query!("DELETE FROM plugin_secret WHERE plugin_id = ?", id)
+            .execute(&mut *tx.tx)
+            .await?;
+        sqlx::query!("DELETE FROM plugin_log WHERE plugin_id = ?", id)
+            .execute(&mut *tx.tx)
+            .await?;
+        let area = format!("plugin:{id}");
+        sqlx::query!("DELETE FROM permission_override WHERE area = ?", area)
+            .execute(&mut *tx.tx)
+            .await?;
+    }
+    audit::record(
+        tx,
+        "plugin.uninstall",
+        "plugin",
+        id,
+        Some(&json!({ "version": row.version })),
+        Some(&json!({ "purge": purge })),
+    )
+    .await
 }
 
 /// Marca un plugin como instalado desde un marketplace por quien hace la transacción.

@@ -432,3 +432,7 @@ market-broken = Plugins do catálogo que não se conseguem ler
 market-add = Adicionar marketplace
 market-add-help = URL de um repositório git (https:// ou git@…) com um marketplace.toml e uma pasta dist/. Adiciona só repositórios de confiança.
 market-url = URL do repositório
+plugins-uninstall = Desinstalar
+plugins-uninstall-help = Remove-o sem reiniciar e retira as suas permissões. Os seus dados e segredos ficam, caso o voltes a instalar.
+plugins-uninstall-purge = Apagar também os seus dados, configuração e segredos
+plugins-uninstall-confirm = Desinstalar este plugin?

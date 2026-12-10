@@ -1285,3 +1285,57 @@ async fn gm_adds_and_removes_marketplaces() {
     let (_, _, body) = app.get("/admin/marketplace", Some(&gm)).await;
     assert!(!body.contains("git.example.com"), "{body}");
 }
+
+#[tokio::test]
+async fn gm_uninstalls_a_plugin_and_can_purge_its_data() {
+    let app = app().await;
+    let actor = Actor::system();
+    let mut tx = app.db.begin(&actor).await.unwrap();
+    raidmgr_db::plugins::register(
+        &mut tx,
+        "acme/dkp",
+        "1.0.0",
+        "1.0",
+        "00",
+        &serde_json::json!({"plugin": {"name": "DKP"}}),
+        &["guild".to_owned()],
+        &[],
+    )
+    .await
+    .unwrap();
+    raidmgr_db::plugins::set_config(
+        &mut tx,
+        "acme/dkp",
+        None,
+        true,
+        &serde_json::json!({"a": 1}),
+    )
+    .await
+    .unwrap();
+    tx.commit(&app.db).await.unwrap();
+    let (member, gm) = (app.session(3).await, app.session(2).await);
+    let (s, _, _) = app
+        .post("/admin/plugins/acme/dkp/uninstall", Some(&member), "")
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _, body) = app.get("/admin/plugins/acme/dkp", Some(&gm)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(body.contains("Desinstalar"), "{body}");
+    let (s, h, body) = app
+        .post("/admin/plugins/acme/dkp/uninstall", Some(&gm), "purge=1")
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER, "{body}");
+    assert_eq!(h.get(header::LOCATION).unwrap(), "/admin/plugins");
+    let (s, _, _) = app.get("/admin/plugins/acme/dkp", Some(&gm)).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (_, _, body) = app.get("/admin/plugins", Some(&gm)).await;
+    assert!(!body.contains("acme/dkp"), "{body}");
+    let configs = raidmgr_db::plugins::configs(&app.db.read, "acme/dkp")
+        .await
+        .unwrap();
+    assert_eq!(configs.len(), 0, "borrar datos");
+    let (s, _, _) = app
+        .post("/admin/plugins/acme/dkp/uninstall", Some(&gm), "")
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+}

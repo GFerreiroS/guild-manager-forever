@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM event_delivery WHERE plugin_id = ? AND delivered_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "bc7ca082737f2a2856d4c5db7dd0a37eb0f648a68ab6fb8ea07cdea116ee6e5d"
+}

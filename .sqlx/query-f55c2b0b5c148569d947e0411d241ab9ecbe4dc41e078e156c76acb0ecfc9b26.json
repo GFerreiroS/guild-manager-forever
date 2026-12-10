@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id AS \"id!\", version, api_version, wasm_sha256, manifest_json, source, enabled AS \"enabled: bool\",\n                  installed_at, updated_at, consecutive_failures, disabled_reason\n           FROM plugin ORDER BY id",
+  "query": "SELECT id AS \"id!\", version, api_version, wasm_sha256, manifest_json, source, enabled AS \"enabled: bool\",\n                  installed_at, updated_at, consecutive_failures, disabled_reason\n           FROM plugin WHERE uninstalled_at IS NULL ORDER BY id",
   "describe": {
     "columns": [
       {
@@ -142,5 +142,5 @@
       true
     ]
   },
-  "hash": "91d2203e0e35f0d0a172f3e22d627a9eb2a9fe4fc300858607c46ae9f491a1b7"
+  "hash": "f55c2b0b5c148569d947e0411d241ab9ecbe4dc41e078e156c76acb0ecfc9b26"
 }

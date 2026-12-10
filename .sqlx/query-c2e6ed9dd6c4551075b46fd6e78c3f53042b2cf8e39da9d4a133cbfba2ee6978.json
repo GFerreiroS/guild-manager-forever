@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin SET enabled = 0, uninstalled_at = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "c2e6ed9dd6c4551075b46fd6e78c3f53042b2cf8e39da9d4a133cbfba2ee6978"
+}

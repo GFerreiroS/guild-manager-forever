@@ -140,7 +140,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 4. **Activar.** Global o por roster.
 5. **Funcionar.** Eventos, tareas, paneles. Su ficha muestra estado, últimos errores y logs.
 6. **Actualizar.** Desde el marketplace («Actualizar», si cambia la versión o el `.wasm`). Si la nueva versión pide permisos nuevos, empiezan denegados hasta que el GM los apruebe (la página del marketplace los avisa antes).
-7. **Desactivar o desinstalar.** Sus datos se conservan hasta que se borren a propósito.
+7. **Desactivar o desinstalar.** «Desinstalar» en su página (D-102): sin reiniciar; se retiran sus concesiones y tareas. Sus datos, configuración y secretos se conservan salvo que el GM marque borrarlos. Al reinstalarlo empieza de cero (desactivado, escrituras en «nada»).
 
 ## Marketplace (D-100, D-101)
 
@@ -155,8 +155,9 @@ dist/<editor>__<nombre>/         plugin.toml + el .wasm + locales/ (opcional)
 - Solo el GM (y el desarrollador) los gestiona, en Administración → Plugins → Marketplace.
 - El core solo llama a git cuando el GM añade uno o pulsa «Actualizar catálogo» (`git clone --depth 1` en `data/marketplaces/<id>`, sin terminal, hooks, submódulos ni enlaces simbólicos, con límite de tiempo). La página solo lee la copia local.
 - «Instalar» y «Actualizar» comprueban que el componente compila y encaja con el contrato, copian la carpeta a `plugins/` y la cargan sin reiniciar. El hash del `.wasm` queda en la BD; lo instalado empieza desactivado y sin escrituras.
-- Auditoría: `marketplace.add`, `marketplace.remove`, `marketplace.official`, `plugin.install`, `plugin.update`.
-- Pendiente: firma del editor (verificable antes de instalar) y desinstalar desde la web.
+- Auditoría: `marketplace.add`, `marketplace.remove`, `marketplace.official`, `plugin.install`, `plugin.update`, `plugin.uninstall`.
+- Desinstalar: en la página de cada plugin (D-102).
+- Pendiente: firma del editor (verificable antes de instalar).
 
 Para publicar una versión de un plugin del repositorio oficial: cambia `version` en su `plugin.toml`, ejecuta `scripts/build-dist.sh` (compila y rellena `dist/`) y haz commit de `dist/`.
 

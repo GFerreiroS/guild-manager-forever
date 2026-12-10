@@ -225,6 +225,28 @@ impl Host {
         Ok(id)
     }
 
+    /// Descarga el plugin (deja de recibir llamadas; las que estén en marcha terminan) y borra
+    /// su carpeta de `plugins/`. Lo de la base de datos lo hace `raidmgr_db::plugins::uninstall`.
+    pub async fn uninstall(&self, plugin_id: &str) -> Result<(), MarketError> {
+        let Some(sh) = &self.shared else {
+            return Ok(());
+        };
+        let _one = self.market.lock().await;
+        if let Ok(mut m) = sh.plugins.write() {
+            m.remove(plugin_id);
+        }
+        let dir = sh.cfg.dir.join(manifest::folder_name(plugin_id));
+        // El id viene de la BD, pero se comprueba igual que sea una sola carpeta.
+        let one_folder = std::path::Path::new(&manifest::folder_name(plugin_id))
+            .components()
+            .count()
+            == 1;
+        if one_folder && dir.is_dir() {
+            std::fs::remove_dir_all(dir)?;
+        }
+        Ok(())
+    }
+
     /// IDs de los plugins cargados.
     pub fn loaded(&self) -> Vec<String> {
         self.shared.as_ref().map_or_else(Vec::new, |s| {

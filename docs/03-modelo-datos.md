@@ -98,7 +98,8 @@ Reglas que se comprueban en la aplicación (no se pueden expresar bien en SQL):
 
 | Tabla | Para qué |
 |---|---|
-| `plugin` | Instalado: id `editor/nombre`, versión, versión del contrato, hash, firma, manifiesto, origen, activado, fallos seguidos. |
+| `plugin` | Instalado: id `editor/nombre`, versión, versión del contrato, hash, firma, manifiesto, origen (`manual` o `marketplace`), activado, fallos seguidos y `uninstalled_at` (D-102: la fila se queda porque la auditoría y el outbox la referencian; desinstalado no sale en ningún listado). |
+| `marketplace` | Repositorios git de los que se instalan plugins (D-100, migración 0010): URL única, si es el oficial (como mucho uno, el de `config.toml`), nombre y descripción de su `marketplace.toml`, quién y cuándo lo añadió, última descarga y su error. |
 | `plugin_grant` | Concesiones del GM: capacidad, ámbito (global o roster) y modo (`direct` o `deny`; `propose` desapareció en la migración 0005, D-86). |
 | `plugin_config` | Configuración global y overrides por roster, y si está activo en ese ámbito. |
 | `plugin_secret` | Secretos cifrados (nonce + texto cifrado). La clave maestra está fuera de la base de datos. |

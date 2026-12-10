@@ -434,3 +434,7 @@ market-broken = Плагины каталога, которые не удало�
 market-add = Добавить маркетплейс
 market-add-help = URL git-репозитория (https:// или git@…) с marketplace.toml и папкой dist/. Добавляйте только доверенные репозитории.
 market-url = URL репозитория
+plugins-uninstall = Удалить
+plugins-uninstall-help = Удаляет плагин без перезапуска и отзывает его права. Данные и секреты остаются на случай повторной установки.
+plugins-uninstall-purge = Также удалить его данные, настройки и секреты
+plugins-uninstall-confirm = Удалить этот плагин?

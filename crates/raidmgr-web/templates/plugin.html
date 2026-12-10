@@ -106,5 +106,14 @@
   {% if logs.is_empty() %}<p class="muted">{{ p.t("plugins-logs-empty") }}</p>{% endif %}
   <ul class="logs">{% for l in logs %}<li class="log-{{ l.level }}"><span class="muted">{{ p.dt(l.at) }}</span> <strong>{{ l.level }}</strong> {{ l.message }}</li>{% endfor %}</ul>
 </section>
+{% if !p.read_only() %}
+<section class="card">
+  <div class="card-head"><span class="tile-icon ti-gray">{{ p.icon("trash")|safe }}</span><div class="grow"><h2>{{ p.t("plugins-uninstall") }}</h2><p class="help">{{ p.t("plugins-uninstall-help") }}</p></div></div>
+  <form method="post" action="/admin/plugins/{{ pl.id }}/uninstall" hx-confirm="{{ p.t("plugins-uninstall-confirm") }}">
+    <label class="check"><input type="checkbox" name="purge" value="1"> {{ p.t("plugins-uninstall-purge") }}</label>
+    <div class="form-actions"><button class="small danger">{{ p.icon("trash")|safe }}{{ p.t("plugins-uninstall") }}</button></div>
+  </form>
+</section>
+{% endif %}
 <p class="foot-note">SHA-256 <code>{{ pl.wasm_sha256 }}</code></p>
 {% endblock %}
