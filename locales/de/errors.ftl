@@ -71,3 +71,6 @@ notif-plugin-disabled = Das Plugin { $plugin } wurde nach wiederholten Fehlern d
 err-bad-email = Die E-Mail ist ungültig.
 err-email-taken = Diese E-Mail wird schon von einem anderen Konto verwendet.
 err-reset-link-expired = Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.
+err-marketplace-url = Ungültige URL: verwende https://… oder git@host:pfad, ohne Benutzer oder Passwort.
+err-marketplace-exists = Dieser Marktplatz ist bereits hinzugefügt.
+err-plugin-install = Das Plugin konnte nicht installiert werden (siehe Server-Log).

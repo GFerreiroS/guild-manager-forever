@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE marketplace SET fetched_at = ?, fetch_error = ?,\n             name = CASE WHEN ? IS NULL THEN ? ELSE name END,\n             description = CASE WHEN ? IS NULL THEN ? ELSE description END\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "ae86dd0601a5acfe16ca27aad162908cb88da866c5721ecf0bbd5afd360bd1e5"
+}

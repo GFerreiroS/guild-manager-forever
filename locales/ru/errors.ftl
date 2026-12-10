@@ -71,3 +71,6 @@ notif-plugin-disabled = Плагин { $plugin } отключён после п�
 err-bad-email = Неверный адрес почты.
 err-email-taken = Эта почта уже используется другим аккаунтом.
 err-reset-link-expired = Ссылка устарела или уже использована. Запросите новую.
+err-marketplace-url = Неверный URL: используйте https://… или git@хост:путь, без пользователя и пароля.
+err-marketplace-exists = Этот маркетплейс уже добавлен.
+err-plugin-install = Не удалось установить плагин (см. журнал сервера).

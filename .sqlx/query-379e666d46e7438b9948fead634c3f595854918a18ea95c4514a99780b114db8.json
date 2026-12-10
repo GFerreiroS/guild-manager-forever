@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT url, official AS \"official: bool\" FROM marketplace WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "url",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "marketplace",
+            "name": "url"
+          }
+        }
+      },
+      {
+        "name": "official: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "marketplace",
+            "name": "official"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "379e666d46e7438b9948fead634c3f595854918a18ea95c4514a99780b114db8"
+}

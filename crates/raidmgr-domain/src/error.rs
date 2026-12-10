@@ -123,6 +123,12 @@ pub enum DomainError {
     PluginUnavailable,
     #[error("el plugin ha fallado")]
     PluginFailed,
+    #[error("la URL del marketplace no es válida")]
+    MarketplaceUrl,
+    #[error("ese marketplace ya está añadido")]
+    MarketplaceExists,
+    #[error("no se pudo instalar el plugin")]
+    PluginInstallFailed,
 }
 
 impl DomainError {
@@ -181,6 +187,9 @@ impl DomainError {
             Self::AttendanceTooEarly => "err-attendance-too-early",
             Self::PluginUnavailable => "err-plugin-unavailable",
             Self::PluginFailed => "err-plugin-failed",
+            Self::MarketplaceUrl => "err-marketplace-url",
+            Self::MarketplaceExists => "err-marketplace-exists",
+            Self::PluginInstallFailed => "err-plugin-install",
         }
     }
 

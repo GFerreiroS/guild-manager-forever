@@ -15,7 +15,8 @@ use std::path::Path;
 use raidmgr_db::characters::NewCharacter;
 use raidmgr_db::outbox::OutboxEvent;
 use raidmgr_db::{Actor, Db, characters, guild, now_ms, plugins};
-use raidmgr_domain::{GrantMode, Region};
+pub use raidmgr_domain::GrantMode;
+use raidmgr_domain::Region;
 use raidmgr_plugin_host::manifest::folder_name;
 use raidmgr_plugin_host::{CallError, Host, HostConfig, Manifest, PanelView, SecretKey, Slot};
 

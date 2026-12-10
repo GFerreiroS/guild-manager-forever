@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE plugin SET source = 'marketplace', installed_by = COALESCE(installed_by, ?) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "dd669118b0a7415d5f64353fbeb548f7c70b782aac7473606fe99f9fc098c71f"
+}

@@ -134,20 +134,31 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 
 ## Ciclo de vida
 
-1. **Instalar.** Hoy: copiar la carpeta del plugin en `plugins/` y reiniciar (o recargar desde la web). Mañana: marketplace.
+1. **Instalar.** Desde Administración → Plugins → Marketplace (D-100): se carga sin reiniciar. También vale copiar la carpeta del plugin en `plugins/<editor>__<nombre>/` y reiniciar.
 2. **Revisar permisos.** El GM (o el desarrollador) ve lo que pide el manifiesto y concede cada capacidad en un modo.
 3. **Configurar.** Formulario generado del esquema; secretos aparte. Configuración global y overrides por roster.
 4. **Activar.** Global o por roster.
 5. **Funcionar.** Eventos, tareas, paneles. Su ficha muestra estado, últimos errores y logs.
-6. **Actualizar.** Si la nueva versión pide permisos nuevos, quedan sin conceder hasta que el GM los apruebe.
+6. **Actualizar.** Desde el marketplace («Actualizar», si cambia la versión o el `.wasm`). Si la nueva versión pide permisos nuevos, empiezan denegados hasta que el GM los apruebe (la página del marketplace los avisa antes).
 7. **Desactivar o desinstalar.** Sus datos se conservan hasta que se borren a propósito.
 
-## Marketplace (futuro, F4)
+## Marketplace (D-100, D-101)
 
-- Un índice (por ejemplo, un repositorio de GitHub) con plugins firmados por su editor.
-- Instalan desde la web **solo el desarrollador y el GM**.
-- Antes de instalar: verificar firma y hash, y mostrar los permisos que pide.
-- Toda instalación, actualización y desinstalación queda en la auditoría.
+Un marketplace es un repositorio git con plugins ya compilados:
+
+```text
+marketplace.toml                 [marketplace] name = "…", description = "…"
+dist/<editor>__<nombre>/         plugin.toml + el .wasm + locales/ (opcional)
+```
+
+- El **oficial** es https://github.com/GFerreiroS/guild-manager-forever-plugins (`[marketplace] official` en `config.toml`; no se quita desde la web). El GM puede añadir otros con su URL (https://, ssh:// o `git@host:ruta`, sin credenciales en la URL).
+- Solo el GM (y el desarrollador) los gestiona, en Administración → Plugins → Marketplace.
+- El core solo llama a git cuando el GM añade uno o pulsa «Actualizar catálogo» (`git clone --depth 1` en `data/marketplaces/<id>`, sin terminal, hooks, submódulos ni enlaces simbólicos, con límite de tiempo). La página solo lee la copia local.
+- «Instalar» y «Actualizar» comprueban que el componente compila y encaja con el contrato, copian la carpeta a `plugins/` y la cargan sin reiniciar. El hash del `.wasm` queda en la BD; lo instalado empieza desactivado y sin escrituras.
+- Auditoría: `marketplace.add`, `marketplace.remove`, `marketplace.official`, `plugin.install`, `plugin.update`.
+- Pendiente: firma del editor (verificable antes de instalar) y desinstalar desde la web.
+
+Para publicar una versión de un plugin del repositorio oficial: cambia `version` en su `plugin.toml`, ejecuta `scripts/build-dist.sh` (compila y rellena `dist/`) y haz commit de `dist/`.
 
 ## Versionado del contrato
 
@@ -176,7 +187,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 - Exportar desde un plugin: `raidmgr_plugin_sdk::export_plugin!(MiPlugin with_types_in raidmgr_plugin_sdk::bindings);`. Compilar con `cargo build --target wasm32-wasip2 --release`.
 - Tests de contrato: `crates/raidmgr-plugin-testkit/tests/contract.rs` compila `plugin-hola` a `wasm32-wasip2` (en `target/contract`) y lo ejecuta en el host.
 - `plugins-examples/hola`: plugin mínimo (un panel en la ficha del personaje y un evento) usado en los tests de contrato.
-- `plugins-official/<nombre>`: plugins oficiales. Sus tests de contrato están en `crates/raidmgr-plugin-testkit/tests/<nombre>.rs`. `scripts/install-plugins.sh` los compila y los deja en `plugins/<editor>__<nombre>/`.
+- Plugins oficiales: en el repositorio aparte `guild-manager-forever-plugins` (D-100), cada uno en `plugins/<nombre>` con sus tests de contrato en `plugins/<nombre>/tests/`. Dependen del SDK y del testkit del core por git (rama `main`).
 - El SDK trae utilidades para hooks y OAuth: `query_param` y `path` (petición entrante), `header`, `redirect`, `url::{encode, decode, form}`, `basic_auth` y la constante `HOOK_BASE_HEADER`.
 
 ## Plugins previstos
@@ -184,6 +195,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 | Plugin | Fase | Qué hace |
 |---|---|---|
 | `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con el botón "Sincronizar ahora" en la cabecera de la pestaña Guild (gira mientras sincroniza; luego, desactivado 5 min con cuenta atrás; no admite dos a la vez, D-95, D-97) y el detalle (última sincronización, cifras, errores) en Administración → Plugins → Battle.net (D-96). **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas, reclamo automático (D-72). Código en `plugins-official/blizzard-forever`. Ver `11-forever-referencia.md`. |
+| `raidmgr/resend` | — | **Hecho (10-12-2026):** envía los correos del core (recuperar la contraseña, D-98) con la API de Resend. Exporta `send-email`; capacidad `write:email` (en directo), red `api.resend.com`, secretos `api_key` y `from`. Panel del GM con el estado y el último envío (sin destinatarios). |
 | `raidmgr/warcraftlogs` | F2 | Lockouts por boss desde los reports de `forever.warcraftlogs.com`, mostrados como badge "lockout" en la convocatoria. No marca ausencias (decidido). |
 | `raidmgr/discord` | F2 | Avisos (convocatoria publicada, préstamos, eventos que empiezan), comandos por interacciones HTTP, vinculación de usuarios. |
 | BIS | F4 | Listas de BIS por clase; badges en la convocatoria. Necesita una fuente de datos de items distinta de la API de Blizzard (falta casi la mitad de los items de Forever). |

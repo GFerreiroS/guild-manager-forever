@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO plugin_grant (plugin_id, capability, roster_id, mode, granted_by, granted_at)\n                     VALUES (?, ?, NULL, ?, NULL, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "8656bbb0be1d314e43b613f2cb409e9553c1c65decba08c81f26e9ad61100ff9"
+}

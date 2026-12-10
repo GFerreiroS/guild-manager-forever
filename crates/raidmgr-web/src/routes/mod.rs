@@ -8,6 +8,7 @@ pub mod events;
 pub mod guild;
 pub mod home;
 pub mod live;
+pub mod marketplace;
 pub mod me;
 pub mod password;
 pub mod plugins;
@@ -106,6 +107,10 @@ pub fn routes() -> Router<AppState> {
         .route("/view-as/exit", post(admin::view_as_exit))
         .route("/admin/developers", get(admin::developers))
         .route("/admin/plugins", get(plugins::list))
+        .route("/admin/marketplace", get(marketplace::page).post(marketplace::add))
+        .route("/admin/marketplace/{id}/refresh", post(marketplace::refresh))
+        .route("/admin/marketplace/{id}/remove", post(marketplace::remove))
+        .route("/admin/marketplace/{id}/install", post(marketplace::install))
         .route("/admin/plugins/{editor}/{name}", get(plugins::detail))
         .route("/admin/plugins/{editor}/{name}/enable", post(plugins::enable))
         .route("/admin/plugins/{editor}/{name}/grant", post(plugins::grant))

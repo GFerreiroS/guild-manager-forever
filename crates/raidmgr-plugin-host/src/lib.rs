@@ -3,6 +3,7 @@
 
 mod imports;
 pub mod manifest;
+pub mod marketplace;
 mod runtime;
 pub mod secrets;
 mod texts;
@@ -18,6 +19,7 @@ use raidmgr_db::outbox::OutboxEvent;
 use tracing::warn;
 
 pub use manifest::{API_VERSION, Manifest};
+pub use marketplace::{Catalog, Entry as CatalogEntry, MarketError};
 pub use runtime::{HostConfig, HostError};
 pub use secrets::{SecretError, SecretKey};
 pub use view::{BadgeLevel, ButtonState, Component, PanelView, Slot, safe_link};
@@ -67,12 +69,17 @@ pub struct HookResponse {
 #[derive(Default)]
 pub struct Host {
     shared: Option<Arc<Shared>>,
+    /// Una operación de marketplace (descargar, instalar) a la vez.
+    market: tokio::sync::Mutex<()>,
 }
 
 impl std::fmt::Debug for Host {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let n = self.shared.as_ref().map_or(0, |s| s.all().len());
-        f.debug_struct("Host").field("plugins", &n).finish()
+        f.debug_struct("Host")
+            .field("plugins", &n)
+            .field("market", &self.market)
+            .finish()
     }
 }
 
@@ -87,6 +94,7 @@ impl Host {
         shared.scan().await?;
         Ok(Self {
             shared: Some(shared),
+            market: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -145,6 +153,75 @@ impl Host {
             })
         })
         .await?;
+        Ok(id)
+    }
+
+    /// Copia local del marketplace `id`.
+    fn marketplace_repo(&self, id: i64) -> Option<std::path::PathBuf> {
+        self.shared
+            .as_ref()
+            .map(|s| s.cfg.marketplace_dir.join(id.to_string()))
+    }
+
+    /// Descarga (o vuelve a descargar) el marketplace `id` desde `url` y lee su catálogo.
+    /// Es lo único del core que habla con git, y solo cuando lo pide el GM (D-101).
+    pub async fn fetch_marketplace(&self, id: i64, url: &str) -> Result<Catalog, MarketError> {
+        let (Some(sh), Some(repo)) = (&self.shared, self.marketplace_repo(id)) else {
+            return Err(MarketError::NotInCatalog);
+        };
+        let _one = self.market.lock().await;
+        marketplace::fetch(
+            url,
+            &repo,
+            sh.cfg.git_timeout,
+            sh.cfg.allow_local_marketplaces,
+        )
+        .await?;
+        Ok(marketplace::read_catalog(&repo)?.unwrap_or_default())
+    }
+
+    /// ¿Acepta esta URL como marketplace?
+    pub fn marketplace_url_ok(&self, url: &str) -> bool {
+        let local = self
+            .shared
+            .as_ref()
+            .is_some_and(|s| s.cfg.allow_local_marketplaces);
+        marketplace::validate_url(url, local).is_ok()
+    }
+
+    /// Catálogo ya descargado del marketplace `id` (`None` si nunca se descargó).
+    pub fn catalog(&self, id: i64) -> Result<Option<Catalog>, MarketError> {
+        match self.marketplace_repo(id) {
+            Some(repo) => marketplace::read_catalog(&repo),
+            None => Ok(None),
+        }
+    }
+
+    /// Borra la copia local de un marketplace que se quita.
+    pub fn forget_marketplace(&self, id: i64) -> Result<(), MarketError> {
+        if let Some(repo) = self.marketplace_repo(id)
+            && repo.exists()
+        {
+            std::fs::remove_dir_all(repo)?;
+        }
+        Ok(())
+    }
+
+    /// Instala o actualiza el plugin `folder` del marketplace `id` y lo carga sin reiniciar.
+    /// Queda como estaba (activo o no); un plugin nuevo empieza desactivado y sin escrituras, y
+    /// los permisos nuevos de una actualización empiezan denegados.
+    pub async fn install(&self, market_id: i64, folder: &str) -> Result<String, MarketError> {
+        let (Some(sh), Some(repo)) = (&self.shared, self.marketplace_repo(market_id)) else {
+            return Err(MarketError::NotInCatalog);
+        };
+        let _one = self.market.lock().await;
+        let known = marketplace::read_catalog(&repo)?
+            .is_some_and(|c| c.entries.iter().any(|e| e.folder == folder));
+        if !known {
+            return Err(MarketError::NotInCatalog);
+        }
+        let id = sh.install(&repo.join("dist").join(folder), folder).await?;
+        self.reload(&id).await;
         Ok(id)
     }
 

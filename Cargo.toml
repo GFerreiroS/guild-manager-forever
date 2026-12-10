@@ -9,7 +9,6 @@ members = [
     "crates/raidmgr-plugin-sdk",
     "crates/raidmgr-plugin-testkit",
     "plugins-examples/hola",
-    "plugins-official/blizzard-forever",
 ]
 
 [workspace.package]

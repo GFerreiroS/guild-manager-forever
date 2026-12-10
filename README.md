@@ -3,7 +3,7 @@
 Gestor de rosters, eventos y convocatorias de raid para una hermandad grande de **World of Warcraft: Forever**.
 Self-hosted, rápido y pensado para correr en hardware mínimo (una Raspberry Pi 4 va sobrada).
 
-> **Estado:** Fase 1 (MVP) implementada (diciembre de 2026); faltan los textos en de, fr, it, pt y ru. F2 empezada: el plugin oficial de Battle.net ya permite entrar con Battle.net y sincroniza el roster de la guild. Ver `CLAUDE.md` → "Estado actual".
+> **Estado:** Fase 1 (MVP) implementada (diciembre de 2026); faltan los textos en de, fr, it, pt y ru. F2 empezada: el plugin oficial de Battle.net ya permite entrar con Battle.net y sincroniza el roster de la guild. Los plugins oficiales están en [guild-manager-forever-plugins](https://github.com/GFerreiroS/guild-manager-forever-plugins) y se instalan desde el marketplace de la web. Ver `CLAUDE.md` → "Estado actual".
 > "Raid Manager" y el prefijo `raidmgr` son nombres provisionales.
 
 ## Idea en una frase

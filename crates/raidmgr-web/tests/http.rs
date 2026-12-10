@@ -259,6 +259,7 @@ async fn pages_render_for_every_role() {
         "/admin/audit",
         "/admin/view-as",
         "/admin/plugins",
+        "/admin/marketplace",
     ] {
         let (s, _, body) = app.get(path, Some(&gm)).await;
         assert_eq!(s, StatusCode::OK, "{path}: {body}");
@@ -269,6 +270,7 @@ async fn pages_render_for_every_role() {
         "/admin/guild",
         "/admin/audit",
         "/admin/plugins",
+        "/admin/marketplace",
         "/admin/developers",
     ] {
         let (s, _, _) = app.get(path, Some(&member)).await;
@@ -1241,4 +1243,45 @@ async fn email_is_optional_unique_and_checked() {
         users::email(&app.db.read, id).await.unwrap().as_deref(),
         Some("nueva@guild.es")
     );
+}
+
+#[tokio::test]
+async fn gm_adds_and_removes_marketplaces() {
+    let app = app().await;
+    let gm = app.session(2).await;
+    // Sin credenciales en la URL ni transportes raros.
+    for bad in [
+        "url=https%3A%2F%2Fuser%3Atoken%40github.com%2Fa%2Fb",
+        "url=ext%3A%3Ash+-c+id",
+        "url=file%3A%2F%2F%2Fsrv%2Frepo",
+    ] {
+        let (s, _, body) = app.post("/admin/marketplace", Some(&gm), bad).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{bad}: {body}");
+        assert!(body.contains("URL no es válida"), "{body}");
+    }
+    let url = "url=https%3A%2F%2Fgit.example.com%2Fguild%2Fplugins.git";
+    let (s, h, body) = app.post("/admin/marketplace", Some(&gm), url).await;
+    assert_eq!(s, StatusCode::SEE_OTHER, "{body}");
+    assert_eq!(h.get(header::LOCATION).unwrap(), "/admin/marketplace");
+    // Sin host de plugins la descarga falla: se guarda el error y se enseña.
+    let (s, _, body) = app.get("/admin/marketplace", Some(&gm)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(
+        body.contains("https://git.example.com/guild/plugins.git")
+            && body.contains("No se pudo descargar"),
+        "{body}"
+    );
+    let (s, _, body) = app.post("/admin/marketplace", Some(&gm), url).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body.contains("ya está añadido"), "{body}");
+    // Un miembro no puede tocarlos.
+    let member = app.session(3).await;
+    let (s, _, _) = app
+        .post("/admin/marketplace/1/remove", Some(&member), "")
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _, _) = app.post("/admin/marketplace/1/remove", Some(&gm), "").await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (_, _, body) = app.get("/admin/marketplace", Some(&gm)).await;
+    assert!(!body.contains("git.example.com"), "{body}");
 }

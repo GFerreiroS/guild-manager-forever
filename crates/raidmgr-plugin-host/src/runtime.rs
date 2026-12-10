@@ -18,6 +18,7 @@ use wasmtime::{Config, Engine, Store, StoreLimits, StoreLimitsBuilder};
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
 
 use crate::manifest::{Manifest, folder_name, parse_every};
+use crate::marketplace::MarketError;
 use crate::secrets::SecretKey;
 use crate::view::PanelView;
 use crate::{CallError, HookResponse};
@@ -45,6 +46,12 @@ pub struct HostConfig {
     pub memory_limit_bytes: usize,
     pub max_http_response_bytes: usize,
     pub max_consecutive_failures: i64,
+    /// Copias locales de los marketplaces (`<dir>/<id>`).
+    pub marketplace_dir: PathBuf,
+    /// Tiempo máximo de un `git clone` de un marketplace.
+    pub git_timeout: Duration,
+    /// Acepta marketplaces `file://` (solo tests).
+    pub allow_local_marketplaces: bool,
 }
 
 impl Default for HostConfig {
@@ -58,6 +65,9 @@ impl Default for HostConfig {
             memory_limit_bytes: 64 << 20,
             max_http_response_bytes: 10 << 20,
             max_consecutive_failures: 5,
+            marketplace_dir: "data/marketplaces".into(),
+            git_timeout: Duration::from_secs(60),
+            allow_local_marketplaces: false,
         }
     }
 }
@@ -210,8 +220,10 @@ impl Shared {
             info!(dir = %dir.display(), "sin carpeta de plugins");
             return Ok(());
         }
+        // Las carpetas que empiezan por "." son temporales de una instalación (marketplace).
         let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)?
             .flatten()
+            .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
             .map(|e| e.path())
             .filter(|p| p.is_dir())
             .collect();
@@ -223,6 +235,53 @@ impl Shared {
             }
         }
         Ok(())
+    }
+
+    /// Instala (o actualiza) en `plugins/` la carpeta `src` de un catálogo y la carga sin
+    /// reiniciar. Antes de tocar la instalada comprueba que el componente compila y encaja.
+    pub async fn install(
+        self: &Arc<Self>,
+        src: &Path,
+        folder: &str,
+    ) -> Result<String, MarketError> {
+        let entry = crate::marketplace::read_entry(src, folder)?;
+        let dir = self.cfg.dir.clone();
+        std::fs::create_dir_all(&dir)?;
+        let tmp = dir.join(format!(".install-{folder}"));
+        let old = dir.join(format!(".old-{folder}"));
+        let target = dir.join(folder);
+        for d in [&tmp, &old] {
+            if d.exists() {
+                std::fs::remove_dir_all(d)?;
+            }
+        }
+        crate::marketplace::copy_plugin(src, &tmp)?;
+        let bytes = std::fs::read(tmp.join(&entry.manifest.plugin.wasm))?;
+        let engine = self.engine.clone();
+        let checked = tokio::task::spawn_blocking(move || Component::new(&engine, &bytes))
+            .await
+            .map_err(|e| MarketError::BadPlugin(e.to_string()))
+            .and_then(|r| r.map_err(|e| MarketError::BadPlugin(e.to_string())))
+            .and_then(|c| {
+                self.linker
+                    .instantiate_pre(&c)
+                    .map(|_| ())
+                    .map_err(|e| MarketError::BadPlugin(e.to_string()))
+            });
+        if let Err(e) = checked {
+            std::fs::remove_dir_all(&tmp)?;
+            return Err(e);
+        }
+        if target.exists() {
+            std::fs::rename(&target, &old)?;
+        }
+        std::fs::rename(&tmp, &target)?;
+        if old.exists() {
+            std::fs::remove_dir_all(&old)?;
+        }
+        self.load_one(&target)
+            .await
+            .map_err(|e| MarketError::BadPlugin(e.to_string()))
     }
 
     async fn load_one(self: &Arc<Self>, path: &Path) -> Result<String, HostError> {

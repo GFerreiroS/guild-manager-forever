@@ -25,6 +25,8 @@ pub struct Config {
     #[serde(default)]
     pub backup: Backup,
     #[serde(default)]
+    pub marketplace: Marketplace,
+    #[serde(default)]
     pub log: Log,
 }
 
@@ -42,6 +44,32 @@ impl Default for Backup {
         Self {
             dir: "data/backups".into(),
             keep: 14,
+        }
+    }
+}
+
+/// Marketplaces de plugins (D-100).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Marketplace {
+    /// Repositorio git del marketplace oficial ("" = ninguno).
+    pub official: String,
+    /// Copias locales de los marketplaces.
+    pub dir: PathBuf,
+    /// Tiempo máximo de un `git clone`.
+    pub git_timeout_secs: u64,
+}
+
+/// Marketplace oficial por defecto (público, se descarga por https sin claves).
+pub const OFFICIAL_MARKETPLACE: &str =
+    "https://github.com/GFerreiroS/guild-manager-forever-plugins.git";
+
+impl Default for Marketplace {
+    fn default() -> Self {
+        Self {
+            official: OFFICIAL_MARKETPLACE.to_owned(),
+            dir: "data/marketplaces".into(),
+            git_timeout_secs: 60,
         }
     }
 }

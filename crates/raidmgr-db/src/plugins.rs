@@ -118,6 +118,25 @@ pub async fn register(
             )
             .execute(&mut *tx.tx)
             .await?;
+            // Permisos que la versión nueva pide y la anterior no: empiezan denegados hasta
+            // que el GM los apruebe (contrato, regla 10).
+            let caps = read_caps
+                .iter()
+                .map(|c| format!("read:{c}"))
+                .chain(write_caps.iter().map(|c| format!("write:{c}")));
+            let deny = GrantMode::Deny.as_str();
+            for cap in caps {
+                sqlx::query!(
+                    "INSERT OR IGNORE INTO plugin_grant (plugin_id, capability, roster_id, mode, granted_by, granted_at)
+                     VALUES (?, ?, NULL, ?, NULL, ?)",
+                    id,
+                    cap,
+                    deny,
+                    now
+                )
+                .execute(&mut *tx.tx)
+                .await?;
+            }
             audit::record(
                 tx,
                 "plugin.update",
@@ -151,6 +170,19 @@ async fn insert_grant(
         m,
         by,
         now
+    )
+    .execute(&mut *tx.tx)
+    .await?;
+    Ok(())
+}
+
+/// Marca un plugin como instalado desde un marketplace por quien hace la transacción.
+pub async fn mark_marketplace(tx: &mut Tx<'_>, id: &str) -> DbResult<()> {
+    let by = tx.actor.user_id();
+    sqlx::query!(
+        "UPDATE plugin SET source = 'marketplace', installed_by = COALESCE(installed_by, ?) WHERE id = ?",
+        by,
+        id
     )
     .execute(&mut *tx.tx)
     .await?;

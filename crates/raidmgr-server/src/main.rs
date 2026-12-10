@@ -76,6 +76,10 @@ async fn run(cfg: Config, secrets: Secrets) -> Result<()> {
     if instances::seed_forever(&mut tx).await? {
         info!("instancias de Forever cargadas");
     }
+    // Marketplace oficial de plugins (D-100): el de config.toml.
+    let official = cfg.marketplace.official.trim();
+    raidmgr_db::marketplaces::ensure_official(&mut tx, (!official.is_empty()).then_some(official))
+        .await?;
     tx.commit(&db).await?;
 
     if secrets.secret_key.is_none() {
@@ -98,6 +102,9 @@ async fn run(cfg: Config, secrets: Secrets) -> Result<()> {
         max_http_response_bytes: usize::try_from(cfg.plugins.max_http_response_mb << 20)
             .unwrap_or(usize::MAX),
         max_consecutive_failures: cfg.plugins.max_consecutive_failures,
+        marketplace_dir: cfg.marketplace.dir.clone(),
+        git_timeout: Duration::from_secs(cfg.marketplace.git_timeout_secs.max(5)),
+        allow_local_marketplaces: false,
     };
     let host = Arc::new(
         Host::load(db.clone(), host_cfg, secrets.secret_key.clone())

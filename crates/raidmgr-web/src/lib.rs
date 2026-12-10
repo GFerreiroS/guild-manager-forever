@@ -1,6 +1,7 @@
 //! Web del Raid Manager: HTML del servidor (Askama + htmx), SSE, cuentas propias y logins
 //! externos por plugin, permisos en un único módulo (`raidmgr_domain::permissions`), "ver como"
-//! y API `/v1`. El core no llama a ningún servicio externo.
+//! y API `/v1`. El core no llama a ningún servicio externo (salvo el `git clone` de un
+//! marketplace de plugins cuando lo pide el GM, D-101).
 
 pub mod assets;
 pub mod ctx;

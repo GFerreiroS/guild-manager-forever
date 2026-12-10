@@ -13,7 +13,7 @@ Mono-guild, pero cualquiera puede hostearlo. Objetivo de hardware: una Raspberry
 
 1. **Velocidad ante todo.** Respuestas instantáneas y consumo mínimo. Cada dependencia nueva se justifica. Nada de frameworks de JS en el cliente.
 2. **No reimplementar nada.** Se usan APIs públicas y servicios de terceros, siempre a través de plugins.
-3. **El core no llama a servicios externos.** Las cuentas son propias (usuario y contraseña); Battle.net (también su login), Warcraft Logs, Discord, BIS y sims son plugins.
+3. **El core no llama a servicios externos.** Las cuentas son propias (usuario y contraseña); Battle.net (también su login), Warcraft Logs, Discord, BIS y sims son plugins. Única excepción: el marketplace descarga catálogos de plugins con git, y solo cuando el GM lo pide (D-101).
 4. **Las páginas nunca esperan a una API externa.** Los plugins guardan sus datos en el SQLite del core y la web solo lee de ahí.
 5. **Las reglas del dominio se garantizan en la base de datos** siempre que se pueda, además de en el código.
 6. **Nada se borra.** Las bajas se cierran con fecha o estado; el historial se conserva.
@@ -43,6 +43,7 @@ crates/
   raidmgr-plugin-sdk/      Crate para autores de plugins (bindings del WIT + utilidades).
   raidmgr-plugin-testkit/  Host real sobre SQLite temporal para testear plugins sin el core.
 plugins-examples/hola/     Plugin de ejemplo, usado en los tests de contrato.
+                           Los plugins oficiales están en otro repositorio (guild-manager-forever-plugins, D-100).
 wit/                       Contrato de plugins.
 migrations/                Migraciones SQL (nunca se edita una ya aplicada).
 locales/<idioma>/*.ftl     Textos de la interfaz.
@@ -104,7 +105,7 @@ cargo zigbuild --release --target aarch64-unknown-linux-gnu -p raidmgr-server
 
 ## Estado actual
 
-Fase 1 implementada (diciembre de 2026): dominio, BD con auditoría y outbox, web completa (Askama + htmx + SSE), cuentas propias con registro y aprobación, logins externos por plugin (`identity`), "ver como", `/v1`, binario con tareas en segundo plano, host de plugins con wasmtime, SDK, testkit y `plugins-examples/hola` con tests de contrato. F2: plugin oficial `plugins-official/blizzard-forever` (login con Battle.net y sincronización del roster), instalable con `scripts/install-plugins.sh`. Retratos de pjs (D-87) y web rediseñada al estilo Apple. Pestaña Guild, respuesta en un toque desde Inicio, asistencia por roster, errores de tareas de plugins visibles, textos Fluent de plugins (D-91), configuración por roster (D-92), 7 idiomas y permisos configurables por rango (D-93) y por plugin (D-94) (09-12-2026).
+Fase 1 implementada (diciembre de 2026): dominio, BD con auditoría y outbox, web completa (Askama + htmx + SSE), cuentas propias con registro y aprobación, logins externos por plugin (`identity`), "ver como", `/v1`, binario con tareas en segundo plano, host de plugins con wasmtime, SDK, testkit y `plugins-examples/hola` con tests de contrato. F2: plugin oficial `raidmgr/blizzard-forever` (login con Battle.net y sincronización del roster). Recuperar la contraseña con el plugin `raidmgr/resend` (D-98) y copia diaria (D-99). Los plugins oficiales viven en el repositorio aparte `guild-manager-forever-plugins` y se instalan desde el marketplace del core, sin reiniciar (D-100, D-101; 10-12-2026). Retratos de pjs (D-87) y web rediseñada al estilo Apple. Pestaña Guild, respuesta en un toque desde Inicio, asistencia por roster, errores de tareas de plugins visibles, textos Fluent de plugins (D-91), configuración por roster (D-92), 7 idiomas y permisos configurables por rango (D-93) y por plugin (D-94) (09-12-2026).
 
 Pendiente:
 - Plugin `blizzard-forever` (F2): hechos el login con Battle.net, la sincronización del roster y los retratos; faltan perfiles y gear, estadísticas y el reclamo automático (D-72). Probar el login completo en un navegador con un cliente real.

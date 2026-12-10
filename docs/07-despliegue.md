@@ -9,6 +9,7 @@ Objetivo: **un binario + un archivo `.db`**. Referencia de hardware: **Raspberry
 | SO de 64 bits (Raspberry Pi OS 64-bit o Ubuntu Server arm64) | El binario es `aarch64` |
 | **SSD por USB** (arrancar desde él o, al menos, poner ahí `data/`) | Las escrituras continuas de SQLite desgastan y acaban corrompiendo las tarjetas SD |
 | Disipador | La Pi 4 se calienta |
+| `git` instalado (`apt install git`) | El marketplace de plugins descarga los catálogos con git (solo cuando lo pide el GM) |
 | URL pública con HTTPS | Las cookies seguras, el login de Battle.net (plugin) y las interacciones de Discord lo exigen |
 
 ## Compilar (no en la Pi)
@@ -102,15 +103,28 @@ El servidor escucha solo en `127.0.0.1`. SSE funciona a través del túnel (desa
 2. Regístrate en `/register` con ese nombre: la cuenta queda activa al momento.
 3. Desde Administración → Cuentas nuevas apruebas al resto.
 
+## Plugins: el marketplace
+
+Los plugins se instalan desde la web (D-100): Administración → Plugins → **Marketplace**. El oficial (Battle.net, Resend) ya está puesto; pulsa «Actualizar catálogo» y después «Instalar». Se cargan sin reiniciar, desactivados y sin permisos de escritura: actívalos y concede lo que necesiten en su página. Para un marketplace por `git@…` el usuario del servicio necesita una clave SSH con acceso a ese repositorio.
+
 ## Battle.net (plugin `blizzard-forever`, F2)
 
 El core no usa Battle.net. El plugin se instala y lo configura el GM:
-1. `scripts/install-plugins.sh` (compila y copia a `plugins/raidmgr__blizzard-forever/`) y reinicia el servidor. Hace falta el target: `rustup target add wasm32-wasip2`.
+1. Instálalo desde Administración → Plugins → Marketplace (oficial → Battle.net → «Instalar»).
 2. Crea un cliente en https://develop.battle.net/access/clients con la Redirect URL `https://raid.tudominio.com/plugins/raidmgr/blizzard-forever/hook/callback`.
 3. En Administración → Plugins → Battle.net: actívalo y pon los secretos `client_id` y `client_secret` (se cifran con `RAIDMGR_SECRET_KEY`, que tiene que estar definida).
 4. Concesiones: lecturas `guild` y `characters`; `write:guild-sync` en **directo** para que la sincronización se aplique sola (solo admite directo o nada, D-85); `write:identity` en **directo** para ofrecer "Entrar con Battle.net".
 5. Comprueba el slug de la guild en Administración → Guild y pulsa "Sincronizar ahora" en Administración → Plugins → Battle.net o en la cabecera de la pestaña Guild (gira hasta que termina; después espera 5 min). El resultado se ve en Administración → Plugins → Battle.net. Después, se sincroniza cada hora.
 6. Asigna en Administración → Guild qué rango es GM y cuáles oficiales (al importar, el rango 0 queda como GM y el resto como miembros).
+
+## Correo (plugin `resend`)
+
+Para que «¿Has olvidado la contraseña?» envíe el enlace por correo (D-98):
+1. Instala Resend desde el marketplace oficial.
+2. En https://resend.com: verifica tu dominio y crea una API key con permiso de envío.
+3. En Administración → Plugins → Resend: pon los secretos `api_key` y `from` (p. ej. `Raid Manager <raid@tudominio.com>`), concede `write:email` en **directo** y actívalo.
+
+Sin plugin de correo, un oficial puede crear un enlace para cambiar la contraseña en Administración → Cuentas.
 
 ## Copias de seguridad
 

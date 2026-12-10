@@ -409,3 +409,120 @@ async fn config_merges_the_roster_over_the_global_one() {
     t.action("config", None, None).await.unwrap();
     assert_eq!(last().await, serde_json::json!({"a": 1, "b": 2}));
 }
+
+/// Repositorio git local (file://) con un catálogo: hola 0.2.0, que pide una escritura más, y
+/// una carpeta rota.
+fn marketplace_repo(dir: &std::path::Path) -> String {
+    let repo = dir.join("repo");
+    let hola = repo.join("dist/raidmgr__hola");
+    std::fs::create_dir_all(&hola).unwrap();
+    std::fs::write(
+        repo.join("marketplace.toml"),
+        "[marketplace]\nname = \"Pruebas\"\ndescription = \"Catálogo local\"\n",
+    )
+    .unwrap();
+    let manifest = std::fs::read_to_string(root().join("plugins-examples/hola/plugin.toml"))
+        .unwrap()
+        .replace("version = \"0.1.0\"", "version = \"0.2.0\"")
+        .replace(
+            "write = [\"notifications\", \"identity\", \"characters\"]",
+            "write = [\"notifications\", \"identity\", \"characters\", \"email\"]",
+        );
+    assert!(manifest.contains("0.2.0") && manifest.contains("\"email\""));
+    std::fs::write(hola.join("plugin.toml"), manifest).unwrap();
+    std::fs::copy(hola_wasm(), hola.join("hola.wasm")).unwrap();
+    std::fs::create_dir_all(repo.join("dist/rota")).unwrap();
+    std::fs::write(repo.join("dist/rota/plugin.toml"), "no es toml [").unwrap();
+    let git = |args: &[&str]| {
+        let ok = Command::new("git")
+            .current_dir(&repo)
+            .args([
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "git {args:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["add", "."]);
+    git(&["commit", "-qm", "catálogo"]);
+    format!("file://{}", repo.display())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn marketplace_installs_and_updates_without_restart() {
+    let tmp = tempfile::tempdir().unwrap();
+    let url = marketplace_repo(tmp.path());
+    let cfg = HostConfig {
+        marketplace_dir: tmp.path().join("markets"),
+        allow_local_marketplaces: true,
+        ..HostConfig::default()
+    };
+    let t = TestHost::with_config(
+        root().join("plugins-examples/hola/plugin.toml"),
+        hola_wasm(),
+        cfg,
+    )
+    .await
+    .unwrap();
+    assert!(t.host.catalog(7).unwrap().is_none(), "sin descargar");
+    assert!(matches!(
+        t.host
+            .fetch_marketplace(7, "https://user:pw@example.com/a/b")
+            .await,
+        Err(raidmgr_plugin_host::MarketError::BadUrl)
+    ));
+    let cat = t.host.fetch_marketplace(7, &url).await.unwrap();
+    assert_eq!(cat.name.as_deref(), Some("Pruebas"));
+    assert_eq!(cat.entries.len(), 1);
+    assert_eq!(cat.entries[0].manifest.plugin.version, "0.2.0");
+    assert_eq!(cat.broken.len(), 1, "{:?}", cat.broken);
+    // Volver a descargar sustituye la copia.
+    t.host.fetch_marketplace(7, &url).await.unwrap();
+    assert!(matches!(
+        t.host.install(7, "rota").await,
+        Err(raidmgr_plugin_host::MarketError::NotInCatalog)
+    ));
+    assert!(matches!(
+        t.host.install(7, "../../etc").await,
+        Err(raidmgr_plugin_host::MarketError::NotInCatalog)
+    ));
+
+    // Actualizar hola 0.1.0 → 0.2.0 en caliente: sigue activo y el permiso nuevo, denegado.
+    assert_eq!(
+        t.host.install(7, "raidmgr__hola").await.unwrap(),
+        "raidmgr/hola"
+    );
+    let row = raidmgr_db::plugins::get(&t.db.read, "raidmgr/hola")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!((row.version.as_str(), row.enabled), ("0.2.0", true));
+    let grants = raidmgr_db::plugins::grants(&t.db.read, "raidmgr/hola")
+        .await
+        .unwrap();
+    let mode = |cap: &str| {
+        grants
+            .iter()
+            .find(|g| g.capability == cap && g.roster_id.is_none())
+            .map(|g| g.mode.clone())
+    };
+    assert_eq!(mode("write:email").as_deref(), Some("deny"));
+    assert_eq!(
+        mode("write:characters").as_deref(),
+        Some("direct"),
+        "lo ya concedido se queda"
+    );
+    let c = t.character("Ana", "Luz").await.unwrap();
+    assert!(t.render(Slot::CharacterPage, c, "es").await.is_some());
+
+    t.host.forget_marketplace(7).unwrap();
+    assert!(t.host.catalog(7).unwrap().is_none());
+}

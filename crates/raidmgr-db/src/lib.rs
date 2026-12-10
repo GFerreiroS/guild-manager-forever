@@ -14,6 +14,7 @@ pub mod external_login;
 pub mod guild;
 pub mod instances;
 pub mod lineup;
+pub mod marketplaces;
 pub mod notifications;
 pub mod outbox;
 pub mod password_reset;

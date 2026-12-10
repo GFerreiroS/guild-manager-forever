@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div class="titles"><p class="eyebrow"><a href="/admin/plugins">{{ p.icon("chevron-left")|safe }}{{ p.t("plugins-title") }}</a></p><h1>{{ p.title }}</h1><p class="sub"><span>{{ p.icon("info")|safe }}{{ p.t("market-help") }}</span></p></div></div>
+
+{% for mv in markets %}
+<section class="card">
+  <div class="card-head">
+    <span class="tile-icon {% if mv.m.official %}ti-teal{% else %}ti-blue{% endif %}">{{ p.icon("globe")|safe }}</span>
+    <div class="grow">
+      <h2>{{ mv.title }}{% if mv.m.official %} <span class="chip ok">{{ p.t("market-official") }}</span>{% endif %}</h2>
+      {% if let Some(d) = mv.m.description %}<p class="help">{{ d }}</p>{% endif %}
+      <p class="help mono">{{ mv.m.url }}</p>
+      <p class="help">{% if let Some(at) = mv.m.fetched_at %}{{ p.t1("market-fetched", "when", p.dt(at)) }}{% else %}{{ p.t("market-never") }}{% endif %}</p>
+    </div>
+    {% if !p.read_only() %}
+    <span class="btn-row">
+      <form method="post" action="/admin/marketplace/{{ mv.m.id }}/refresh" class="inline"><button class="small">{{ p.icon("sync")|safe }}{{ p.t("market-refresh") }}</button></form>
+      {% if !mv.m.official %}<form method="post" action="/admin/marketplace/{{ mv.m.id }}/remove" class="inline" hx-confirm="{{ p.t("market-remove-confirm") }}"><button class="small danger">{{ p.icon("trash")|safe }}{{ p.t("market-remove") }}</button></form>{% endif %}
+    </span>
+    {% endif %}
+  </div>
+  {% if let Some(e) = mv.m.fetch_error %}<p class="flash error">{{ p.icon("warn")|safe }}{{ p.t("market-error") }} <span class="mono">{{ e }}</span></p>{% endif %}
+  {% if !mv.downloaded %}
+  <div class="empty-state">{{ p.icon("download")|safe }}<strong>{{ p.t("market-not-downloaded") }}</strong></div>
+  {% else if mv.entries.is_empty() %}
+  <div class="empty-state">{{ p.icon("plugin")|safe }}<strong>{{ p.t("market-empty") }}</strong></div>
+  {% else %}
+  <ul class="rows with-icon">
+  {% for e in mv.entries %}
+    <li class="row">
+      <span class="tile-icon {% if e.state == "install" %}ti-gray{% else %}ti-teal{% endif %}">{{ p.icon("plugin")|safe }}</span>
+      <span class="grow"><span class="title">{{ e.name }}</span><span class="sub"><span class="mono">{{ e.id }}</span><span>v{{ e.version }}</span></span>{% if !e.description.is_empty() %}<span class="help">{{ e.description }}</span>{% endif %}
+        {% if !e.new_caps.is_empty() %}<span class="sub">{% for c in e.new_caps %}<span class="chip warn">{{ p.icon("key")|safe }}{{ c }}</span>{% endfor %}</span><span class="help">{{ p.t("market-new-perms") }}</span>{% endif %}
+      </span>
+      <span class="trail">
+        {% if e.state == "installed" %}
+        <a class="chip ok" href="/admin/plugins/{{ e.id }}">{{ p.icon("check")|safe }}{{ p.t("market-installed") }}</a>
+        {% else if !p.read_only() %}
+        <form method="post" action="/admin/marketplace/{{ mv.m.id }}/install" class="inline"><input type="hidden" name="folder" value="{{ e.folder }}">
+          {% if e.state == "update" %}<button class="small primary">{{ p.icon("download")|safe }}{{ p.t1("market-update", "from", e.installed_version) }}</button>
+          {% else %}<button class="small primary">{{ p.icon("download")|safe }}{{ p.t("market-install") }}</button>{% endif %}
+        </form>
+        {% endif %}
+      </span>
+    </li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+  {% if !mv.broken.is_empty() %}
+  <details class="disclosure"><summary>{{ p.icon("warn")|safe }}{{ p.t("market-broken") }}</summary>
+    <ul class="rows">{% for (folder, why) in mv.broken %}<li class="row"><span class="grow"><span class="title mono">{{ folder }}</span><span class="sub">{{ why }}</span></span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if !p.read_only() %}
+<section class="card">
+  <div class="card-head"><span class="tile-icon ti-gray">{{ p.icon("plus")|safe }}</span><div class="grow"><h2>{{ p.t("market-add") }}</h2><p class="help">{{ p.t("market-add-help") }}</p></div></div>
+  <form method="post" action="/admin/marketplace" class="fields">
+    <label class="wide">{{ p.t("market-url") }} <input name="url" required maxlength="500" class="mono" placeholder="https://github.com/editor/repo.git" spellcheck="false" autocomplete="off"></label>
+    <div class="form-actions wide"><button class="primary">{{ p.icon("plus")|safe }}{{ p.t("market-add") }}</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

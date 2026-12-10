@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE marketplace SET official = 0 WHERE official = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "25ec6f59a3ac65e213a491e0cbf64b825d8c64fbaa3fb236d6333abdf8bb241f"
+}

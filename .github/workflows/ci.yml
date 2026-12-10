@@ -67,9 +67,6 @@ jobs:
       - name: Plugin de ejemplo (wasm32-wasip2)
         if: hashFiles('plugins-examples/hola/Cargo.toml') != ''
         run: cargo build --target wasm32-wasip2 -p plugin-hola
-      - name: Plugins oficiales (wasm32-wasip2)
-        if: hashFiles('plugins-official/*/Cargo.toml') != ''
-        run: cargo build --target wasm32-wasip2 -p plugin-blizzard-forever
 
   # Binarios para x86_64 y aarch64 (Raspberry Pi 4 y VPS ARM).
   build:
