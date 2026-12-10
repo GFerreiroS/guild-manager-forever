@@ -381,3 +381,35 @@ perm-plugin-reset = Voltar a abri-lo a todos
 perm-plugin-reset-confirm = Voltar a deixar este plugin visível e utilizável por todos os postos?
 perm-plugin-who = Quem o pode ver e usar
 perm-plugin-who-help = Que postos veem os seus painéis e carregam nos seus botões.
+
+## Recuperar la contraseña (D-98)
+login-forgot = Esqueceste-te da palavra-passe?
+pw-forgot-title = Recuperar a palavra-passe
+pw-forgot-intro = Escreve o teu utilizador ou o teu e-mail e enviamos-te uma ligação para definir uma palavra-passe nova.
+pw-forgot-field = Utilizador ou e-mail
+pw-forgot-submit = Enviar a ligação
+pw-forgot-no-email = Pede a um oficial da guilda uma ligação para definir uma palavra-passe nova.
+pw-forgot-sent = Se a conta tiver um e-mail guardado, vais receber uma ligação dentro de minutos. Vê também na pasta de spam. Se não chegar, pede uma a um oficial da guilda.
+pw-reset-title = Palavra-passe nova
+pw-reset-intro = Escreve a tua palavra-passe nova duas vezes.
+pw-reset-submit = Guardar e entrar
+pw-reset-again = Pedir outra ligação
+email-reset-subject = Mudar a tua palavra-passe do Raid Manager
+email-reset-hello = Olá, { $name }:
+email-reset-body = Para definir uma palavra-passe nova, carrega no botão. A ligação é válida durante 1 hora e só pode ser usada uma vez.
+email-reset-button = Definir uma palavra-passe nova
+email-reset-ignore = Se não foste tu a pedir, ignora este e-mail: a tua palavra-passe não muda.
+profile-email = E-mail
+profile-email-help = Só para recuperar a palavra-passe se te esqueceres dela. Mais ninguém o vê.
+register-email = E-mail (opcional)
+users-reset = Repor a palavra-passe de alguém
+users-reset-help = Para quem se esqueceu e não tem e-mail: cria uma ligação e envia-a por WhatsApp ou Discord.
+users-reset-who = Pessoa
+users-reset-create = Criar ligação
+users-reset-link = Ligação para { $name }
+users-reset-link-help = Envia-a a essa pessoa. É válida durante 24 horas e só uma vez. Se criares outra, esta deixa de funcionar.
+
+## Copia de seguridad (D-99)
+admin-backup = Cópia de segurança
+admin-backup-last = Feita automaticamente todos os dias. Última:
+admin-backup-none = Feita automaticamente todos os dias. Ainda não há nenhuma.

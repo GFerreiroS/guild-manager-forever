@@ -110,6 +110,7 @@ struct ProfilePage {
     username: String,
     is_developer: bool,
     has_password: bool,
+    email: String,
     /// Cuentas vinculadas, con el nombre del plugin si está cargado.
     accounts: Vec<(Identity, String)>,
     /// Proveedores activos sin vincular: `(id, nombre)`.
@@ -145,6 +146,9 @@ pub async fn profile(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<Str
         has_password: users::password_hash(&st.db.read, ctx.user.id)
             .await?
             .is_some(),
+        email: users::email(&st.db.read, ctx.user.id)
+            .await?
+            .unwrap_or_default(),
         accounts,
         linkable,
         p: ctx.page("profile-title").nav("profile"),
@@ -180,6 +184,26 @@ pub async fn change_password(
     let mut tx = st.db.begin(&actor).await?;
     let keep = sessions::hash(&ctx.token);
     users::set_password(&mut tx, ctx.user.id, &hash, Some(&keep)).await?;
+    tx.commit(&st.db).await?;
+    Ok(redirect(&headers, "/profile"))
+}
+
+#[derive(Deserialize)]
+pub struct EmailForm {
+    #[serde(default)]
+    email: String,
+}
+
+/// Pone, cambia o quita (vacío) el correo para recuperar la contraseña.
+pub async fn set_email(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    headers: HeaderMap,
+    Form(f): Form<EmailForm>,
+) -> AppResult<Response> {
+    let actor = ctx.actor();
+    let mut tx = st.db.begin(&actor).await?;
+    users::set_email(&mut tx, ctx.user.id, Some(&f.email)).await?;
     tx.commit(&st.db).await?;
     Ok(redirect(&headers, "/profile"))
 }

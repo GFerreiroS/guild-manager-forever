@@ -3,7 +3,7 @@
 //!
 //! La contraseña llega ya cifrada (argon2id, lo hace la web); aquí nunca se ve en claro.
 
-use raidmgr_domain::account::{username_key, validate_username};
+use raidmgr_domain::account::{normalize_email, username_key, validate_username};
 use raidmgr_domain::{AccountStatus, DomainError, LOCALES};
 use serde::Serialize;
 use serde_json::json;
@@ -270,6 +270,77 @@ pub async fn decide(tx: &mut Tx<'_>, user_id: i64, approve: bool) -> DbResult<()
     Ok(())
 }
 
+/// Correo del usuario (opcional; sirve para recuperar la contraseña, D-98).
+pub async fn email(pool: &sqlx::SqlitePool, user_id: i64) -> DbResult<Option<String>> {
+    Ok(
+        sqlx::query_scalar!("SELECT email FROM app_user WHERE id = ?", user_id)
+            .fetch_optional(pool)
+            .await?
+            .flatten(),
+    )
+}
+
+/// Pone o quita el correo. Dos cuentas no pueden tener el mismo (sin distinguir mayúsculas).
+/// En la auditoría no se guarda el correo (es un dato personal), solo que cambió.
+pub async fn set_email(tx: &mut Tx<'_>, user_id: i64, email: Option<&str>) -> DbResult<()> {
+    let email = match email.map(str::trim).filter(|e| !e.is_empty()) {
+        Some(e) => Some(normalize_email(e)?),
+        None => None,
+    };
+    if let Some(e) = &email {
+        let taken = sqlx::query_scalar!(
+            "SELECT COUNT(*) FROM app_user WHERE lower(email) = lower(?) AND id <> ?",
+            e,
+            user_id
+        )
+        .fetch_one(&mut *tx.tx)
+        .await?;
+        if taken > 0 {
+            return Err(DomainError::EmailTaken.into());
+        }
+    }
+    let before = sqlx::query_scalar!("SELECT email FROM app_user WHERE id = ?", user_id)
+        .fetch_one(&mut *tx.tx)
+        .await?;
+    if before == email {
+        return Ok(());
+    }
+    sqlx::query!("UPDATE app_user SET email = ? WHERE id = ?", email, user_id)
+        .execute(&mut *tx.tx)
+        .await?;
+    audit::record(
+        tx,
+        "user.email",
+        "app_user",
+        user_id,
+        Some(&json!({ "email": before.is_some() })),
+        Some(&json!({ "email": email.is_some() })),
+    )
+    .await?;
+    Ok(())
+}
+
+/// Cuenta activa por nombre de usuario o por correo, con su correo (para "he olvidado la
+/// contraseña").
+pub async fn by_login_or_email(
+    pool: &sqlx::SqlitePool,
+    text: &str,
+) -> DbResult<Option<(i64, Option<String>, Option<String>)>> {
+    let t = text.trim();
+    let key = username_key(t);
+    let row = sqlx::query!(
+        "SELECT id, email, locale FROM app_user
+         WHERE anonymized_at IS NULL AND status = 'active'
+           AND (username_key = ? OR lower(email) = lower(?))
+         LIMIT 1",
+        key,
+        t
+    )
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|r| (r.id, r.email, r.locale)))
+}
+
 /// Cambia la contraseña (ya cifrada) y cierra las demás sesiones del usuario.
 pub async fn set_password(
     tx: &mut Tx<'_>,
@@ -467,6 +538,7 @@ pub async fn set_locale(tx: &mut Tx<'_>, user_id: i64, locale: Option<&str>) -> 
 /// Todo lo que el sistema guarda de un usuario (RGPD: exportar).
 pub async fn export(pool: &sqlx::SqlitePool, user_id: i64) -> DbResult<serde_json::Value> {
     let user = get(pool, user_id).await?.ok_or(DomainError::NotFound)?;
+    let email = email(pool, user_id).await?;
     let identities = identities(pool, user_id).await?;
     let characters = sqlx::query!(
         "SELECT id, region, name, surname, claim_status, claim_method, claimed_at FROM game_character WHERE user_id = ?",
@@ -513,6 +585,7 @@ pub async fn export(pool: &sqlx::SqlitePool, user_id: i64) -> DbResult<serde_jso
         .collect();
     Ok(json!({
         "user": user,
+        "email": email,
         "linked_accounts": identities,
         "characters": characters,
         "signups": signups,
@@ -554,7 +627,7 @@ pub async fn anonymize(tx: &mut Tx<'_>, user_id: i64) -> DbResult<()> {
     .await?;
     sqlx::query!(
         "UPDATE app_user SET bnet_account_id = NULL, battletag = NULL, discord_user_id = NULL, locale = NULL,
-                username = NULL, username_key = NULL, password_hash = NULL, anonymized_at = ?
+                username = NULL, username_key = NULL, password_hash = NULL, email = NULL, anonymized_at = ?
          WHERE id = ?",
         now,
         user_id
@@ -562,6 +635,9 @@ pub async fn anonymize(tx: &mut Tx<'_>, user_id: i64) -> DbResult<()> {
     .execute(&mut *tx.tx)
     .await?;
     sqlx::query!("DELETE FROM user_identity WHERE user_id = ?", user_id)
+        .execute(&mut *tx.tx)
+        .await?;
+    sqlx::query!("DELETE FROM password_reset WHERE user_id = ?", user_id)
         .execute(&mut *tx.tx)
         .await?;
     sqlx::query!(

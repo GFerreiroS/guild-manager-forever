@@ -381,3 +381,35 @@ perm-plugin-reset = Wieder für alle öffnen
 perm-plugin-reset-confirm = Dieses Plugin wieder für alle Ränge sichtbar und nutzbar machen?
 perm-plugin-who = Wer es sehen und benutzen darf
 perm-plugin-who-help = Welche Ränge seine Bereiche sehen und seine Knöpfe drücken.
+
+## Recuperar la contraseña (D-98)
+login-forgot = Passwort vergessen?
+pw-forgot-title = Passwort wiederherstellen
+pw-forgot-intro = Gib deinen Benutzernamen oder deine E-Mail ein und wir schicken dir einen Link für ein neues Passwort.
+pw-forgot-field = Benutzername oder E-Mail
+pw-forgot-submit = Link senden
+pw-forgot-no-email = Bitte einen Offizier der Gilde um einen Link für ein neues Passwort.
+pw-forgot-sent = Wenn für das Konto eine E-Mail gespeichert ist, kommt in wenigen Minuten ein Link. Schau auch im Spam-Ordner nach. Wenn nichts kommt, bitte einen Offizier der Gilde um einen Link.
+pw-reset-title = Neues Passwort
+pw-reset-intro = Gib dein neues Passwort zweimal ein.
+pw-reset-submit = Speichern und anmelden
+pw-reset-again = Neuen Link anfordern
+email-reset-subject = Dein Raid-Manager-Passwort ändern
+email-reset-hello = Hallo { $name },
+email-reset-body = Um ein neues Passwort festzulegen, drück auf die Schaltfläche. Der Link gilt 1 Stunde und nur einmal.
+email-reset-button = Neues Passwort festlegen
+email-reset-ignore = Wenn du das nicht angefordert hast, ignoriere diese E-Mail: Dein Passwort bleibt gleich.
+profile-email = E-Mail
+profile-email-help = Nur um dein Passwort wiederherzustellen, falls du es vergisst. Niemand sonst sieht sie.
+register-email = E-Mail (optional)
+users-reset = Passwort für jemanden zurücksetzen
+users-reset-help = Für jemanden ohne E-Mail, der es vergessen hat: Erstelle einen Link und schick ihn per WhatsApp oder Discord.
+users-reset-who = Person
+users-reset-create = Link erstellen
+users-reset-link = Link für { $name }
+users-reset-link-help = Schick ihn dieser Person. Er gilt 24 Stunden und nur einmal. Wenn du einen neuen erstellst, gilt dieser nicht mehr.
+
+## Copia de seguridad (D-99)
+admin-backup = Sicherung
+admin-backup-last = Wird täglich automatisch erstellt. Letzte:
+admin-backup-none = Wird täglich automatisch erstellt. Noch keine.

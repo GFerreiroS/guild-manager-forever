@@ -41,6 +41,8 @@ pub struct WebConfig {
     pub fallback_locale: String,
     /// Clave para cifrar los secretos de los plugins (`Debug` no la muestra).
     pub secret_key: Option<raidmgr_plugin_host::SecretKey>,
+    /// Carpeta de las copias de seguridad diarias (`None`: desactivadas). Solo para enseñarlas.
+    pub backup_dir: Option<std::path::PathBuf>,
 }
 
 impl WebConfig {

@@ -159,6 +159,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 
 | Fecha | Versión | Tipo | Cambio |
 |---|---|---|---|
+| 10-12-2026 | 0.1 (borrador) | Añadido | Capacidad `write:email` (solo directo o nada): el core le pasa correos para enviar llamando a su función exportada `send-email` con `{"to","subject","text","html"}` (D-98). Sin cambios en el WIT; los componentes compilados antes siguen cargando. |
 | 10-12-2026 | 0.1 (borrador) | Rotura | Nuevo hueco `guild-actions` (cabecera de la pestaña Guild; solo se pintan los botones) y campo `state: button-state` en `action-button` (`ready`, `busy`, `wait(u32)` segundos, con tope de un día) (D-97). Los componentes compilados antes no cargan: se recompilan los de este repositorio. El host pinta los paneles con una segunda instancia del plugin; un plugin debe guardar su estado en `kv` o en sus datos, no en memoria. |
 | 10-12-2026 | 0.1 (borrador) | Rotura | Nuevo hueco `plugin-admin` en `enum slot` (la página del plugin en Administración → Plugins, `entity-id` 0, D-96). Añadir un caso a un enum cambia el tipo de `render-panel`, así que los componentes compilados antes no cargan: se recompilan los de este repositorio. Sin subir la versión porque el contrato sigue en borrador. |
 | 09-12-2026 | 0.1 (borrador) | Añadido | Interfaz `config` (`get(roster-id)`: configuración global con la del roster encima, D-92). Los componentes compilados antes siguen cargando (no la importan). |

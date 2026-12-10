@@ -24,6 +24,8 @@
     <label>{{ tr.t("login-password") }} <input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
     <label>{{ tr.t("register-password2") }} <input name="password2" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
     <p class="help">{{ tr.t("register-password-help") }}</p>
+    <label>{{ tr.t("register-email") }} <input name="email" type="email" value="{{ email }}" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"></label>
+    <p class="help">{{ tr.t("profile-email-help") }}</p>
     <button class="primary big">{{ tr.t("register-submit") }}</button>
   </form>
   <p class="alt">{{ tr.t("register-have-account") }} <a href="/login">{{ tr.t("login-submit") }}</a></p>
@@ -34,6 +36,7 @@
     <label>{{ tr.t("login-password") }} <input name="password" type="password" required autocomplete="current-password"></label>
     <button class="primary big">{{ tr.t("login-submit") }}</button>
   </form>
+  <p class="alt"><a href="/password/forgot">{{ tr.t("login-forgot") }}</a></p>
   <p class="alt">{{ tr.t("login-no-account") }} <a href="/register">{{ tr.t("register-submit") }}</a></p>
   {% endif %}
   {% if !is_pending() && !providers.is_empty() %}

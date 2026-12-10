@@ -46,6 +46,15 @@ pub enum CallError {
     Busy,
 }
 
+/// Correo que el core pide enviar a un plugin con `write:email`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Email {
+    pub to: String,
+    pub subject: String,
+    pub text: String,
+    pub html: String,
+}
+
 /// Respuesta de un webhook (`on-http`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HookResponse {
@@ -91,6 +100,52 @@ impl Host {
                 .map(|p| (p.id.clone(), p.manifest.plugin.name.clone()))
                 .collect()
         })
+    }
+
+    /// ¿Hay un plugin activo que pueda enviar correos? (no mira la concesión; ver
+    /// [`Host::send_email`]).
+    pub fn email_provider(&self) -> Option<String> {
+        self.shared.as_ref().and_then(|s| {
+            s.all()
+                .into_iter()
+                .find(|p| p.enabled.load(Ordering::Relaxed) && p.manifest.is_email_provider())
+                .map(|p| p.id.clone())
+        })
+    }
+
+    /// Envía un correo con el primer plugin activo que tenga `write:email` concedido en modo
+    /// directo. Puede tardar (llama a un servicio externo): no lo esperes desde una página.
+    pub async fn send_email(&self, email: &Email) -> Result<String, CallError> {
+        let Some(sh) = self.shared.clone() else {
+            return Err(CallError::Unavailable);
+        };
+        let mut chosen = None;
+        for p in sh.all() {
+            if !p.enabled.load(Ordering::Relaxed) || !p.manifest.is_email_provider() {
+                continue;
+            }
+            let mode = raidmgr_db::plugins::effective_mode(&sh.db.read, &p.id, "write:email", None)
+                .await
+                .ok()
+                .flatten();
+            if mode == Some(raidmgr_domain::GrantMode::Direct) {
+                chosen = Some(p.id.clone());
+                break;
+            }
+        }
+        let Some(id) = chosen else {
+            return Err(CallError::Unavailable);
+        };
+        let args = serde_json::to_string(email).map_err(|e| CallError::Failed(e.to_string()))?;
+        let pid = id.clone();
+        self.blocking(&id, Timeout::Job, move |sh, t| {
+            sh.call(&pid, t, 0, |store, b| {
+                b.raidmgr_plugin_handler()
+                    .call_call(store, manifest::EMAIL_FUNCTION, &args)
+            })
+        })
+        .await?;
+        Ok(id)
     }
 
     /// IDs de los plugins cargados.

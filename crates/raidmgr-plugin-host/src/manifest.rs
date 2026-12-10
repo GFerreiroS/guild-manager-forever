@@ -18,15 +18,19 @@ pub const READ_CAPS: [&str; 8] = [
     "lineup",
     "lockouts",
 ];
-pub const WRITE_CAPS: [&str; 7] = [
+pub const WRITE_CAPS: [&str; 8] = [
     "guild-sync",
     "identity",
+    "email",
     "characters",
     "lockouts",
     "signups",
     "attendance",
     "notifications",
 ];
+/// Función que exporta un plugin de correo. Recibe `{"to","subject","text","html"}` en JSON.
+pub const EMAIL_FUNCTION: &str = "send-email";
+
 pub const SLOTS: [&str; 7] = [
     "guild-page",
     "character-page",
@@ -228,6 +232,11 @@ impl Manifest {
     /// ¿Ofrece login con una cuenta externa (capacidad `write:identity`)?
     pub fn is_identity_provider(&self) -> bool {
         self.writes("identity")
+    }
+
+    /// ¿Envía correos para el core (capacidad `write:email` y función exportada `send-email`)?
+    pub fn is_email_provider(&self) -> bool {
+        self.writes("email") && self.exports.functions.iter().any(|f| f == EMAIL_FUNCTION)
     }
 
     pub fn reads(&self, cap: &str) -> bool {

@@ -35,6 +35,10 @@ struct AdminIndex {
     view_as: bool,
     developers: bool,
     plugins: bool,
+    /// ¿Se enseña la fila de copias de seguridad? (solo el GM y si están activadas)
+    show_backup: bool,
+    /// Última copia de seguridad, si ya hay alguna.
+    backup: Option<raidmgr_db::backup::Latest>,
 }
 
 pub async fn index(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<String>> {
@@ -53,6 +57,13 @@ pub async fn index(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<Strin
         developers: ctx.can(Action::ViewDevelopers),
         plugins: ctx.can(Action::ManagePlugins),
         p: ctx.page("admin-title").nav("admin"),
+        show_backup: ctx.can(Action::GuildSettings) && st.cfg.backup_dir.is_some(),
+        backup: st
+            .cfg
+            .backup_dir
+            .as_deref()
+            .filter(|_| ctx.can(Action::GuildSettings))
+            .and_then(|d| raidmgr_db::backup::latest(d).ok().flatten()),
     };
     Ok(Html(page.render()?))
 }
@@ -67,9 +78,37 @@ struct UsersPage {
     p: Page,
     /// Cada registro pendiente con sus cuentas externas (`proveedor · nombre visible`).
     pending: Vec<(User, Vec<String>)>,
+    /// A quién puede crear un enlace para cambiar la contraseña (permisos iguales o menores).
+    resettable: Vec<User>,
+    /// Enlace recién creado: `(nombre, enlace)`. Solo en la respuesta, nunca en la URL.
+    reset_link: Option<(String, String)>,
+}
+
+/// Usuarios activos a los que quien mira puede crear un enlace de contraseña: los mismos que
+/// podría "ver como" (permisos iguales o menores; el desarrollador, a cualquiera), sin él mismo.
+async fn resettable(st: &AppState, ctx: &Ctx) -> AppResult<Vec<User>> {
+    let mut out = Vec::new();
+    for u in users::list(&st.db.read).await? {
+        if u.id == ctx.user.id {
+            continue;
+        }
+        let target = principal::load(&st.db.read, u.id, is_dev(st, &u)).await?;
+        if ctx.real.can_view_as(&target) {
+            out.push(u);
+        }
+    }
+    Ok(out)
 }
 
 pub async fn users(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<String>> {
+    users_page(&st, &ctx, None).await
+}
+
+async fn users_page(
+    st: &AppState,
+    ctx: &Ctx,
+    reset_link: Option<(String, String)>,
+) -> AppResult<Html<String>> {
     ctx.require(Action::ApproveUsers)?;
     let mut pending = Vec::new();
     for u in users::pending(&st.db.read).await? {
@@ -87,6 +126,8 @@ pub async fn users(State(st): State<AppState>, ctx: Ctx) -> AppResult<Html<Strin
         UsersPage {
             p: ctx.page("admin-users").nav("admin"),
             pending,
+            resettable: resettable(st, ctx).await?,
+            reset_link,
         }
         .render()?,
     ))
@@ -105,6 +146,42 @@ pub async fn decide_user(
     users::decide(&mut tx, id, f.approve == "1").await?;
     tx.commit(&st.db).await?;
     Ok(redirect(&headers, "/admin/users"))
+}
+
+/// Un oficial crea un enlace de un solo uso (24 h) para que alguien sin correo ponga una
+/// contraseña nueva (D-98). Solo para quien podría "ver como".
+#[derive(Deserialize)]
+pub struct ResetLinkForm {
+    user: i64,
+}
+
+pub async fn reset_link(
+    State(st): State<AppState>,
+    ctx: Ctx,
+    Form(f): Form<ResetLinkForm>,
+) -> AppResult<Html<String>> {
+    let id = f.user;
+    ctx.require(Action::ApproveUsers)?;
+    let target_user = resettable(&st, &ctx)
+        .await?
+        .into_iter()
+        .find(|u| u.id == id)
+        .ok_or(DomainError::Forbidden)?;
+    let actor = ctx.actor();
+    let mut tx = st.db.begin(&actor).await?;
+    let token = raidmgr_db::password_reset::create(
+        &mut tx,
+        id,
+        Some(ctx.user.id),
+        raidmgr_db::password_reset::OFFICER_TTL_MS,
+    )
+    .await?;
+    tx.commit(&st.db).await?;
+    let link = format!(
+        "{}/password/reset/{token}",
+        st.cfg.public_url.trim_end_matches('/')
+    );
+    users_page(&st, &ctx, Some((target_user.display(), link))).await
 }
 
 // ---------------------------------------------------------------------------

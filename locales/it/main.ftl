@@ -381,3 +381,35 @@ perm-plugin-reset = Riaprirlo a tutti
 perm-plugin-reset-confirm = Rendere di nuovo questo plugin visibile e utilizzabile da tutti i gradi?
 perm-plugin-who = Chi può vederlo e usarlo
 perm-plugin-who-help = Quali gradi vedono i suoi pannelli e premono i suoi pulsanti.
+
+## Recuperar la contraseña (D-98)
+login-forgot = Hai dimenticato la password?
+pw-forgot-title = Recupera la password
+pw-forgot-intro = Scrivi il tuo nome utente o la tua email e ti invieremo un link per impostare una nuova password.
+pw-forgot-field = Nome utente o email
+pw-forgot-submit = Invia il link
+pw-forgot-no-email = Chiedi a un ufficiale della gilda un link per impostare una nuova password.
+pw-forgot-sent = Se l'account ha un'email salvata, riceverai un link tra pochi minuti. Controlla anche lo spam. Se non arriva, chiedine uno a un ufficiale della gilda.
+pw-reset-title = Nuova password
+pw-reset-intro = Scrivi la nuova password due volte.
+pw-reset-submit = Salva ed entra
+pw-reset-again = Chiedi un altro link
+email-reset-subject = Cambia la tua password di Raid Manager
+email-reset-hello = Ciao { $name },
+email-reset-body = Per impostare una nuova password, premi il pulsante. Il link vale 1 ora e si può usare una sola volta.
+email-reset-button = Imposta una nuova password
+email-reset-ignore = Se non l'hai chiesto tu, ignora questa email: la tua password non cambia.
+profile-email = Email
+profile-email-help = Solo per recuperare la password se la dimentichi. Nessun altro la vede.
+register-email = Email (facoltativa)
+users-reset = Reimposta la password di qualcuno
+users-reset-help = Per chi l'ha dimenticata e non ha email: crea un link e mandalo via WhatsApp o Discord.
+users-reset-who = Persona
+users-reset-create = Crea link
+users-reset-link = Link per { $name }
+users-reset-link-help = Mandalo a quella persona. Vale 24 ore e una sola volta. Se ne crei un altro, questo smette di funzionare.
+
+## Copia de seguridad (D-99)
+admin-backup = Backup
+admin-backup-last = Si fa da sola ogni giorno. Ultimo:
+admin-backup-none = Si fa da sola ogni giorno. Ancora nessuno.

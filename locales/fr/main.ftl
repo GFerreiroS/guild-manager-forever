@@ -381,3 +381,35 @@ perm-plugin-reset = Le rouvrir à tous
 perm-plugin-reset-confirm = Rendre ce plugin de nouveau visible et utilisable par tous les rangs ?
 perm-plugin-who = Qui peut le voir et l'utiliser
 perm-plugin-who-help = Quels rangs voient ses panneaux et appuient sur ses boutons.
+
+## Recuperar la contraseña (D-98)
+login-forgot = Mot de passe oublié ?
+pw-forgot-title = Récupérer le mot de passe
+pw-forgot-intro = Saisis ton nom d'utilisateur ou ton e-mail et nous t'enverrons un lien pour choisir un nouveau mot de passe.
+pw-forgot-field = Nom d'utilisateur ou e-mail
+pw-forgot-submit = Envoyer le lien
+pw-forgot-no-email = Demande à un officier de la guilde un lien pour choisir un nouveau mot de passe.
+pw-forgot-sent = Si le compte a un e-mail enregistré, un lien arrivera dans quelques minutes. Regarde aussi dans les spams. S'il n'arrive pas, demande-en un à un officier de la guilde.
+pw-reset-title = Nouveau mot de passe
+pw-reset-intro = Saisis ton nouveau mot de passe deux fois.
+pw-reset-submit = Enregistrer et se connecter
+pw-reset-again = Demander un autre lien
+email-reset-subject = Changer ton mot de passe Raid Manager
+email-reset-hello = Bonjour { $name },
+email-reset-body = Pour choisir un nouveau mot de passe, appuie sur le bouton. Le lien est valable 1 heure et une seule fois.
+email-reset-button = Choisir un nouveau mot de passe
+email-reset-ignore = Si tu n'as rien demandé, ignore cet e-mail : ton mot de passe ne change pas.
+profile-email = E-mail
+profile-email-help = Uniquement pour récupérer ton mot de passe si tu l'oublies. Personne d'autre ne le voit.
+register-email = E-mail (facultatif)
+users-reset = Réinitialiser le mot de passe de quelqu'un
+users-reset-help = Pour quelqu'un qui l'a oublié et n'a pas d'e-mail : crée un lien et envoie-le par WhatsApp ou Discord.
+users-reset-who = Personne
+users-reset-create = Créer le lien
+users-reset-link = Lien pour { $name }
+users-reset-link-help = Envoie-le à cette personne. Il est valable 24 heures et une seule fois. Si tu en crées un autre, celui-ci ne marche plus.
+
+## Copia de seguridad (D-99)
+admin-backup = Sauvegarde
+admin-backup-last = Faite automatiquement chaque jour. Dernière :
+admin-backup-none = Faite automatiquement chaque jour. Aucune pour l'instant.

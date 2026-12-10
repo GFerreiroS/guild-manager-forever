@@ -19,4 +19,26 @@
 {% endfor %}
 </ul></div>
 {% endif %}
+
+{% if !p.read_only() && !resettable.is_empty() %}
+<section class="card">
+  <div class="card-head"><span class="tile-icon ti-gray">{{ p.icon("key")|safe }}</span><div class="grow"><h2>{{ p.t("users-reset") }}</h2><p class="help">{{ p.t("users-reset-help") }}</p></div></div>
+  {% if let Some((name, link)) = reset_link %}
+  <div class="reset-link" role="status">
+    <p><strong>{{ p.t1("users-reset-link", "name", name) }}</strong></p>
+    <input value="{{ link }}" readonly aria-label="{{ p.t1("users-reset-link", "name", name) }}" class="mono">
+    <p class="help">{{ p.t("users-reset-link-help") }}</p>
+  </div>
+  {% endif %}
+  <form method="post" action="/admin/users/reset-link" class="fields">
+    <label class="wide">{{ p.t("users-reset-who") }}
+      <select name="user" required>
+        <option value=""></option>
+        {% for u in resettable %}<option value="{{ u.id }}">{{ u.display() }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-actions wide"><button class="primary">{{ p.t("users-reset-create") }}</button></div>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

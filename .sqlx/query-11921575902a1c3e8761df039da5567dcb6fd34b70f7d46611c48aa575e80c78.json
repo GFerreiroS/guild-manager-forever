@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE password_reset SET used_at = ?\n         WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?\n           AND user_id IN (SELECT id FROM app_user WHERE anonymized_at IS NULL AND status = 'active')\n         RETURNING user_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "password_reset",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "11921575902a1c3e8761df039da5567dcb6fd34b70f7d46611c48aa575e80c78"
+}

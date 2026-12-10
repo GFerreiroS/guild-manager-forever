@@ -37,6 +37,12 @@ pub enum DomainError {
     IdentityTaken,
     #[error("el login ha caducado; vuelve a intentarlo")]
     LoginExpired,
+    #[error("el correo no es válido")]
+    BadEmail,
+    #[error("ese correo ya lo usa otra cuenta")]
+    EmailTaken,
+    #[error("el enlace para cambiar la contraseña ha caducado o ya se usó")]
+    ResetLinkExpired,
     #[error("demasiados intentos; espera unos minutos")]
     TooManyAttempts,
     #[error("las contraseñas no coinciden")]
@@ -137,6 +143,9 @@ impl DomainError {
             Self::AccountInactive => "err-account-inactive",
             Self::IdentityTaken => "err-identity-taken",
             Self::LoginExpired => "err-login-expired",
+            Self::BadEmail => "err-bad-email",
+            Self::EmailTaken => "err-email-taken",
+            Self::ResetLinkExpired => "err-reset-link-expired",
             Self::TooManyAttempts => "err-too-many-attempts",
             Self::PasswordMismatch => "err-password-mismatch",
             Self::LastLoginMethod => "err-last-login-method",

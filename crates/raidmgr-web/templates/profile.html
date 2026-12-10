@@ -29,6 +29,14 @@
   <p class="help">{{ p.t("profile-password-help") }}</p>
   <div class="form-actions"><button class="primary">{{ p.t("save") }}</button></div>
 </form>
+
+<form method="post" action="/profile/email" class="card">
+  <div class="card-head"><span class="tile-icon ti-teal">{{ p.icon("megaphone")|safe }}</span><h2>{{ p.t("profile-email") }}</h2></div>
+  <label class="sr" for="email">{{ p.t("profile-email") }}</label>
+  <input id="email" name="email" type="email" value="{{ email }}" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false">
+  <p class="help">{{ p.t("profile-email-help") }}</p>
+  <div class="form-actions"><button class="primary">{{ p.t("save") }}</button></div>
+</form>
 </div>
 
 <section>

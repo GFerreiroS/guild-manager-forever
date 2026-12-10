@@ -21,6 +21,8 @@ const DAY_MS: i64 = 86_400_000;
 
 #[derive(Debug, Clone)]
 pub struct JobConfig {
+    pub backup_dir: std::path::PathBuf,
+    pub backup_keep: usize,
     pub materialize_weeks: u32,
     pub starting_soon_minutes: i64,
     pub max_consecutive_failures: i64,
@@ -57,6 +59,19 @@ pub fn spawn_all(
             move || {
                 let db = db.clone();
                 async move { remind_without_leader(&db).await }
+            },
+        ));
+    }
+    {
+        // Cada hora mira si ya está la copia de hoy (así no depende de a qué hora arrancó).
+        let (db, cfg) = (db.clone(), cfg.clone());
+        handles.push(periodic(
+            "backup",
+            Duration::from_hours(1),
+            shutdown.clone(),
+            move || {
+                let (db, cfg) = (db.clone(), cfg.clone());
+                async move { backup(&db, &cfg).await }
             },
         ));
     }
@@ -116,6 +131,15 @@ where
     )
 }
 
+async fn backup(db: &Db, cfg: &JobConfig) -> anyhow::Result<()> {
+    if let Some(path) =
+        raidmgr_db::backup::daily(db, &cfg.backup_dir, cfg.backup_keep, now_ms()).await?
+    {
+        info!(path = %path.display(), "copia de seguridad hecha");
+    }
+    Ok(())
+}
+
 async fn materialize(db: &Db, cfg: &JobConfig) -> anyhow::Result<()> {
     let Some(g) = guild::settings(&db.read).await? else {
         return Ok(());
@@ -164,7 +188,12 @@ async fn cleanup(db: &Db) -> anyhow::Result<()> {
     let delivered = outbox::purge_delivered(db.write_pool(), now, 7 * DAY_MS).await?;
     let logs = plugins::prune_logs(db.write_pool(), now - 30 * DAY_MS).await?;
     let external_logins = raidmgr_db::external_login::cleanup(db.write_pool(), now).await?;
-    info!(sessions, delivered, logs, external_logins, "limpieza hecha");
+    let password_links =
+        raidmgr_db::password_reset::prune(db.write_pool(), now - 30 * DAY_MS).await?;
+    info!(
+        sessions,
+        delivered, logs, external_logins, password_links, "limpieza hecha"
+    );
     Ok(())
 }
 

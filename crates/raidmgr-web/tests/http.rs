@@ -34,6 +34,7 @@ fn config() -> WebConfig {
         materialize_weeks: 2,
         fallback_locale: "en".to_owned(),
         secret_key: Some(raidmgr_plugin_host::SecretKey::generate()),
+        backup_dir: None,
     }
 }
 
@@ -294,6 +295,7 @@ async fn view_as_rejects_every_write() {
             || path == "/register"
             || path.contains("/hook/")
             || path.starts_with("/auth/")
+            || path.starts_with("/password/")
         {
             continue;
         }
@@ -1102,4 +1104,141 @@ async fn gm_decides_who_sees_and_uses_each_plugin() {
     assert_ne!(s, StatusCode::FORBIDDEN);
     let (s, _, _) = app.get("/guild", Some(&member)).await;
     assert_eq!(s, StatusCode::FORBIDDEN, "la web sigue cambiada");
+}
+
+/// Token de un enlace de contraseña que aparece en una página.
+fn reset_token(body: &str) -> String {
+    let i = body.find("/password/reset/").expect("enlace en la página") + "/password/reset/".len();
+    body[i..]
+        .chars()
+        .take_while(char::is_ascii_hexdigit)
+        .collect()
+}
+
+#[tokio::test]
+async fn officer_link_lets_someone_without_email_set_a_new_password() {
+    let app = app().await;
+    let gm = app.session(2).await;
+    let member = app.session(3).await;
+    let member_id = users::by_username(&app.db.read, "Member#3")
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    // Sin plugin de correo: "he olvidado la contraseña" manda a un oficial.
+    let (s, _, body) = app.get("/password/forgot", None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(
+        body.contains("officer") && !body.contains("name=\"who\""),
+        "{body}"
+    );
+    let (s, _, body) = app.post("/password/forgot", None, "who=Member%233").await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(
+        !body.contains("/password/reset/"),
+        "nunca se enseña un enlace aquí"
+    );
+
+    // Un miembro no puede crear enlaces; el GM no puede crearlo para el desarrollador.
+    let form = format!("user={member_id}");
+    let (s, _, _) = app
+        .post("/admin/users/reset-link", Some(&member), &form)
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let dev_id = users::by_username(&app.db.read, "Dev#1")
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    let (s, _, _) = app
+        .post(
+            "/admin/users/reset-link",
+            Some(&gm),
+            &format!("user={dev_id}"),
+        )
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // El GM crea el enlace del miembro.
+    let (s, _, body) = app.post("/admin/users/reset-link", Some(&gm), &form).await;
+    assert_eq!(s, StatusCode::OK, "{body}");
+    let token = reset_token(&body);
+    assert_eq!(token.len(), 64);
+    let url = format!("/password/reset/{token}");
+    let (s, _, body) = app.get(&url, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(body.contains("name=\"password2\""), "{body}");
+
+    // Contraseñas distintas: se queda en el formulario y el enlace sigue valiendo.
+    let (s, _, _) = app
+        .post(&url, None, "password=nueva-larga-1&password2=otra-cosa-22")
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, h, _) = app
+        .post(&url, None, "password=nueva-larga-1&password2=nueva-larga-1")
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    assert!(session_cookie(&h).is_some(), "entra directamente");
+
+    // Sus otras sesiones se cierran, la contraseña nueva vale y el enlace ya no.
+    let (s, _, _) = app.get("/profile", Some(&member)).await;
+    assert_ne!(s, StatusCode::OK);
+    let (s, _, _) = app
+        .post("/login", None, "username=Member%233&password=nueva-larga-1")
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, body) = app.get(&url, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(
+        body.contains("/password/forgot"),
+        "pide otro enlace: {body}"
+    );
+    let (s, _, body) = app
+        .get("/admin/audit?action=user.password", Some(&gm))
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(body.contains("user.password_reset_link"), "{body}");
+}
+
+#[tokio::test]
+async fn email_is_optional_unique_and_checked() {
+    let app = app().await;
+    let member = app.session(3).await;
+    let gm = app.session(2).await;
+    let (s, _, _) = app
+        .post("/profile/email", Some(&member), "email=no-vale")
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, _, _) = app
+        .post("/profile/email", Some(&member), "email=+Ana%40Guild.es+")
+        .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (_, _, body) = app.get("/profile", Some(&member)).await;
+    assert!(body.contains("value=\"Ana@Guild.es\""), "{body}");
+    // Otra cuenta no puede usar el mismo (sin distinguir mayúsculas).
+    let (s, _, _) = app
+        .post("/profile/email", Some(&gm), "email=ana%40guild.es")
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    // Vacío lo quita.
+    let (s, _, _) = app.post("/profile/email", Some(&member), "email=").await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    // Al registrarse también se puede dar.
+    let (s, _, body) = app
+        .post(
+            "/register",
+            None,
+            "username=Nueva&password=nueva-larga-1&password2=nueva-larga-1&email=nueva%40guild.es",
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{body}");
+    let id = users::by_username(&app.db.read, "Nueva")
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    assert_eq!(
+        users::email(&app.db.read, id).await.unwrap().as_deref(),
+        Some("nueva@guild.es")
+    );
 }

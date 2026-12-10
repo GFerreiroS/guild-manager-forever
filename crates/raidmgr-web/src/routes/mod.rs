@@ -9,6 +9,7 @@ pub mod guild;
 pub mod home;
 pub mod live;
 pub mod me;
+pub mod password;
 pub mod plugins;
 pub mod rosters;
 pub mod v1;
@@ -28,6 +29,8 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/external/finish", get(auth::external_finish))
         .route("/auth/external/{editor}/{name}", get(auth::external_start))
         .route("/logout", post(auth::logout))
+        .route("/password/forgot", get(password::forgot_page).post(password::forgot))
+        .route("/password/reset/{token}", get(password::reset_page).post(password::reset))
         .route("/setup", get(home::setup))
         // Tiempo real
         .route("/live", get(live::stream))
@@ -69,6 +72,7 @@ pub fn routes() -> Router<AppState> {
         .route("/notifications/read", post(me::mark_read))
         .route("/profile", get(me::profile).post(me::save_profile))
         .route("/profile/password", post(me::change_password))
+        .route("/profile/email", post(me::set_email))
         .route("/profile/accounts/{editor}/{name}/unlink", post(me::unlink_account))
         .route("/profile/export", get(me::export))
         .route("/profile/delete", post(me::delete))
@@ -88,6 +92,7 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/admin/users", get(admin::users))
         .route("/admin/users/{id}", post(admin::decide_user))
+        .route("/admin/users/reset-link", post(admin::reset_link))
         .route("/admin/characters", get(admin::characters).post(admin::create_character))
         .route("/admin/characters/{id}/claim", post(admin::decide_claim))
         .route("/admin/characters/{id}/rank", post(admin::character_rank))

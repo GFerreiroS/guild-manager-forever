@@ -66,3 +66,8 @@ notif-event-moved = Der Raid von { $roster } wurde geändert: jetzt am { $starts
 notif-loan-request = { $character } wird für { $roster } am { $starts_at } ausgeliehen.
 notif-lineup-published = Aufstellung veröffentlicht: { $roster }, { $starts_at }.
 notif-plugin-disabled = Das Plugin { $plugin } wurde nach wiederholten Fehlern deaktiviert.
+
+## Recuperar la contraseña (D-98)
+err-bad-email = Die E-Mail ist ungültig.
+err-email-taken = Diese E-Mail wird schon von einem anderen Konto verwendet.
+err-reset-link-expired = Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.

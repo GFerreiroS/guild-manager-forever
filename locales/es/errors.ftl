@@ -66,3 +66,8 @@ notif-event-moved = Cambio en la raid de { $roster }: ahora el { $starts_at }.
 notif-loan-request = Piden prestado a { $character } para { $roster } el { $starts_at }.
 notif-lineup-published = Convocatoria publicada: { $roster }, { $starts_at }.
 notif-plugin-disabled = El plugin { $plugin } se ha desactivado por fallos seguidos.
+
+## Recuperar la contraseña (D-98)
+err-bad-email = El correo no es válido.
+err-email-taken = Ese correo ya lo usa otra cuenta.
+err-reset-link-expired = El enlace ha caducado o ya se usó. Pide otro.

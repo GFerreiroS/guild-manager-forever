@@ -23,7 +23,27 @@ pub struct Config {
     #[serde(default)]
     pub i18n: I18n,
     #[serde(default)]
+    pub backup: Backup,
+    #[serde(default)]
     pub log: Log,
+}
+
+/// Copia de seguridad diaria (D-99).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Backup {
+    pub dir: PathBuf,
+    /// Cuántas copias diarias se guardan (0 = sin copias).
+    pub keep: usize,
+}
+
+impl Default for Backup {
+    fn default() -> Self {
+        Self {
+            dir: "data/backups".into(),
+            keep: 14,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -115,6 +115,7 @@ async fn run(cfg: Config, secrets: Secrets) -> Result<()> {
         materialize_weeks: cfg.events.materialize_weeks,
         fallback_locale: cfg.i18n.fallback_locale.clone(),
         secret_key: secrets.secret_key,
+        backup_dir: (cfg.backup.keep > 0).then(|| cfg.backup.dir.clone()),
     };
     let state = AppState {
         db: db.clone(),
@@ -125,6 +126,8 @@ async fn run(cfg: Config, secrets: Secrets) -> Result<()> {
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let job_cfg = jobs::JobConfig {
+        backup_dir: cfg.backup.dir.clone(),
+        backup_keep: cfg.backup.keep,
         materialize_weeks: cfg.events.materialize_weeks,
         starting_soon_minutes: cfg.events.starting_soon_minutes,
         max_consecutive_failures: cfg.plugins.max_consecutive_failures,

@@ -43,6 +43,13 @@ memory_limit_mb = 64
 max_http_response_mb = 10
 max_consecutive_failures = 5
 
+# Copia de seguridad diaria de la base de datos (completa, sin parar el servidor).
+# Se guardan las últimas `keep`; 0 = sin copias. Para restaurar: parar el servidor y poner
+# la copia en lugar de data/raidmgr.db. Mejor si `dir` está en otro disco.
+[backup]
+dir = "data/backups"
+keep = 14
+
 [i18n]
 fallback_locale = "en"                      # el idioma por defecto de la guild se elige en la web
 

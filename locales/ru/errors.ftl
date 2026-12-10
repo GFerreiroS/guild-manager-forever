@@ -66,3 +66,8 @@ notif-event-moved = Рейд { $roster } перенесён: теперь { $sta
 notif-loan-request = { $character } просят взаймы для { $roster } на { $starts_at }.
 notif-lineup-published = Состав опубликован: { $roster }, { $starts_at }.
 notif-plugin-disabled = Плагин { $plugin } отключён после повторяющихся ошибок.
+
+## Recuperar la contraseña (D-98)
+err-bad-email = Неверный адрес почты.
+err-email-taken = Эта почта уже используется другим аккаунтом.
+err-reset-link-expired = Ссылка устарела или уже использована. Запросите новую.

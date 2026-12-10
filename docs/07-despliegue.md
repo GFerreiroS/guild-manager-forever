@@ -114,6 +114,8 @@ El core no usa Battle.net. El plugin se instala y lo configura el GM:
 
 ## Copias de seguridad
 
+**Diarias, sin hacer nada (D-99):** el servidor guarda cada día una copia completa en `data/backups/` (las últimas 14; se cambia en `[backup]` de `config.toml`). Mejor si esa carpeta está en otro disco, o cópiala de vez en cuando a otro sitio. Para restaurar: para el servidor, copia `data/backups/raidmgr-AAAA-MM-DD.db` encima de `data/raidmgr.db` y arráncalo.
+
 **Continuas con Litestream** (replica el WAL de SQLite a un almacenamiento S3 compatible o a otra máquina):
 
 ```yaml

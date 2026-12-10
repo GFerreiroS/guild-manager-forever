@@ -29,6 +29,26 @@ pub fn validate_username(username: &str) -> DomainResult<()> {
     Ok(())
 }
 
+/// Correo: se guarda sin espacios alrededor. Comprobación sencilla (algo@algo.algo, sin espacios);
+/// la de verdad es que llegue el correo.
+pub fn normalize_email(email: &str) -> DomainResult<String> {
+    let e = email.trim();
+    let ok = e.len() <= 254
+        && !e.chars().any(|c| c.is_whitespace() || c.is_control())
+        && e.split_once('@').is_some_and(|(local, domain)| {
+            !local.is_empty()
+                && !domain.contains('@')
+                && domain.contains('.')
+                && !domain.starts_with('.')
+                && !domain.ends_with('.')
+        });
+    if ok {
+        Ok(e.to_owned())
+    } else {
+        Err(DomainError::BadEmail)
+    }
+}
+
 /// Contraseña: 10-128 caracteres. Sin reglas de composición (NIST 800-63B).
 pub fn validate_password(password: &str) -> DomainResult<()> {
     let n = password.chars().count();
@@ -76,6 +96,26 @@ mod tests {
             );
         }
         assert_eq!(username_key(" Gabriel "), "gabriel");
+    }
+
+    #[test]
+    fn emails() {
+        assert_eq!(
+            normalize_email(" ana@guild.es ").as_deref(),
+            Ok("ana@guild.es")
+        );
+        for bad in [
+            "",
+            "ana",
+            "ana@",
+            "@guild.es",
+            "ana@guild",
+            "a b@guild.es",
+            "a@b@c.es",
+            "ana@.es",
+        ] {
+            assert_eq!(normalize_email(bad), Err(DomainError::BadEmail), "{bad}");
+        }
     }
 
     #[test]

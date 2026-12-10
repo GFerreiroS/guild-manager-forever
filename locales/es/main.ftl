@@ -381,3 +381,35 @@ perm-plugin-reset = Volver a abrirlo a todos
 perm-plugin-reset-confirm = ¿Volver a dejar este plugin a la vista y en uso de todos los rangos?
 perm-plugin-who = Quién puede verlo y usarlo
 perm-plugin-who-help = Qué rangos ven sus paneles y pulsan sus botones.
+
+## Recuperar la contraseña (D-98)
+login-forgot = ¿Has olvidado la contraseña?
+pw-forgot-title = Recuperar la contraseña
+pw-forgot-intro = Escribe tu usuario o tu correo y te mandaremos un enlace para poner una contraseña nueva.
+pw-forgot-field = Usuario o correo
+pw-forgot-submit = Enviar el enlace
+pw-forgot-no-email = Pide a un oficial de la guild que te dé un enlace para poner una contraseña nueva.
+pw-forgot-sent = Si la cuenta tiene un correo guardado, te llegará un enlace en unos minutos. Mira también en la carpeta de spam. Si no te llega, pide a un oficial de la guild que te dé uno.
+pw-reset-title = Contraseña nueva
+pw-reset-intro = Escribe tu contraseña nueva dos veces.
+pw-reset-submit = Guardar y entrar
+pw-reset-again = Pedir otro enlace
+email-reset-subject = Cambiar tu contraseña de Raid Manager
+email-reset-hello = Hola, { $name }:
+email-reset-body = Para poner una contraseña nueva, pulsa el botón. El enlace vale 1 hora y solo se puede usar una vez.
+email-reset-button = Poner una contraseña nueva
+email-reset-ignore = Si no lo has pedido tú, ignora este correo: tu contraseña no cambia.
+profile-email = Correo
+profile-email-help = Solo para recuperar la contraseña si la olvidas. No lo ve nadie más.
+register-email = Correo (opcional)
+users-reset = Cambiar la contraseña de alguien
+users-reset-help = Para quien la ha olvidado y no tiene correo: crea un enlace y pásaselo por WhatsApp o Discord.
+users-reset-who = Persona
+users-reset-create = Crear enlace
+users-reset-link = Enlace para { $name }
+users-reset-link-help = Pásaselo a esa persona. Vale 24 horas y solo una vez. Si creas otro, este deja de valer.
+
+## Copia de seguridad (D-99)
+admin-backup = Copia de seguridad
+admin-backup-last = Se hace sola cada día. Última:
+admin-backup-none = Se hace sola cada día. Aún no hay ninguna.

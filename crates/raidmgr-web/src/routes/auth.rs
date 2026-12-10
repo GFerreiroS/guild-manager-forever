@@ -13,7 +13,7 @@ use axum::response::{Html, IntoResponse, Redirect, Response};
 use raidmgr_db::users::User;
 use raidmgr_db::{Actor, external_login, sessions, users};
 use raidmgr_domain::account::{
-    username_from_display, username_key, validate_password, validate_username,
+    normalize_email, username_from_display, username_key, validate_password, validate_username,
 };
 use raidmgr_domain::{AccountStatus, DomainError};
 use serde::Deserialize;
@@ -44,6 +44,7 @@ struct LoginPage {
     mode: Mode,
     providers: Vec<(String, String)>,
     username: String,
+    email: String,
     error: Option<String>,
 }
 
@@ -63,7 +64,7 @@ impl LoginPage {
 }
 
 /// Idioma sin sesión: cookie `rm_lang` → `Accept-Language` → el de reserva.
-fn lang(st: &AppState, headers: &HeaderMap) -> Tr {
+pub(crate) fn lang(st: &AppState, headers: &HeaderMap) -> Tr {
     if let Some(l) = cookie(headers, "rm_lang").filter(|l| !l.is_empty()) {
         return Tr::new(&l);
     }
@@ -82,6 +83,17 @@ fn page(
     username: &str,
     error: Option<&DomainError>,
 ) -> AppResult<Response> {
+    page_with_email(st, headers, mode, username, "", error)
+}
+
+fn page_with_email(
+    st: &AppState,
+    headers: &HeaderMap,
+    mode: Mode,
+    username: &str,
+    email: &str,
+    error: Option<&DomainError>,
+) -> AppResult<Response> {
     let tr = lang(st, headers);
     let status = error.map_or(StatusCode::OK, |e| {
         StatusCode::from_u16(e.http_status()).unwrap_or(StatusCode::UNPROCESSABLE_ENTITY)
@@ -93,6 +105,7 @@ fn page(
         mode,
         providers: st.host.identity_providers(),
         username: username.to_owned(),
+        email: email.to_owned(),
     };
     Ok((status, Html(page.render()?)).into_response())
 }
@@ -175,6 +188,8 @@ pub struct RegisterForm {
     username: String,
     password: String,
     password2: String,
+    #[serde(default)]
+    email: String,
 }
 
 pub async fn register(
@@ -183,6 +198,7 @@ pub async fn register(
     Form(f): Form<RegisterForm>,
 ) -> AppResult<Response> {
     let username = f.username.trim().to_owned();
+    let email = f.email.trim().to_owned();
     let checks = validate_username(&username)
         .and_then(|()| validate_password(&f.password))
         .and_then(|()| {
@@ -191,9 +207,16 @@ pub async fn register(
             } else {
                 Err(DomainError::PasswordMismatch)
             }
+        })
+        .and_then(|()| {
+            if email.is_empty() {
+                Ok(())
+            } else {
+                normalize_email(&email).map(|_| ())
+            }
         });
     if let Err(e) = checks {
-        return page(&st, &headers, Mode::Register, &username, Some(&e));
+        return page_with_email(&st, &headers, Mode::Register, &username, &email, Some(&e));
     }
     if users::username_taken(&st.db.read, &username).await? {
         return page(
@@ -217,10 +240,19 @@ pub async fn register(
     let user = match users::register(&mut tx, &username, Some(&hash), status, "password").await {
         Ok(u) => u,
         Err(raidmgr_db::DbError::Domain(e)) => {
-            return page(&st, &headers, Mode::Register, &username, Some(&e));
+            return page_with_email(&st, &headers, Mode::Register, &username, &email, Some(&e));
         }
         Err(e) => return Err(e.into()),
     };
+    if !email.is_empty() {
+        match users::set_email(&mut tx, user.id, Some(&email)).await {
+            Ok(()) => {}
+            Err(raidmgr_db::DbError::Domain(e)) => {
+                return page_with_email(&st, &headers, Mode::Register, &username, &email, Some(&e));
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
     tx.commit(&st.db).await?;
     tracing::info!(user_id = user.id, developer, "cuenta registrada");
     if developer {
@@ -248,6 +280,12 @@ fn add_cookie(r: &mut Response, c: &str) -> AppResult<()> {
         HeaderValue::from_str(c).map_err(|e| AppError::Internal(e.to_string()))?,
     );
     Ok(())
+}
+
+/// Audita el login y abre una sesión (p. ej. tras poner una contraseña nueva con un enlace).
+pub(crate) async fn login_and_go(st: &AppState, user_id: i64, to: &str) -> AppResult<Response> {
+    record_login(st, user_id, "password-reset").await?;
+    session_response(st, user_id, to).await
 }
 
 async fn session_response(st: &AppState, user_id: i64, to: &str) -> AppResult<Response> {

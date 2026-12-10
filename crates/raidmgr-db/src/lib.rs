@@ -6,6 +6,7 @@
 //!   todo en la misma transacción. Tras el commit se avisa a SSE y al repartidor del outbox.
 
 pub mod audit;
+pub mod backup;
 pub mod characters;
 pub mod error;
 pub mod events;
@@ -15,6 +16,7 @@ pub mod instances;
 pub mod lineup;
 pub mod notifications;
 pub mod outbox;
+pub mod password_reset;
 pub mod permissions;
 pub mod plugins;
 pub mod principal;

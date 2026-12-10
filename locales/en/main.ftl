@@ -381,3 +381,35 @@ perm-plugin-reset = Open it to everyone again
 perm-plugin-reset-confirm = Let every rank see and use this plugin again?
 perm-plugin-who = Who can see and use it
 perm-plugin-who-help = Which ranks see its panels and press its buttons.
+
+## Recuperar la contraseña (D-98)
+login-forgot = Forgot your password?
+pw-forgot-title = Recover your password
+pw-forgot-intro = Enter your username or email and we'll send you a link to set a new password.
+pw-forgot-field = Username or email
+pw-forgot-submit = Send the link
+pw-forgot-no-email = Ask a guild officer for a link to set a new password.
+pw-forgot-sent = If the account has an email saved, a link will arrive in a few minutes. Check your spam folder too. If it doesn't arrive, ask a guild officer for one.
+pw-reset-title = New password
+pw-reset-intro = Type your new password twice.
+pw-reset-submit = Save and sign in
+pw-reset-again = Ask for another link
+email-reset-subject = Change your Raid Manager password
+email-reset-hello = Hi { $name },
+email-reset-body = To set a new password, press the button. The link is valid for 1 hour and can only be used once.
+email-reset-button = Set a new password
+email-reset-ignore = If you didn't ask for this, ignore this email: your password won't change.
+profile-email = Email
+profile-email-help = Only to recover your password if you forget it. Nobody else sees it.
+register-email = Email (optional)
+users-reset = Reset someone's password
+users-reset-help = For someone who forgot it and has no email: create a link and send it via WhatsApp or Discord.
+users-reset-who = Person
+users-reset-create = Create link
+users-reset-link = Link for { $name }
+users-reset-link-help = Send it to that person. It's valid for 24 hours and only once. If you create another, this one stops working.
+
+## Copia de seguridad (D-99)
+admin-backup = Backup
+admin-backup-last = Made automatically every day. Last:
+admin-backup-none = Made automatically every day. None yet.
