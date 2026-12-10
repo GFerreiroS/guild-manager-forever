@@ -7,6 +7,8 @@
   <div class="stat"><span class="tile-icon ti-gray">{{ p.icon("question")|safe }}</span><span><b>{{ total - claimed }}</b><small>{{ p.t("guild-stat-unclaimed") }}</small></span></div>
 </div>
 
+{% include "panels.html" %}
+
 <form method="get" action="/guild" class="guild-filter">
   <span class="searchbar">{{ p.icon("search")|safe }}<input name="q" value="{{ q }}" type="search" placeholder="{{ p.t("guild-search") }}" aria-label="{{ p.t("guild-search") }}" autocomplete="off"></span>
   <fieldset class="class-filter">

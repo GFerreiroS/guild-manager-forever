@@ -176,7 +176,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 
 | Plugin | Fase | Qué hace |
 |---|---|---|
-| `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con panel en Administración → Guild. **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas, reclamo automático (D-72). Código en `plugins-official/blizzard-forever`. Ver `11-forever-referencia.md`. |
+| `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con panel en la pestaña Guild y en Administración → Guild; el botón espera 5 min entre sincronizaciones y no admite dos a la vez (D-95). **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas, reclamo automático (D-72). Código en `plugins-official/blizzard-forever`. Ver `11-forever-referencia.md`. |
 | `raidmgr/warcraftlogs` | F2 | Lockouts por boss desde los reports de `forever.warcraftlogs.com`, mostrados como badge "lockout" en la convocatoria. No marca ausencias (decidido). |
 | `raidmgr/discord` | F2 | Avisos (convocatoria publicada, préstamos, eventos que empiezan), comandos por interacciones HTTP, vinculación de usuarios. |
 | BIS | F4 | Listas de BIS por clase; badges en la convocatoria. Necesita una fuente de datos de items distinta de la API de Blizzard (falta casi la mitad de los items de Forever). |

@@ -1,5 +1,7 @@
 //! Pestaña Guild: todos los pjs que siguen en la guild, agrupados por rango, con filtro de clase
 //! y búsqueda por nombre. La ve cualquier usuario con sesión (como la ficha de un pj).
+//! Arriba, los paneles de plugins del hueco `guild-page` (p. ej. Battle.net con "Sincronizar
+//! ahora"), filtrados por los permisos de cada plugin (D-94).
 
 use std::collections::BTreeMap;
 
@@ -9,6 +11,7 @@ use axum::response::Html;
 use raidmgr_db::characters::{self, Character};
 use raidmgr_db::guild;
 use raidmgr_domain::permissions::Action;
+use raidmgr_plugin_host::{PanelView, Slot};
 use serde::Deserialize;
 
 use crate::AppState;
@@ -42,6 +45,8 @@ struct GuildPage {
     shown: usize,
     class: Option<i64>,
     q: String,
+    panels: Vec<PanelView>,
+    back: &'static str,
 }
 
 /// ¿Coincide el pj con la búsqueda? Por nombre, apellido o "nombre apellido", sin mayúsculas.
@@ -116,6 +121,17 @@ pub async fn list(
         shown,
         class,
         q: gq.q,
+        panels: st
+            .host
+            .panels_for(
+                Slot::GuildPage,
+                1,
+                Some(ctx.viewer_id()),
+                ctx.tr.lang,
+                &|id| ctx.p.can_plugin(id, false),
+            )
+            .await,
+        back: "/guild",
     };
     Ok(Html(page.render()?))
 }

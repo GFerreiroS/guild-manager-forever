@@ -136,7 +136,10 @@ async fn sync_without_secrets_is_not_a_failure_and_the_panel_says_why() {
     // "Sincronizar ahora" deja la petición; la tarea de cada minuto la atiende.
     t.action("sync", None, None).await.unwrap();
     let p = format!("{:?}", t.render(Slot::GuildPage, 1, "es").await.unwrap());
-    assert!(p.contains("Sincronización pedida"), "{p}");
+    assert!(p.contains("Sincronización en marcha"), "{p}");
+    assert!(!p.contains("Sincronizar ahora"), "{p}");
+    // Pulsar otra vez mientras está pedida no falla ni pide otra.
+    t.action("sync", None, None).await.unwrap();
     t.job("sync-requested").await.unwrap();
     let p = format!("{:?}", t.render(Slot::GuildPage, 1, "es").await.unwrap());
     assert!(p.contains("Sincronizar ahora"), "{p}");

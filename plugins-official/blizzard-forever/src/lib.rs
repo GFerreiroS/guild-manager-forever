@@ -41,6 +41,38 @@ const PORTRAITS_REFRESH_MS: i64 = 24 * 60 * 60 * 1000;
 const PORTRAITS_RETRY_MS: i64 = 60 * 60 * 1000;
 /// Margen dentro de los 30 s que tiene una tarea.
 const PORTRAITS_BUDGET_MS: i64 = 20_000;
+/// Tras una sincronización (manual o automática) el botón espera 5 min: no saturar la API.
+const SYNC_COOLDOWN_MS: i64 = 5 * 60 * 1000;
+
+/// Por qué no se puede pulsar "Sincronizar ahora".
+#[derive(Debug, PartialEq, Eq)]
+enum SyncBlock {
+    /// Ya hay una pedida y aún no ha terminado (vale para todos, no solo para quien la pidió).
+    Pending,
+    /// Se acaba de sincronizar: quedan estos milisegundos.
+    Cooldown(i64),
+}
+
+/// ¿Se puede pedir una sincronización ahora? Una pasada sin secretos o sin slug no llamó a
+/// Battle.net, así que no cuenta para la espera.
+fn sync_block(requested: bool, last: Option<&Status>, now: i64) -> Option<SyncBlock> {
+    if requested {
+        return Some(SyncBlock::Pending);
+    }
+    let last =
+        last.filter(|s| !matches!(s.error.as_deref(), Some("missing-secrets" | "missing-slug")))?;
+    let left = last.at_ms + SYNC_COOLDOWN_MS - now;
+    (left > 0).then_some(SyncBlock::Cooldown(left))
+}
+
+fn current_sync_block() -> Result<Option<SyncBlock>, PluginError> {
+    let requested = kv::get(KV_REQUESTED)?.is_some();
+    Ok(sync_block(
+        requested,
+        kv_json::<Status>(KV_STATUS).as_ref(),
+        now_ms(),
+    ))
+}
 
 /// Resultado de la última sincronización (se enseña en el panel de la guild).
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -636,18 +668,40 @@ fn panel(locale: &str) -> Result<Panel, PluginError> {
             }]));
         }
     }
-    if kv::get(KV_REQUESTED)?.is_some() {
-        components.push(Component::Badge(BadgeLevel::Info.badge(&t(
-            "Sincronización pedida: empieza en menos de un minuto",
-            "Sync requested: it starts within a minute",
-        ))));
-    } else {
-        components.push(Component::Button(ActionButton {
+    match current_sync_block()? {
+        Some(SyncBlock::Pending) => {
+            components.push(Component::Badge(BadgeLevel::Info.badge(&t(
+                "Sincronización en marcha: empieza en menos de un minuto",
+                "Sync in progress: it starts within a minute",
+            ))));
+        }
+        Some(SyncBlock::Cooldown(left)) => {
+            let min = (left + 59_999) / 60_000;
+            let when = if es {
+                if min == 1 {
+                    "1 minuto".to_owned()
+                } else {
+                    format!("{min} minutos")
+                }
+            } else if min == 1 {
+                "1 minute".to_owned()
+            } else {
+                format!("{min} minutes")
+            };
+            components.push(Component::Badge(BadgeLevel::Info.badge(&format!(
+                "{} {when}",
+                t(
+                    "Recién sincronizado. Se podrá volver a sincronizar en",
+                    "Just synced. You can sync again in",
+                )
+            ))));
+        }
+        None => components.push(Component::Button(ActionButton {
             label: t("Sincronizar ahora", "Sync now"),
             action_id: "sync".into(),
             payload_json: None,
             confirm: None,
-        }));
+        })),
     }
     Ok(Panel {
         title: "Battle.net".into(),
@@ -715,7 +769,12 @@ impl Guest for BlizzardForever {
     ) -> Result<(), PluginError> {
         match action_id.as_str() {
             // La sincronización tarda más de lo que permite una acción: se deja pedida.
-            "sync" => kv::set(KV_REQUESTED, b"1"),
+            // Si ya hay una pedida o está en la espera de 5 min, no se hace nada (dos personas
+            // pueden pulsar a la vez; no es un fallo del plugin).
+            "sync" => match current_sync_block()? {
+                Some(_) => Ok(()),
+                None => kv::set(KV_REQUESTED, b"1"),
+            },
             other => Err(PluginError::Invalid(other.to_owned())),
         }
     }
@@ -729,7 +788,42 @@ raidmgr_plugin_sdk::export_plugin!(BlizzardForever with_types_in raidmgr_plugin_
 
 #[cfg(test)]
 mod tests {
-    use super::fmt_utc;
+    use super::{SYNC_COOLDOWN_MS, Status, SyncBlock, fmt_utc, sync_block};
+
+    fn at(ms: i64, error: Option<&str>) -> Status {
+        Status {
+            at_ms: ms,
+            error: error.map(str::to_owned),
+            ..Status::default()
+        }
+    }
+
+    #[test]
+    fn sync_button_waits_for_pending_and_cooldown() {
+        let now = 10 * SYNC_COOLDOWN_MS;
+        // Nunca sincronizado: se puede.
+        assert_eq!(sync_block(false, None, now), None);
+        // Ya pedida: nadie puede pedir otra.
+        assert_eq!(sync_block(true, None, now), Some(SyncBlock::Pending));
+        // Hace 1 min: quedan 4.
+        let one_min = 60_000;
+        assert_eq!(
+            sync_block(false, Some(&at(now - one_min, None)), now),
+            Some(SyncBlock::Cooldown(SYNC_COOLDOWN_MS - one_min))
+        );
+        // Un fallo de Battle.net también cuenta (sí se llamó a la API).
+        assert!(sync_block(false, Some(&at(now - one_min, Some("Http"))), now).is_some());
+        // Pasados los 5 min: se puede.
+        assert_eq!(
+            sync_block(false, Some(&at(now - SYNC_COOLDOWN_MS, None)), now),
+            None
+        );
+        // Sin secretos no se llamó a la API: no hay espera.
+        assert_eq!(
+            sync_block(false, Some(&at(now, Some("missing-secrets"))), now),
+            None
+        );
+    }
 
     #[test]
     fn formats_utc_dates() {
