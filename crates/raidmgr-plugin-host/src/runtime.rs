@@ -97,8 +97,17 @@ pub(crate) struct Loaded {
     pub component: Component,
     pub enabled: AtomicBool,
     pub instance: Mutex<Option<Live>>,
+    /// Segunda instancia solo para pintar paneles: una página nunca espera a que acabe una
+    /// tarea larga del plugin (sincronizar, imágenes). El estado del plugin vive en la base de
+    /// datos (kv, datos), así que las dos ven lo mismo.
+    pub render: Mutex<Option<Live>>,
     pub texts: crate::texts::Texts,
+    /// Último panel pintado por hueco, entidad, usuario e idioma: se enseña mientras el plugin
+    /// está ocupado (p. ej. sincronizando), para que la página no espere ni se quede sin él.
+    pub last_panels: Mutex<std::collections::HashMap<PanelKey, (Instant, crate::PanelView)>>,
 }
+
+pub(crate) type PanelKey = (&'static str, i64, Option<i64>, String);
 
 pub(crate) struct Live {
     store: Store<State>,
@@ -286,7 +295,9 @@ impl Shared {
             component,
             enabled: AtomicBool::new(enabled),
             instance: Mutex::new(None),
+            render: Mutex::new(None),
             texts,
+            last_panels: Mutex::new(std::collections::HashMap::new()),
         });
         if let Ok(mut m) = self.plugins.write() {
             m.insert(id.clone(), loaded);
@@ -302,39 +313,74 @@ impl Shared {
         depth: u32,
         f: impl FnOnce(&mut Store<State>, &Plugin) -> wasmtime::Result<Result<R, wit::PluginError>>,
     ) -> Result<R, CallError> {
-        self.call_with(id, timeout, depth, true, f)
+        self.call_with(id, timeout, timeout, depth, true, f)
+    }
+
+    /// Pinta un panel con la instancia de pintar ([`Loaded::render`]). No avisa a la web.
+    pub fn call_render<R>(
+        self: &Arc<Self>,
+        id: &str,
+        timeout: Duration,
+        lock_wait: Duration,
+        f: impl FnOnce(&mut Store<State>, &Plugin) -> wasmtime::Result<Result<R, wit::PluginError>>,
+    ) -> Result<R, CallError> {
+        let loaded = self.get(id).ok_or(CallError::Unavailable)?;
+        self.run_on(&loaded, &loaded.render, (timeout, lock_wait), 0, false, f)
     }
 
     /// Como [`Self::call`]; con `notify = false` no avisa a la web aunque el plugin escriba
     /// (pintar un panel no debe provocar otro repintado).
+    /// `lock_wait` es cuánto se espera si el plugin está ocupado con otra llamada; pasado ese
+    /// tiempo devuelve [`CallError::Busy`], que no cuenta como fallo.
     pub fn call_with<R>(
         self: &Arc<Self>,
         id: &str,
         timeout: Duration,
+        lock_wait: Duration,
         depth: u32,
         notify: bool,
         f: impl FnOnce(&mut Store<State>, &Plugin) -> wasmtime::Result<Result<R, wit::PluginError>>,
     ) -> Result<R, CallError> {
         let loaded = self.get(id).ok_or(CallError::Unavailable)?;
+        self.run_on(
+            &loaded,
+            &loaded.instance,
+            (timeout, lock_wait),
+            depth,
+            notify,
+            f,
+        )
+    }
+
+    /// `limits`: (tiempo máximo de la llamada, espera si la instancia está ocupada).
+    fn run_on<R>(
+        self: &Arc<Self>,
+        loaded: &Loaded,
+        slot: &Mutex<Option<Live>>,
+        (timeout, lock_wait): (Duration, Duration),
+        depth: u32,
+        notify: bool,
+        f: impl FnOnce(&mut Store<State>, &Plugin) -> wasmtime::Result<Result<R, wit::PluginError>>,
+    ) -> Result<R, CallError> {
         if !loaded.enabled.load(Ordering::Relaxed) {
             return Err(CallError::Unavailable);
         }
         // try_lock con espera acotada: evita bloqueos mutuos en llamadas entre plugins.
         let start = Instant::now();
         let mut guard = loop {
-            match loaded.instance.try_lock() {
+            match slot.try_lock() {
                 Ok(g) => break g,
                 Err(std::sync::TryLockError::Poisoned(p)) => break p.into_inner(),
                 Err(std::sync::TryLockError::WouldBlock) => {
-                    if start.elapsed() > timeout {
-                        return Err(CallError::Failed("plugin ocupado".into()));
+                    if start.elapsed() > lock_wait {
+                        return Err(CallError::Busy);
                     }
                     std::thread::sleep(Duration::from_millis(5));
                 }
             }
         };
         if guard.is_none() {
-            *guard = Some(self.instantiate(&loaded, depth)?);
+            *guard = Some(self.instantiate(loaded, depth)?);
         }
         let Some(live) = guard.as_mut() else {
             return Err(CallError::Unavailable);
@@ -494,11 +540,12 @@ pub(crate) fn wit_slot(slot: crate::Slot) -> wui::Slot {
         crate::Slot::EventPage => wui::Slot::EventPage,
         crate::Slot::LineupRow => wui::Slot::LineupRow,
         crate::Slot::PluginAdmin => wui::Slot::PluginAdmin,
+        crate::Slot::GuildActions => wui::Slot::GuildActions,
     }
 }
 
 pub(crate) fn panel_view(plugin_id: &str, p: wui::Panel) -> PanelView {
-    use crate::view::{BadgeLevel, Component as C, safe_link};
+    use crate::view::{BadgeLevel, ButtonState, Component as C, safe_link};
     let level = |l: wui::BadgeLevel| match l {
         wui::BadgeLevel::Info => BadgeLevel::Info,
         wui::BadgeLevel::Ok => BadgeLevel::Ok,
@@ -539,6 +586,12 @@ pub(crate) fn panel_view(plugin_id: &str, p: wui::Panel) -> PanelView {
                     action_id: b.action_id,
                     payload_json: b.payload_json,
                     confirm: b.confirm,
+                    state: match b.state {
+                        wui::ButtonState::Ready => ButtonState::Ready,
+                        wui::ButtonState::Busy => ButtonState::Busy,
+                        // Tope: un día (un plugin no puede bloquear un botón para siempre).
+                        wui::ButtonState::Wait(s) => ButtonState::Wait(s.min(86_400)),
+                    },
                 },
             })
         })

@@ -30,6 +30,11 @@ struct BlizzardForever;
 const KV_STATUS: &str = "status";
 const KV_TOKEN: &str = "app-token";
 const KV_REQUESTED: &str = "requested";
+/// Hay una sincronización en marcha desde este instante (ms). La página se pinta con otra
+/// instancia del plugin mientras tanto y así sabe que tiene que girar.
+const KV_RUNNING: &str = "running";
+/// Una marca de "en marcha" más vieja que esto es de una pasada que se cortó: no cuenta.
+const RUNNING_STALE_MS: i64 = 2 * 60 * 1000;
 const KV_PORTRAITS: &str = "portraits";
 /// Cuándo se miró por última vez cada pj (id → ms).
 const KV_PORTRAITS_CHECKED: &str = "portraits-checked";
@@ -55,8 +60,14 @@ enum SyncBlock {
 
 /// ¿Se puede pedir una sincronización ahora? Una pasada sin secretos o sin slug no llamó a
 /// Battle.net, así que no cuenta para la espera.
-fn sync_block(requested: bool, last: Option<&Status>, now: i64) -> Option<SyncBlock> {
-    if requested {
+fn sync_block(
+    requested: bool,
+    running_since: Option<i64>,
+    last: Option<&Status>,
+    now: i64,
+) -> Option<SyncBlock> {
+    let running = running_since.is_some_and(|t| now - t < RUNNING_STALE_MS);
+    if requested || running {
         return Some(SyncBlock::Pending);
     }
     let last =
@@ -69,6 +80,7 @@ fn current_sync_block() -> Result<Option<SyncBlock>, PluginError> {
     let requested = kv::get(KV_REQUESTED)?.is_some();
     Ok(sync_block(
         requested,
+        kv_json::<i64>(KV_RUNNING),
         kv_json::<Status>(KV_STATUS).as_ref(),
         now_ms(),
     ))
@@ -331,7 +343,16 @@ fn sync() -> Result<Status, PluginError> {
     Ok(st)
 }
 
+/// Sincroniza dejando la marca de "en marcha" mientras dura (también la de cada hora).
 fn run_sync() -> Result<(), PluginError> {
+    kv_put(KV_RUNNING, &now_ms())?;
+    kv::delete(KV_REQUESTED)?;
+    let res = sync_and_record();
+    kv::delete(KV_RUNNING)?;
+    res
+}
+
+fn sync_and_record() -> Result<(), PluginError> {
     let st = match sync() {
         Ok(st) => st,
         Err(e) => {
@@ -668,64 +689,41 @@ fn panel(locale: &str) -> Result<Panel, PluginError> {
             }]));
         }
     }
-    components.extend(sync_controls(es)?);
+    components.push(sync_button(es)?);
     Ok(Panel {
         title: "Battle.net".into(),
         components,
     })
 }
 
-/// El botón "Sincronizar ahora" o, si no se puede pulsar, por qué (en una frase).
-fn sync_controls(es: bool) -> Result<Vec<Component>, PluginError> {
-    let t = |a: &str, b: &str| if es { a.to_owned() } else { b.to_owned() };
-    let mut out = Vec::new();
-    match current_sync_block()? {
-        Some(SyncBlock::Pending) => {
-            out.push(Component::Badge(BadgeLevel::Info.badge(&t(
-                "Sincronizando con Battle.net: tarda menos de un minuto",
-                "Syncing with Battle.net: it takes less than a minute",
-            ))));
-        }
+/// El botón "Sincronizar ahora". Si ya hay una pedida, gira; tras sincronizar, espera 5 min
+/// (desactivado, con la cuenta atrás que pinta el core). Sin explicaciones (D-96, D-97).
+fn sync_button(es: bool) -> Result<Component, PluginError> {
+    let state = match current_sync_block()? {
+        Some(SyncBlock::Pending) => ButtonState::Busy,
         Some(SyncBlock::Cooldown(left)) => {
-            let min = (left + 59_999) / 60_000;
-            let when = if es {
-                if min == 1 {
-                    "1 minuto".to_owned()
-                } else {
-                    format!("{min} minutos")
-                }
-            } else if min == 1 {
-                "1 minute".to_owned()
-            } else {
-                format!("{min} minutes")
-            };
-            out.push(Component::Badge(BadgeLevel::Info.badge(&format!(
-                "{} {when}",
-                t(
-                    "Lista recién actualizada. Podrás volver a sincronizar en",
-                    "List just updated. You can sync again in",
-                )
-            ))));
+            ButtonState::Wait(u32::try_from((left + 999) / 1000).unwrap_or(u32::MAX))
         }
-        None => out.push(Component::Button(ActionButton {
-            label: t("Sincronizar ahora", "Sync now"),
-            action_id: "sync".into(),
-            payload_json: None,
-            confirm: None,
-        })),
-    }
-    Ok(out)
+        None => ButtonState::Ready,
+    };
+    Ok(Component::Button(ActionButton {
+        label: if es { "Sincronizar ahora" } else { "Sync now" }.into(),
+        action_id: "sync".into(),
+        payload_json: None,
+        confirm: None,
+        state,
+    }))
 }
 
-/// Panel de la pestaña Guild, que ve todo el mundo: solo el botón (D-96). Si el plugin aún no
-/// está configurado no enseña nada; eso es cosa del GM y lo ve en la página del plugin.
-fn guild_panel(locale: &str) -> Result<Option<Panel>, PluginError> {
+/// Botón de la cabecera de la pestaña Guild, que ve todo el mundo. Si el plugin aún no está
+/// configurado no enseña nada; eso es cosa del GM y lo ve en la página del plugin.
+fn guild_actions(locale: &str) -> Result<Option<Panel>, PluginError> {
     if credentials()?.is_none() || domain_read::get_guild()?.slug.trim().is_empty() {
         return Ok(None);
     }
     Ok(Some(Panel {
         title: "Battle.net".into(),
-        components: sync_controls(locale == "es")?,
+        components: vec![sync_button(locale == "es")?],
     }))
 }
 
@@ -759,7 +757,6 @@ impl Guest for BlizzardForever {
                 if kv::get(KV_REQUESTED)?.is_none() {
                     return Ok(());
                 }
-                kv::delete(KV_REQUESTED)?;
                 run_sync()
             }
             other => Err(PluginError::Invalid(format!("tarea desconocida: {other}"))),
@@ -777,7 +774,7 @@ impl Guest for BlizzardForever {
 
     fn render_panel(context: RenderContext) -> Result<Option<Panel>, PluginError> {
         match context.slot {
-            Slot::GuildPage => guild_panel(&context.locale),
+            Slot::GuildActions => guild_actions(&context.locale),
             // El detalle (cifras, errores, cómo configurarlo) solo en Administración → Plugins.
             Slot::PluginAdmin => panel(&context.locale).map(Some),
             _ => Ok(None),
@@ -810,7 +807,7 @@ raidmgr_plugin_sdk::export_plugin!(BlizzardForever with_types_in raidmgr_plugin_
 
 #[cfg(test)]
 mod tests {
-    use super::{SYNC_COOLDOWN_MS, Status, SyncBlock, fmt_utc, sync_block};
+    use super::{RUNNING_STALE_MS, SYNC_COOLDOWN_MS, Status, SyncBlock, fmt_utc, sync_block};
 
     fn at(ms: i64, error: Option<&str>) -> Status {
         Status {
@@ -824,25 +821,35 @@ mod tests {
     fn sync_button_waits_for_pending_and_cooldown() {
         let now = 10 * SYNC_COOLDOWN_MS;
         // Nunca sincronizado: se puede.
-        assert_eq!(sync_block(false, None, now), None);
+        assert_eq!(sync_block(false, None, None, now), None);
         // Ya pedida: nadie puede pedir otra.
-        assert_eq!(sync_block(true, None, now), Some(SyncBlock::Pending));
+        assert_eq!(sync_block(true, None, None, now), Some(SyncBlock::Pending));
+        // En marcha (también la automática): gira.
+        assert_eq!(
+            sync_block(false, Some(now - 5_000), None, now),
+            Some(SyncBlock::Pending)
+        );
+        // Una marca vieja es de una pasada que se cortó: no bloquea.
+        assert_eq!(
+            sync_block(false, Some(now - RUNNING_STALE_MS), None, now),
+            None
+        );
         // Hace 1 min: quedan 4.
         let one_min = 60_000;
         assert_eq!(
-            sync_block(false, Some(&at(now - one_min, None)), now),
+            sync_block(false, None, Some(&at(now - one_min, None)), now),
             Some(SyncBlock::Cooldown(SYNC_COOLDOWN_MS - one_min))
         );
         // Un fallo de Battle.net también cuenta (sí se llamó a la API).
-        assert!(sync_block(false, Some(&at(now - one_min, Some("Http"))), now).is_some());
+        assert!(sync_block(false, None, Some(&at(now - one_min, Some("Http"))), now).is_some());
         // Pasados los 5 min: se puede.
         assert_eq!(
-            sync_block(false, Some(&at(now - SYNC_COOLDOWN_MS, None)), now),
+            sync_block(false, None, Some(&at(now - SYNC_COOLDOWN_MS, None)), now),
             None
         );
         // Sin secretos no se llamó a la API: no hay espera.
         assert_eq!(
-            sync_block(false, Some(&at(now, Some("missing-secrets"))), now),
+            sync_block(false, None, Some(&at(now, Some("missing-secrets"))), now),
             None
         );
     }

@@ -331,7 +331,9 @@ pub async fn action(
         .await
     {
         Ok(()) => {}
-        Err(CallError::Unavailable) => return Err(DomainError::PluginUnavailable.into()),
+        Err(CallError::Unavailable | CallError::Busy) => {
+            return Err(DomainError::PluginUnavailable.into());
+        }
         Err(CallError::Failed(e)) => {
             tracing::warn!(plugin = %id, error = %e, "acción de plugin fallida");
             return Err(DomainError::PluginFailed.into());
@@ -384,6 +386,7 @@ pub async fn hook(
             resp
         }
         Err(CallError::Unavailable) => StatusCode::NOT_FOUND.into_response(),
+        Err(CallError::Busy) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
         Err(CallError::Failed(e)) => {
             tracing::warn!(plugin = %id, error = %e, "webhook de plugin fallido");
             StatusCode::BAD_GATEWAY.into_response()

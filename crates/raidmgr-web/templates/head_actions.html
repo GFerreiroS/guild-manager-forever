@@ -1,0 +1,11 @@
+{# Botones de plugins en la cabecera de una página (hueco guild-actions): solo los botones. #}
+{% if !actions.is_empty() %}
+<div class="actions head-actions">
+{% for panel in actions %}{% for c in panel.components %}{% match c %}
+{% when raidmgr_plugin_host::Component::Button { label, action_id, payload_json, confirm, state } %}
+{% let plugin_id = panel.plugin_id.as_str() %}{% let extra = "primary" %}
+{% include "plugin_button.html" %}
+{% when _ %}
+{% endmatch %}{% endfor %}{% endfor %}
+</div>
+{% endif %}

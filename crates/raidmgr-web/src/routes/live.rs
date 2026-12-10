@@ -78,7 +78,9 @@ pub fn topics_for(path: &str, users: &[i64]) -> Vec<Topic> {
         ["admin"] => vec![a(Users), a(Characters), a(Plugins)],
         ["admin", "guild", ..] => vec![a(Guild), a(Characters), a(Plugins)],
         ["admin", "users" | "view-as" | "developers", ..] => vec![a(Users)],
-        ["guild"] | ["admin", "characters", ..] => vec![a(Characters), a(Guild)],
+        // La pestaña Guild lleva el botón de Battle.net: cambia al acabar una sincronización.
+        ["guild"] => vec![a(Characters), a(Guild), a(Plugins)],
+        ["admin", "characters", ..] => vec![a(Characters), a(Guild)],
         ["admin", "instances", ..] => vec![a(Instances)],
         ["admin", "audit", ..] => vec![a(Audit)],
         ["admin", "plugins", ..] => vec![a(Plugins)],

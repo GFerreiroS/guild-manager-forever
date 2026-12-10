@@ -661,6 +661,20 @@ td .who { white-space: nowrap; }
 .login .divider { display: flex; align-items: center; gap: 0.75rem; color: var(--label-2); font-size: 0.8125rem; margin: 1.25rem 0 0.75rem; }
 .login .divider::before, .login .divider::after { content: ""; flex: 1; border-top: 0.5px solid var(--sep); }
 
+/* ── Botones de plugins (D-97): girar mientras trabaja y cuenta atrás debajo ───────────── */
+.plugin-action { display: inline-flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.head-actions { align-items: flex-start; margin-left: auto; }
+.sync-btn { display: inline-grid; place-items: center; }
+.sync-btn > span { grid-area: 1 / 1; display: inline-flex; align-items: center; }
+.sync-btn .spin { opacity: 0; }
+.sync-btn .spin .i { width: 22px; height: 22px; }
+.sync-btn.is-busy { pointer-events: none; }
+.sync-btn.is-busy:disabled { opacity: 1; cursor: progress; }
+.sync-btn.is-busy .label { opacity: 0; }
+.sync-btn.is-busy .spin { opacity: 1; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.countdown { font-size: 0.875rem; font-weight: 600; color: var(--label-2); font-variant-numeric: tabular-nums; }
+
 /* ── Movimiento ─────────────────────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -706,9 +720,12 @@ main.narrow { max-width: 32rem; padding-top: 3rem; }
 .page-head .eyebrow > .i { width: 16px; height: 16px; }
 .guild-filter { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; }
 .guild-filter .searchbar { flex: none; max-width: 26rem; }
-.class-filter { display: flex; gap: 0.4rem; margin: 0 -1rem; padding: 0.15rem 1rem 0.35rem; border: 0; overflow-x: auto; scrollbar-width: none; }
-.class-filter::-webkit-scrollbar { display: none; }
-.class-filter label { margin: 0; flex: none; }
+/* El que se desliza es el <div> de dentro: un <fieldset> con scroll ensanchaba la página en el
+   móvil (Chrome no lo recorta bien). */
+.class-filter { margin: 0 -1rem; padding: 0; border: 0; min-width: 0; }
+.class-filter .chips { display: flex; gap: 0.4rem; padding: 0.15rem 1rem 0.35rem; overflow-x: auto; scrollbar-width: none; }
+.class-filter .chips::-webkit-scrollbar { display: none; }
+.class-filter label { position: relative; margin: 0; flex: none; }
 .class-filter input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .class-filter span {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; padding: 0.25rem 0.8rem; border-radius: 999px;
@@ -741,7 +758,8 @@ main.narrow { max-width: 32rem; padding-top: 3rem; }
 }
 .guild-tile .claimed .i { width: 13px; height: 13px; }
 @media (min-width: 48rem) {
-  .class-filter { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+  .class-filter { margin: 0; }
+  .class-filter .chips { flex-wrap: wrap; overflow: visible; padding: 0; }
 }
 .stats.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 30rem) {

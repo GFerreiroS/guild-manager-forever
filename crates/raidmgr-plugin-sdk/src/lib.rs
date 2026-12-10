@@ -175,7 +175,7 @@ pub mod prelude {
         CoreEvent, EntityKind, HttpHeader, HttpRequest, HttpResponse, PluginError, WriteOutcome,
     };
     pub use super::bindings::raidmgr::plugin::ui::{
-        ActionButton, BadgeLevel, Component, KeyValue, Panel, RenderContext, Slot,
+        ActionButton, BadgeLevel, ButtonState, Component, KeyValue, Panel, RenderContext, Slot,
     };
     pub use super::{
         basic_auth, config, domain_read, domain_write, events, header, identity, json, kv, log,

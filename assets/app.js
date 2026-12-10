@@ -101,6 +101,34 @@
         t.hasAttribute("data-autosubmit") && t.form) { t.form.requestSubmit(); }
   });
 
+  // Botones de plugins (D-97). Al pulsar, el texto se cambia por las flechas girando (el
+  // servidor lo sigue pintando así hasta que termina). Con espera, el botón está desactivado y
+  // debajo va una cuenta atrás m:ss; al llegar a cero se puede volver a pulsar.
+  document.addEventListener("submit", function (ev) {
+    var f = ev.target;
+    if (!(f instanceof HTMLFormElement) || !f.classList.contains("plugin-action")) { return; }
+    var b = f.querySelector(".sync-btn");
+    if (b) { b.classList.add("is-busy"); b.setAttribute("aria-busy", "true"); }
+  });
+  function tick() {
+    var now = Date.now();
+    document.querySelectorAll(".countdown[data-wait]").forEach(function (el) {
+      if (!el.hasAttribute("data-end")) {
+        el.setAttribute("data-end", String(now + 1000 * parseInt(el.getAttribute("data-wait"), 10)));
+      }
+      var left = Math.max(0, Math.round((parseInt(el.getAttribute("data-end"), 10) - now) / 1000));
+      if (left > 0) {
+        el.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+        return;
+      }
+      var f = el.closest(".plugin-action");
+      var b = f && f.querySelector(".sync-btn");
+      if (b) { b.disabled = false; }
+      el.remove();
+    });
+  }
+  window.setInterval(tick, 1000);
+
   // Tiempo real (D-13). Un único EventSource por pestaña: el servidor avisa de que algo que
   // muestra esta página cambió y la página se vuelve a pedir (con la sesión, así que los permisos
   // se comprueban como siempre) y se cambia el <main> sin recargar. Si el usuario está escribiendo,

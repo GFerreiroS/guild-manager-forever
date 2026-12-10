@@ -1,7 +1,8 @@
 //! Pestaña Guild: todos los pjs que siguen en la guild, agrupados por rango, con filtro de clase
 //! y búsqueda por nombre. La ve cualquier usuario con sesión (como la ficha de un pj).
-//! Arriba, los paneles de plugins del hueco `guild-page` (p. ej. el botón "Sincronizar ahora" de
-//! Battle.net, sin más detalle: D-96), filtrados por los permisos de cada plugin (D-94).
+//! En la cabecera, a la derecha del título, los botones de plugins del hueco `guild-actions`
+//! (p. ej. "Sincronizar ahora" de Battle.net, D-97), filtrados por los permisos de cada plugin
+//! (D-94). Solo el botón: nada de cifras ni explicaciones (D-96).
 
 use std::collections::BTreeMap;
 
@@ -45,7 +46,8 @@ struct GuildPage {
     shown: usize,
     class: Option<i64>,
     q: String,
-    panels: Vec<PanelView>,
+    /// Paneles del hueco `guild-actions`: de ellos solo se pintan los botones.
+    actions: Vec<PanelView>,
     back: &'static str,
 }
 
@@ -121,10 +123,10 @@ pub async fn list(
         shown,
         class,
         q: gq.q,
-        panels: st
+        actions: st
             .host
             .panels_for(
-                Slot::GuildPage,
+                Slot::GuildActions,
                 1,
                 Some(ctx.viewer_id()),
                 ctx.tr.lang,

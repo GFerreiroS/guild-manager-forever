@@ -793,6 +793,7 @@ impl wplugins::Host for State {
         .map_err(|e| match e {
             crate::CallError::Unavailable => wit::PluginError::NotFound,
             crate::CallError::Failed(m) => wit::PluginError::Internal(m),
+            crate::CallError::Busy => wit::PluginError::Internal("plugin ocupado".into()),
         })
     }
 }

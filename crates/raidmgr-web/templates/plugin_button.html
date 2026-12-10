@@ -1,0 +1,10 @@
+{# Botón de un plugin. Espera en el ámbito: plugin_id, label, action_id, payload_json, confirm, state, extra (clases) y back. #}
+{% if !p.read_only() && !p.plugin_locked(plugin_id) %}
+<form method="post" action="/plugins/{{ plugin_id }}/action"{% if let Some(cf) = confirm %} hx-confirm="{{ cf }}"{% endif %} class="plugin-action">
+  <input type="hidden" name="action_id" value="{{ action_id }}">
+  {% if let Some(pl) = payload_json %}<input type="hidden" name="payload_json" value="{{ pl }}">{% endif %}
+  <input type="hidden" name="back" value="{{ back }}">
+  <button class="sync-btn {{ extra }}{% if state.is_busy() %} is-busy{% endif %}"{% if state.is_busy() %} aria-busy="true"{% endif %}{% if !state.is_ready() %} disabled{% endif %}><span class="label">{{ label }}</span><span class="spin">{{ p.icon("sync")|safe }}</span></button>
+  {% if let Some(s) = state.wait() %}<span class="countdown" data-wait="{{ s }}" role="timer">{{ state.clock() }}</span>{% endif %}
+</form>
+{% endif %}

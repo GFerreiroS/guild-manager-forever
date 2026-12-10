@@ -11,15 +11,9 @@
       <div class="table-wrap"><table><thead><tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
       <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
     {% when raidmgr_plugin_host::Component::Link { label, url } %}<p><a href="{{ url }}" rel="noopener noreferrer" target="_blank" hx-boost="false">{{ p.icon("link")|safe }} {{ label }}</a></p>
-    {% when raidmgr_plugin_host::Component::Button { label, action_id, payload_json, confirm } %}
-      {% if !p.read_only() && !p.plugin_locked(panel.plugin_id) %}
-      <form method="post" action="/plugins/{{ panel.plugin_id }}/action"{% if let Some(cf) = confirm %} hx-confirm="{{ cf }}"{% endif %} class="form-actions">
-        <input type="hidden" name="action_id" value="{{ action_id }}">
-        {% if let Some(pl) = payload_json %}<input type="hidden" name="payload_json" value="{{ pl }}">{% endif %}
-        <input type="hidden" name="back" value="{{ back }}">
-        <button>{{ label }}</button>
-      </form>
-      {% endif %}
+    {% when raidmgr_plugin_host::Component::Button { label, action_id, payload_json, confirm, state } %}
+      {% let plugin_id = panel.plugin_id.as_str() %}{% let extra = "" %}
+      <div class="form-actions">{% include "plugin_button.html" %}</div>
     {% endmatch %}
   {% endfor %}
 </section>

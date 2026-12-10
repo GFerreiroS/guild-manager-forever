@@ -45,7 +45,7 @@ every = "1m"
 [secrets]
 names = ["client_id", "client_secret"]
 
-# guild-page: solo el botón "Sincronizar ahora" (lo ve todo el mundo).
+# guild-actions: el botón "Sincronizar ahora" en la cabecera de la pestaña Guild (todo el mundo).
 # plugin-admin: el detalle (última sincronización, cifras, errores), solo para el GM.
 [ui]
-slots = ["guild-page", "plugin-admin"]
+slots = ["guild-actions", "plugin-admin"]

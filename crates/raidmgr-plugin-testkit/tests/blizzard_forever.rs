@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::OnceLock;
 
-use raidmgr_plugin_host::Slot;
+use raidmgr_plugin_host::{ButtonState, Component, Slot};
 use raidmgr_plugin_testkit::TestHost;
 
 const ID: &str = "raidmgr/blizzard-forever";
@@ -123,7 +123,7 @@ async fn offers_login_and_redirects_to_battle_net() {
 async fn sync_without_secrets_is_not_a_failure_and_the_panel_says_why() {
     let t = plugin().await;
     // Sin configurar, la pestaña Guild (todo el mundo) no enseña nada; el detalle es del GM (D-96).
-    assert!(t.render(Slot::GuildPage, 1, "es").await.is_none());
+    assert!(t.render(Slot::GuildActions, 1, "es").await.is_none());
     let p = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
     assert!(
         p.contains("Faltan los secretos") && p.contains("Aún no se ha sincronizado"),
@@ -135,17 +135,20 @@ async fn sync_without_secrets_is_not_a_failure_and_the_panel_says_why() {
         p.contains("missing secrets") && p.contains("Sync now"),
         "{p}"
     );
-    // "Sincronizar ahora" deja la petición; la tarea de cada minuto la atiende.
+    // "Sincronizar ahora" deja la petición; la tarea de cada minuto la atiende. Mientras, gira.
     t.action("sync", None, None).await.unwrap();
-    let p = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
-    assert!(p.contains("Sincronizando con Battle.net"), "{p}");
-    assert!(!p.contains("Sincronizar ahora"), "{p}");
+    assert_eq!(
+        sync_state(&t, Slot::PluginAdmin, 0).await,
+        Some(ButtonState::Busy)
+    );
     // Pulsar otra vez mientras está pedida no falla ni pide otra.
     t.action("sync", None, None).await.unwrap();
     t.job("sync-requested").await.unwrap();
     // Sin secretos no se llamó a Battle.net: no hay espera de 5 min.
-    let p = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
-    assert!(p.contains("Sincronizar ahora"), "{p}");
+    assert_eq!(
+        sync_state(&t, Slot::PluginAdmin, 0).await,
+        Some(ButtonState::Ready)
+    );
     // En otros huecos no pinta nada.
     let c = t.character("Ana", "Luz").await.unwrap();
     assert!(t.render(Slot::CharacterPage, c, "es").await.is_none());
@@ -156,14 +159,25 @@ async fn the_guild_tab_only_shows_the_sync_button() {
     let t = plugin().await;
     t.set_secret("client_id", "id").await.unwrap();
     t.set_secret("client_secret", "secreto").await.unwrap();
-    let guild = t.render(Slot::GuildPage, 1, "es").await.unwrap();
+    let guild = t.render(Slot::GuildActions, 1, "es").await.unwrap();
     assert_eq!(guild.components.len(), 1, "{guild:?}");
-    let p = format!("{guild:?}");
-    assert!(
-        p.contains("Sincronizar ahora") && !p.contains("Última"),
-        "{p}"
+    assert_eq!(
+        sync_state(&t, Slot::GuildActions, 1).await,
+        Some(ButtonState::Ready)
     );
     // El GM ve el detalle en la página del plugin.
     let admin = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
     assert!(admin.contains("Aún no se ha sincronizado"), "{admin}");
+}
+
+/// Estado del botón "Sincronizar ahora" en ese hueco.
+async fn sync_state(t: &TestHost, slot: Slot, entity: i64) -> Option<ButtonState> {
+    t.render(slot, entity, "es")
+        .await?
+        .components
+        .into_iter()
+        .find_map(|c| match c {
+            Component::Button { state, .. } => Some(state),
+            _ => None,
+        })
 }

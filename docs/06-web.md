@@ -69,7 +69,7 @@ Lo que va entre corchetes solo aparece con permisos.
 ### Guild
 
 Todos los pjs que siguen en la guild, en fichas con su retrato, agrupados por rango (los sin rango al final). Arriba, cuántos hay, reclamados y sin reclamar; filtro por clase (con el número de cada una) y búsqueda por nombre o apellido. Cada ficha lleva a la del pj. La ve cualquier usuario con sesión.
-Arriba, los paneles del hueco `guild-page`: con Battle.net, solo el botón "Sincronizar ahora" o la frase de por qué no se puede pulsar todavía (D-95, D-96).
+En la cabecera, a la altura del título y en el lado contrario, los botones del hueco `guild-actions`: con Battle.net, "Sincronizar ahora". Al pulsarlo, gira (flechas en círculo) hasta que termina; luego queda desactivado con una cuenta atrás m:ss debajo, sin texto (D-95, D-97).
 
 ### Mis personajes
 - Mis pjs reclamados: clase, nivel, rosters (con cargo y roles).
@@ -113,7 +113,7 @@ Arriba, los paneles del hueco `guild-page`: con Battle.net, solo el botón "Sinc
 | `badge` | Etiqueta de color: info, ok, warn, danger |
 | `table` | Tabla simple con cabecera |
 | `link` | Enlace externo (`rel="noopener noreferrer"`, solo http/https) |
-| `button` | Botón htmx que llama a `on-action`; con confirmación si la pide |
+| `button` | Botón htmx que llama a `on-action`; con confirmación si la pide. Estado: listo, trabajando (flechas girando) o esperando (desactivado, cuenta atrás m:ss debajo) |
 
 En `lineup-row` solo se muestran badges (hay poco espacio). Debajo del título del panel no se muestra el id del plugin (no le dice nada al usuario).
 

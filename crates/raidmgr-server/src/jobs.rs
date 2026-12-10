@@ -173,7 +173,8 @@ async fn plugin_schedules(db: &Db, host: &Host, max_failures: i64) -> anyhow::Re
     for (plugin_id, job) in plugins::due_jobs(&db.read, now).await? {
         let (status, error) = match host.run_job(&plugin_id, &job).await {
             Ok(()) => ("ok", None),
-            Err(CallError::Unavailable) => continue,
+            // Ocupado con otra tarea: sigue pendiente y se intenta en la siguiente vuelta.
+            Err(CallError::Unavailable | CallError::Busy) => continue,
             Err(CallError::Failed(e)) => {
                 warn!(plugin = %plugin_id, job = %job, error = %e, "tarea de plugin fallida");
                 // En su log también, para que el GM lo vea en la página del plugin.
@@ -235,8 +236,8 @@ async fn outbox_round(db: &Db, host: &Host, cfg: &JobConfig) -> anyhow::Result<(
                     .await?;
                 plugins::record_success(db.write_pool(), &d.plugin_id).await?;
             }
-            // Desactivado o sin cargar: se reintenta más tarde sin contar como fallo del plugin.
-            Err(CallError::Unavailable) => {
+            // Desactivado, sin cargar u ocupado: se reintenta más tarde sin contar como fallo.
+            Err(CallError::Unavailable | CallError::Busy) => {
                 outbox::mark_delivery(
                     db.write_pool(),
                     d.event.id,

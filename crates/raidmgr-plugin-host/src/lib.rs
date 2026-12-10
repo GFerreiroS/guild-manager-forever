@@ -11,7 +11,7 @@ pub mod write;
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use raidmgr_db::Db;
 use raidmgr_db::outbox::OutboxEvent;
@@ -20,10 +20,16 @@ use tracing::warn;
 pub use manifest::{API_VERSION, Manifest};
 pub use runtime::{HostConfig, HostError};
 pub use secrets::{SecretError, SecretKey};
-pub use view::{BadgeLevel, Component, PanelView, Slot, safe_link};
+pub use view::{BadgeLevel, ButtonState, Component, PanelView, Slot, safe_link};
 pub use write::{WriteOp, WriteOutcome, submit};
 
 use crate::runtime::{Shared, core_event, hook_response, panel_view, wit, wit_slot, wui};
+
+/// Cuánto espera un panel si la instancia de pintar está ocupada (otro panel, que tarda
+/// milisegundos) antes de enseñar el último que pintó.
+const PANEL_LOCK_WAIT: Duration = Duration::from_millis(500);
+/// Tope de paneles guardados por plugin (al llegar se vacía; es solo un respaldo).
+const PANEL_CACHE_MAX: usize = 2_000;
 
 /// Cabecera con la URL pública del hook del plugin (la pone el host; nunca viene de fuera).
 pub const HOOK_BASE_HEADER: &str = "x-raidmgr-hook-base";
@@ -35,6 +41,9 @@ pub enum CallError {
     Unavailable,
     /// El plugin devolvió un error o superó sus límites.
     Failed(String),
+    /// El plugin está ocupado con otra llamada (p. ej. una tarea larga). No es un fallo: se
+    /// reintenta más tarde.
+    Busy,
 }
 
 /// Respuesta de un webhook (`on-http`).
@@ -172,13 +181,37 @@ impl Host {
             let id = p.id.clone();
             let res = self
                 .blocking(&p.id, Timeout::Interactive, move |sh, t| {
-                    sh.call_with(&id, t, 0, false, |store, b| {
+                    // Si está ocupado no se espera: se enseña el último panel (abajo).
+                    sh.call_render(&id, t, PANEL_LOCK_WAIT, |store, b| {
                         b.raidmgr_plugin_handler().call_render_panel(store, &ctx)
                     })
                 })
                 .await;
-            if let Ok(Some(panel)) = res {
-                out.push(panel_view(&p.id, panel));
+            let key: runtime::PanelKey = (slot.as_str(), entity_id, viewer, locale.to_owned());
+            match res {
+                Ok(Some(panel)) => {
+                    let view = panel_view(&p.id, panel);
+                    if let Ok(mut m) = p.last_panels.lock() {
+                        if m.len() >= PANEL_CACHE_MAX {
+                            m.clear();
+                        }
+                        m.insert(key, (Instant::now(), view.clone()));
+                    }
+                    out.push(view);
+                }
+                Err(CallError::Busy) => {
+                    let last = p.last_panels.lock().ok().and_then(|m| m.get(&key).cloned());
+                    if let Some((at, view)) = last {
+                        let secs = u32::try_from(at.elapsed().as_secs()).unwrap_or(u32::MAX);
+                        out.push(view.aged(secs));
+                    }
+                }
+                Ok(None) => {
+                    if let Ok(mut m) = p.last_panels.lock() {
+                        m.remove(&key);
+                    }
+                }
+                Err(_) => {}
             }
         }
         out
@@ -257,6 +290,9 @@ impl Host {
             .is_some_and(|r| r.enabled);
         p.enabled.store(enabled, Ordering::Relaxed);
         if let Ok(mut g) = p.instance.lock() {
+            *g = None;
+        }
+        if let Ok(mut g) = p.render.lock() {
             *g = None;
         }
     }

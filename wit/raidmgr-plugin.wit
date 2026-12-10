@@ -187,7 +187,9 @@ interface ui {
     /// Los de páginas que ve todo el mundo deben ser sencillos (un botón, un estado corto);
     /// el detalle técnico va en `plugin-admin`, la página del plugin en Administración → Plugins,
     /// que solo ve el GM (entity-id 0).
-    enum slot { guild-page, character-page, roster-page, event-page, lineup-row, plugin-admin }
+    /// `guild-actions`: botones en la cabecera de la pestaña Guild, a la altura del título; de
+    /// ese panel solo se pintan los botones (sin título ni recuadro). entity-id 1.
+    enum slot { guild-page, character-page, roster-page, event-page, lineup-row, plugin-admin, guild-actions }
 
     enum badge-level { info, ok, warn, danger }
 
@@ -207,6 +209,15 @@ interface ui {
         url: string,
     }
 
+    /// Estado de un botón. El core lo pinta y no deja pulsarlo salvo en `ready`.
+    variant button-state {
+        ready,
+        /// Trabajando: animación de "sincronizando" hasta el siguiente repintado.
+        busy,
+        /// Desactivado durante estos segundos, con una cuenta atrás debajo; luego se puede pulsar.
+        wait(u32),
+    }
+
     record action-button {
         label: string,
         /// Se recibe en handler.on-action.
@@ -214,6 +225,7 @@ interface ui {
         payload-json: option<string>,
         /// Si existe, se pide confirmación con este texto.
         confirm: option<string>,
+        state: button-state,
     }
 
     record key-value {

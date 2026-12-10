@@ -116,6 +116,7 @@ impl Guest for Hola {
                     action_id: "wave".into(),
                     payload_json: Some(format!("{{\"character_id\":{}}}", ch.id)),
                     confirm: None,
+                    state: ButtonState::Ready,
                 }),
             ],
         }))
