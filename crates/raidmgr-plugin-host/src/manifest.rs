@@ -27,12 +27,13 @@ pub const WRITE_CAPS: [&str; 7] = [
     "attendance",
     "notifications",
 ];
-pub const SLOTS: [&str; 5] = [
+pub const SLOTS: [&str; 6] = [
     "guild-page",
     "character-page",
     "roster-page",
     "event-page",
     "lineup-row",
+    "plugin-admin",
 ];
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

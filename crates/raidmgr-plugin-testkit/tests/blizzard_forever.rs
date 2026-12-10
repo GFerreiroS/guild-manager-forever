@@ -122,28 +122,48 @@ async fn offers_login_and_redirects_to_battle_net() {
 #[tokio::test(flavor = "multi_thread")]
 async fn sync_without_secrets_is_not_a_failure_and_the_panel_says_why() {
     let t = plugin().await;
-    let p = format!("{:?}", t.render(Slot::GuildPage, 1, "es").await.unwrap());
+    // Sin configurar, la pestaña Guild (todo el mundo) no enseña nada; el detalle es del GM (D-96).
+    assert!(t.render(Slot::GuildPage, 1, "es").await.is_none());
+    let p = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
     assert!(
         p.contains("Faltan los secretos") && p.contains("Aún no se ha sincronizado"),
         "{p}"
     );
     t.job("sync-roster").await.unwrap();
-    let p = format!("{:?}", t.render(Slot::GuildPage, 1, "en").await.unwrap());
+    let p = format!("{:?}", t.render(Slot::PluginAdmin, 0, "en").await.unwrap());
     assert!(
         p.contains("missing secrets") && p.contains("Sync now"),
         "{p}"
     );
     // "Sincronizar ahora" deja la petición; la tarea de cada minuto la atiende.
     t.action("sync", None, None).await.unwrap();
-    let p = format!("{:?}", t.render(Slot::GuildPage, 1, "es").await.unwrap());
-    assert!(p.contains("Sincronización en marcha"), "{p}");
+    let p = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
+    assert!(p.contains("Sincronizando con Battle.net"), "{p}");
     assert!(!p.contains("Sincronizar ahora"), "{p}");
     // Pulsar otra vez mientras está pedida no falla ni pide otra.
     t.action("sync", None, None).await.unwrap();
     t.job("sync-requested").await.unwrap();
-    let p = format!("{:?}", t.render(Slot::GuildPage, 1, "es").await.unwrap());
+    // Sin secretos no se llamó a Battle.net: no hay espera de 5 min.
+    let p = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
     assert!(p.contains("Sincronizar ahora"), "{p}");
     // En otros huecos no pinta nada.
     let c = t.character("Ana", "Luz").await.unwrap();
     assert!(t.render(Slot::CharacterPage, c, "es").await.is_none());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_guild_tab_only_shows_the_sync_button() {
+    let t = plugin().await;
+    t.set_secret("client_id", "id").await.unwrap();
+    t.set_secret("client_secret", "secreto").await.unwrap();
+    let guild = t.render(Slot::GuildPage, 1, "es").await.unwrap();
+    assert_eq!(guild.components.len(), 1, "{guild:?}");
+    let p = format!("{guild:?}");
+    assert!(
+        p.contains("Sincronizar ahora") && !p.contains("Última"),
+        "{p}"
+    );
+    // El GM ve el detalle en la página del plugin.
+    let admin = format!("{:?}", t.render(Slot::PluginAdmin, 0, "es").await.unwrap());
+    assert!(admin.contains("Aún no se ha sincronizado"), "{admin}");
 }

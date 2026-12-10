@@ -1,6 +1,6 @@
 {% for panel in panels %}
 <section class="card plugin-panel" aria-label="{{ panel.title }}">
-  <div class="card-head"><span class="tile-icon ti-teal">{{ p.icon("plugin")|safe }}</span><div class="grow"><h3>{{ panel.title }}</h3><p class="help">{{ panel.plugin_id }}</p></div></div>
+  <div class="card-head"><span class="tile-icon ti-teal">{{ p.icon("plugin")|safe }}</span><div class="grow"><h3>{{ panel.title }}</h3></div></div>
   {% for c in panel.components %}
     {% match c %}
     {% when raidmgr_plugin_host::Component::Heading(t) %}<h4>{{ t }}</h4>

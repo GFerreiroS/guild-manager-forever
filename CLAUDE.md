@@ -19,6 +19,7 @@ Mono-guild, pero cualquiera puede hostearlo. Objetivo de hardware: una Raspberry
 6. **Nada se borra.** Las bajas se cierran con fecha o estado; el historial se conserva.
 7. **Todo cambio queda auditado** (usuario, desarrollador, plugin o sistema).
 8. **Self-hosting trivial:** un binario + un archivo `.db`. Sin Docker obligatorio, sin Redis, sin Postgres.
+9. **Sencillo para el usuario medio** (gente de 40+ que no sabe mucho de internet). En las páginas que ve todo el mundo, solo lo que esa persona necesita para hacer su cosa: un botón y, como mucho, una frase corta de estado ("Sincronizando…", "Podrás volver a hacerlo en 4 minutos"). Nada de cifras internas, ids, nombres técnicos, errores de configuración ni instrucciones para el GM. Todo eso va a Administración (en plugins, al hueco `plugin-admin` de la página del plugin). Ante la duda, menos información (D-96).
 
 ## Stack
 

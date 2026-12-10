@@ -10,6 +10,7 @@
 - **Accesible:** HTML semántico, foco visible, contraste suficiente, todo usable con teclado (arrastrar tiene alternativa con botones).
 - **Textos por clave Fluent**, nunca escritos en la plantilla. Fechas en la zona de la guild.
 - La web **oculta** lo que no puedes hacer, pero quien **impide** es el servidor.
+- **Lo justo para el usuario medio** (40+, poca experiencia con internet). El usuario promedio no necesita ver información que no entiende: en las páginas de todos, un botón y como mucho una frase corta de estado. Cifras internas, ids, nombres técnicos, errores y pasos de configuración solo en Administración. Ejemplo: en la pestaña Guild, Battle.net es solo "Sincronizar ahora"; la última sincronización, altas, bajas y errores están en Administración → Plugins → Battle.net (D-96).
 
 ## Navegación
 
@@ -68,6 +69,7 @@ Lo que va entre corchetes solo aparece con permisos.
 ### Guild
 
 Todos los pjs que siguen en la guild, en fichas con su retrato, agrupados por rango (los sin rango al final). Arriba, cuántos hay, reclamados y sin reclamar; filtro por clase (con el número de cada una) y búsqueda por nombre o apellido. Cada ficha lleva a la del pj. La ve cualquier usuario con sesión.
+Arriba, los paneles del hueco `guild-page`: con Battle.net, solo el botón "Sincronizar ahora" o la frase de por qué no se puede pulsar todavía (D-95, D-96).
 
 ### Mis personajes
 - Mis pjs reclamados: clase, nivel, rosters (con cargo y roles).
@@ -89,7 +91,7 @@ Todos los pjs que siguen en la guild, en fichas con su retrato, agrupados por ra
 | Permisos | GM, dev | Un selector con cada rango y los cargos RL / oficial de roster; por cada área, interruptores grandes «Ver» y «Editar» que guardan al tocarlos, marca «cambiado» y «Volver a los valores por defecto» (D-93). Apartado «Plugins»: una pestaña por plugin con cada rango y sus interruptores «Ver» y «Usar» (D-94) |
 | Personajes | Of. guild, GM, dev | Aprobaciones de reclamo, alta manual, pjs que salieron de la guild |
 | Instancias | GM, dev | Instancias, bosses, periodo de reset, instante de referencia, grupo de lockout |
-| Plugins | GM, dev (RL en su roster) | Instalados, permisos pedidos y concedidos, configuración, secretos, estado, errores, logs, activar por roster |
+| Plugins | GM, dev (RL en su roster) | Instalados, permisos pedidos y concedidos, configuración, secretos, estado, errores, logs, activar por roster. En la página de cada plugin, su panel `plugin-admin` con el detalle técnico (D-96) |
 | Auditoría | Of. guild, GM, dev | Filtros por entidad, actor y fechas; antes/después |
 | Ver como | Dev, GM, of. guild | Elegir usuario (solo con permisos iguales o menores; dev: cualquiera) |
 | Cuentas nuevas | Oficial de guild, GM, dev | Registros pendientes: aprobar o rechazar |
@@ -113,7 +115,7 @@ Todos los pjs que siguen en la guild, en fichas con su retrato, agrupados por ra
 | `link` | Enlace externo (`rel="noopener noreferrer"`, solo http/https) |
 | `button` | Botón htmx que llama a `on-action`; con confirmación si la pide |
 
-En `lineup-row` solo se muestran badges (hay poco espacio).
+En `lineup-row` solo se muestran badges (hay poco espacio). Debajo del título del panel no se muestra el id del plugin (no le dice nada al usuario).
 
 ## Estilo
 

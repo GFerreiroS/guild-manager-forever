@@ -1,7 +1,7 @@
 //! Pestaña Guild: todos los pjs que siguen en la guild, agrupados por rango, con filtro de clase
 //! y búsqueda por nombre. La ve cualquier usuario con sesión (como la ficha de un pj).
-//! Arriba, los paneles de plugins del hueco `guild-page` (p. ej. Battle.net con "Sincronizar
-//! ahora"), filtrados por los permisos de cada plugin (D-94).
+//! Arriba, los paneles de plugins del hueco `guild-page` (p. ej. el botón "Sincronizar ahora" de
+//! Battle.net, sin más detalle: D-96), filtrados por los permisos de cada plugin (D-94).
 
 use std::collections::BTreeMap;
 

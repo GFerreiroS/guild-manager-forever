@@ -105,7 +105,9 @@ Garantías:
 
 El plugin devuelve un `panel` con componentes: `heading`, `text`, `pairs` (clave-valor), `badge`, `table`, `link` (solo http/https) y `button` (con confirmación opcional). El core lo pinta con sus propias plantillas. Un plugin **nunca** envía HTML ni scripts.
 
-Huecos: página de la guild, ficha de personaje, roster, evento y fila de la convocatoria (para badges como "lockout" o "sim de hace 3 días").
+Huecos: página de la guild, ficha de personaje, roster, evento, fila de la convocatoria (para badges como "lockout" o "sim de hace 3 días") y `plugin-admin`, la página del plugin en Administración → Plugins (solo GM, `entity-id` 0).
+
+Los huecos que ve todo el mundo tienen que ser sencillos: un botón y, como mucho, una frase corta de estado. El detalle técnico (cifras, errores, configuración) va en `plugin-admin` (D-96).
 
 En el futuro, el addon (F3) podría pintar estos mismos paneles.
 
@@ -155,6 +157,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 
 | Fecha | Versión | Tipo | Cambio |
 |---|---|---|---|
+| 10-12-2026 | 0.1 (borrador) | Rotura | Nuevo hueco `plugin-admin` en `enum slot` (la página del plugin en Administración → Plugins, `entity-id` 0, D-96). Añadir un caso a un enum cambia el tipo de `render-panel`, así que los componentes compilados antes no cargan: se recompilan los de este repositorio. Sin subir la versión porque el contrato sigue en borrador. |
 | 09-12-2026 | 0.1 (borrador) | Añadido | Interfaz `config` (`get(roster-id)`: configuración global con la del roster encima, D-92). Los componentes compilados antes siguen cargando (no la importan). |
 | 09-12-2026 | 0.1 (borrador) | Añadido | Textos propios: el host carga los `.ftl` de `[i18n].dir` (por defecto `locales/<idioma>/`) y los usa para los avisos del plugin (`notify-user`, D-91). |
 | 09-12-2026 | 0.1 (borrador) | Añadido | `enum portrait-kind { avatar, inset }` y `domain-write.set-character-portrait(character-id, kind, image)` con la capacidad `write:characters` (D-87). El host comprueba que la imagen sea JPEG, PNG o WebP de ≤ 256 KiB. Los componentes compilados antes siguen cargando. |
@@ -176,7 +179,7 @@ Los `.wasm` se precompilan al instalar (caché de wasmtime) para arrancar al ins
 
 | Plugin | Fase | Qué hace |
 |---|---|---|
-| `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con panel en la pestaña Guild y en Administración → Guild; el botón espera 5 min entre sincronizaciones y no admite dos a la vez (D-95). **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas, reclamo automático (D-72). Código en `plugins-official/blizzard-forever`. Ver `11-forever-referencia.md`. |
+| `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con el botón "Sincronizar ahora" en la pestaña Guild y en Administración → Guild (espera 5 min entre sincronizaciones y no admite dos a la vez, D-95) y el detalle (última sincronización, cifras, errores) en Administración → Plugins → Battle.net (D-96). **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas, reclamo automático (D-72). Código en `plugins-official/blizzard-forever`. Ver `11-forever-referencia.md`. |
 | `raidmgr/warcraftlogs` | F2 | Lockouts por boss desde los reports de `forever.warcraftlogs.com`, mostrados como badge "lockout" en la convocatoria. No marca ausencias (decidido). |
 | `raidmgr/discord` | F2 | Avisos (convocatoria publicada, préstamos, eventos que empiezan), comandos por interacciones HTTP, vinculación de usuarios. |
 | BIS | F4 | Listas de BIS por clase; badges en la convocatoria. Necesita una fuente de datos de items distinta de la API de Blizzard (falta casi la mitad de los items de Forever). |

@@ -668,11 +668,22 @@ fn panel(locale: &str) -> Result<Panel, PluginError> {
             }]));
         }
     }
+    components.extend(sync_controls(es)?);
+    Ok(Panel {
+        title: "Battle.net".into(),
+        components,
+    })
+}
+
+/// El botón "Sincronizar ahora" o, si no se puede pulsar, por qué (en una frase).
+fn sync_controls(es: bool) -> Result<Vec<Component>, PluginError> {
+    let t = |a: &str, b: &str| if es { a.to_owned() } else { b.to_owned() };
+    let mut out = Vec::new();
     match current_sync_block()? {
         Some(SyncBlock::Pending) => {
-            components.push(Component::Badge(BadgeLevel::Info.badge(&t(
-                "Sincronización en marcha: empieza en menos de un minuto",
-                "Sync in progress: it starts within a minute",
+            out.push(Component::Badge(BadgeLevel::Info.badge(&t(
+                "Sincronizando con Battle.net: tarda menos de un minuto",
+                "Syncing with Battle.net: it takes less than a minute",
             ))));
         }
         Some(SyncBlock::Cooldown(left)) => {
@@ -688,25 +699,34 @@ fn panel(locale: &str) -> Result<Panel, PluginError> {
             } else {
                 format!("{min} minutes")
             };
-            components.push(Component::Badge(BadgeLevel::Info.badge(&format!(
+            out.push(Component::Badge(BadgeLevel::Info.badge(&format!(
                 "{} {when}",
                 t(
-                    "Recién sincronizado. Se podrá volver a sincronizar en",
-                    "Just synced. You can sync again in",
+                    "Lista recién actualizada. Podrás volver a sincronizar en",
+                    "List just updated. You can sync again in",
                 )
             ))));
         }
-        None => components.push(Component::Button(ActionButton {
+        None => out.push(Component::Button(ActionButton {
             label: t("Sincronizar ahora", "Sync now"),
             action_id: "sync".into(),
             payload_json: None,
             confirm: None,
         })),
     }
-    Ok(Panel {
+    Ok(out)
+}
+
+/// Panel de la pestaña Guild, que ve todo el mundo: solo el botón (D-96). Si el plugin aún no
+/// está configurado no enseña nada; eso es cosa del GM y lo ve en la página del plugin.
+fn guild_panel(locale: &str) -> Result<Option<Panel>, PluginError> {
+    if credentials()?.is_none() || domain_read::get_guild()?.slug.trim().is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(Panel {
         title: "Battle.net".into(),
-        components,
-    })
+        components: sync_controls(locale == "es")?,
+    }))
 }
 
 trait BadgeExt {
@@ -756,10 +776,12 @@ impl Guest for BlizzardForever {
     }
 
     fn render_panel(context: RenderContext) -> Result<Option<Panel>, PluginError> {
-        if context.slot != Slot::GuildPage {
-            return Ok(None);
+        match context.slot {
+            Slot::GuildPage => guild_panel(&context.locale),
+            // El detalle (cifras, errores, cómo configurarlo) solo en Administración → Plugins.
+            Slot::PluginAdmin => panel(&context.locale).map(Some),
+            _ => Ok(None),
         }
-        panel(&context.locale).map(Some)
     }
 
     fn on_action(

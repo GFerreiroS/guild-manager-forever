@@ -10,6 +10,8 @@ pub enum Slot {
     RosterPage,
     EventPage,
     LineupRow,
+    /// Página del plugin en Administración → Plugins (solo GM): aquí va el detalle técnico.
+    PluginAdmin,
 }
 
 impl Slot {
@@ -20,6 +22,7 @@ impl Slot {
             Self::RosterPage => "roster-page",
             Self::EventPage => "event-page",
             Self::LineupRow => "lineup-row",
+            Self::PluginAdmin => "plugin-admin",
         }
     }
 
@@ -30,6 +33,7 @@ impl Slot {
             "roster-page" => Self::RosterPage,
             "event-page" => Self::EventPage,
             "lineup-row" => Self::LineupRow,
+            "plugin-admin" => Self::PluginAdmin,
             _ => return None,
         })
     }

@@ -15,6 +15,7 @@
 {% if let Some(r) = pl.disabled_reason %}<p class="flash error">{{ p.icon("warn")|safe }}{{ p.t("plugins-auto-disabled") }}: {{ r }}</p>{% endif %}
 {% if no_secret_key && !secret_declared.is_empty() %}<p class="flash error">{{ p.icon("warn")|safe }}{{ p.t("plugins-no-secret-key") }}</p>{% endif %}
 {% if !description.is_empty() %}<p class="muted">{{ description }}</p>{% endif %}
+{% include "panels.html" %}
 
 {% if !jobs.is_empty() %}
 <section class="card">

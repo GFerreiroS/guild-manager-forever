@@ -89,6 +89,9 @@ struct DetailPage {
     rosters: Vec<RosterSummary>,
     jobs: Vec<plugins::JobRun>,
     no_secret_key: bool,
+    /// Panel del propio plugin en el hueco `plugin-admin`: el detalle que solo ve el GM.
+    panels: Vec<raidmgr_plugin_host::PanelView>,
+    back: String,
 }
 
 impl DetailPage {
@@ -153,6 +156,17 @@ pub async fn detail(
         logs: plugins::logs(&st.db.read, &id, 100).await?,
         jobs: plugins::jobs(&st.db.read, &id).await?,
         no_secret_key: !st.host.has_secret_key(),
+        panels: st
+            .host
+            .panels_for(
+                raidmgr_plugin_host::Slot::PluginAdmin,
+                0,
+                Some(ctx.viewer_id()),
+                ctx.tr.lang,
+                &|pid| pid == id,
+            )
+            .await,
+        back: format!("/admin/plugins/{id}"),
         rosters,
         p: ctx.page("plugins-title").title_raw(id.clone()).nav("admin"),
         pl,

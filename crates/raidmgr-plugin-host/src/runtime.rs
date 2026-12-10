@@ -493,6 +493,7 @@ pub(crate) fn wit_slot(slot: crate::Slot) -> wui::Slot {
         crate::Slot::RosterPage => wui::Slot::RosterPage,
         crate::Slot::EventPage => wui::Slot::EventPage,
         crate::Slot::LineupRow => wui::Slot::LineupRow,
+        crate::Slot::PluginAdmin => wui::Slot::PluginAdmin,
     }
 }
 

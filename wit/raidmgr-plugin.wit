@@ -184,7 +184,10 @@ interface ui {
     use types.{entity-id};
 
     /// Huecos de la web donde un plugin puede mostrar un panel.
-    enum slot { guild-page, character-page, roster-page, event-page, lineup-row }
+    /// Los de páginas que ve todo el mundo deben ser sencillos (un botón, un estado corto);
+    /// el detalle técnico va en `plugin-admin`, la página del plugin en Administración → Plugins,
+    /// que solo ve el GM (entity-id 0).
+    enum slot { guild-page, character-page, roster-page, event-page, lineup-row, plugin-admin }
 
     enum badge-level { info, ok, warn, danger }
 
