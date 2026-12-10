@@ -32,6 +32,7 @@ PRAGMAs por conexión: `foreign_keys = ON`, `busy_timeout = 5000`, `synchronous 
 |---|---|
 | `app_user` | La cuenta: `username` (único sin distinguir mayúsculas, vía `username_key`), `password_hash` (argon2id; NULL si solo entra con una cuenta externa), `status` (`pending` / `active` / `rejected`), idioma. `email` opcional (solo para recuperar la contraseña, único sin distinguir mayúsculas; migración 0009). `anonymized_at` para el borrado RGPD (la fila se conserva para que la auditoría siga siendo coherente; se borran nombre, contraseña y correo). Las columnas `bnet_account_id`, `battletag` y `discord_user_id` quedan sin uso desde la migración 0003. |
 | `user_identity` | Cuentas externas vinculadas (D-77): proveedor (id del plugin), id de la cuenta externa, nombre visible. Única por `(proveedor, cuenta)` y por `(usuario, proveedor)`. |
+| `identity_character` | Pjs de cada cuenta externa según su plugin de login (D-104): proveedor, id de la cuenta, `game_character`, visto. Se reemplaza en cada login; de aquí salen los reclamos automáticos. |
 | `password_reset` | Enlaces de un solo uso para poner una contraseña nueva (D-98): SHA-256 del token, usuario, quién lo creó (NULL si lo pidió el propio usuario por correo), caducidad (1 h por correo, 24 h si lo crea un oficial) y cuándo se usó. Crear uno anula los anteriores de esa persona; se borran a los 30 días. |
 | `external_login` | Logins externos en curso (minutos): hash del `state`, proveedor, usuario a vincular, y, al completarse, la cuenta y el hash del token de un solo uso. Se borran al usarse o caducar. |
 | `game_character` | El pj: región, nombre, apellido, `lookup_key` (`nombre-apellido` en minúsculas), `blizzard_id` (estable ante renombres), `addon_guid` (F3), clase, nivel, usuario, estado del reclamo, si sigue en la guild y su rango. |
@@ -98,7 +99,7 @@ Reglas que se comprueban en la aplicación (no se pueden expresar bien en SQL):
 
 | Tabla | Para qué |
 |---|---|
-| `plugin` | Instalado: id `editor/nombre`, versión, versión del contrato, hash, firma, manifiesto, origen (`manual` o `marketplace`), activado, fallos seguidos y `uninstalled_at` (D-102: la fila se queda porque la auditoría y el outbox la referencian; desinstalado no sale en ningún listado). |
+| `plugin` | Instalado: id `editor/nombre`, versión, versión del contrato, hash, firma (sin usar, D-103), manifiesto, origen (`manual` o `marketplace`), activado, fallos seguidos y `uninstalled_at` (D-102: la fila se queda porque la auditoría y el outbox la referencian; desinstalado no sale en ningún listado). |
 | `marketplace` | Repositorios git de los que se instalan plugins (D-100, migración 0010): URL única, si es el oficial (como mucho uno, el de `config.toml`), nombre y descripción de su `marketplace.toml`, quién y cuándo lo añadió, última descarga y su error. |
 | `plugin_grant` | Concesiones del GM: capacidad, ámbito (global o roster) y modo (`direct` o `deny`; `propose` desapareció en la migración 0005, D-86). |
 | `plugin_config` | Configuración global y overrides por roster, y si está activo en ese ámbito. |
@@ -125,13 +126,10 @@ Están en la migración `0002_sessions_and_jobs.sql` (tabla `user_session`, ver 
 
 ## Comprobado
 
-Con SQLite y `foreign_keys = ON`, ejecutando `python3 scripts/check_schema.py migrations/0001_init.sql` (33 comprobaciones; en la F1 pasan a ser tests de Rust):
-- La migración se aplica sin errores en una base de datos vacía.
-- Se rechaza: un segundo roster activo del mismo tamaño para un pj, un segundo RL, un tamaño copiado que no coincide con el roster, un pj sin ningún rol posible, un sign-up sin rol (salvo "no"), un voluntario con "no", un préstamo sin estado, y cualquier `UPDATE`/`DELETE` en la auditoría.
-- Se permite: el mismo pj en rosters de 10, 20 y 40 a la vez; volver a entrar en un roster de un tamaño tras darse de baja; un roster sin RL.
+Las restricciones del esquema tienen tests en Rust (`crates/raidmgr-db/tests/`): se rechaza un segundo roster activo del mismo tamaño para un pj, un segundo RL, un tamaño copiado que no coincide con el roster, un pj sin ningún rol posible, un sign-up sin rol (salvo "no"), un voluntario con "no", un préstamo sin estado y cualquier `UPDATE`/`DELETE` en la auditoría; se permite el mismo pj en rosters de 10, 20 y 40 a la vez, volver a entrar en un roster tras darse de baja y un roster sin RL.
 
-## Pendiente de decidir al implementar
+## Decidido al implementar
 
-- IDs públicos en URLs: ¿los enteros tal cual o un ID opaco? (Mono-guild y con permisos en servidor, los enteros bastan.)
-- Retención de `outbox_event` y `event_delivery` entregados (por ejemplo, 30 días).
-- Si la asistencia necesita un histórico propio para estadísticas o basta con `lineup_slot`.
+- IDs en las URLs: los enteros tal cual (mono-guild y con permisos en el servidor).
+- Outbox: los eventos y entregas ya repartidos se borran a los 7 días.
+- Asistencia: sin histórico propio; las estadísticas (D-90) salen de `lineup_slot`.

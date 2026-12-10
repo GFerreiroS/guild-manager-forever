@@ -164,8 +164,15 @@ pub async fn register(
                 insert_grant(tx, id, &format!("read:{cap}"), None, GrantMode::Direct).await?;
             }
             for cap in write_caps {
-                // Las escrituras empiezan en "nada": el GM las activa a mano (D-86).
-                insert_grant(tx, id, &format!("write:{cap}"), None, GrantMode::Deny).await?;
+                // Las escrituras empiezan en "nada": el GM las activa a mano (D-86). Salvo
+                // `identity` (D-104): solo confirma logins, y el login no aparece hasta que el GM
+                // activa el plugin y pone sus secretos.
+                let mode = if cap == "identity" {
+                    GrantMode::Direct
+                } else {
+                    GrantMode::Deny
+                };
+                insert_grant(tx, id, &format!("write:{cap}"), None, mode).await?;
             }
             audit::record(
                 tx,

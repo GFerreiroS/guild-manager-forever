@@ -51,7 +51,7 @@ Estas reglas también están en el skill `raidmgr-invariantes`. Si cambias una, 
 
 13. Pueden convocar: RL del roster, oficiales del roster, oficiales de guild, GM y desarrollador.
 14. La convocatoria no puede tener más personajes que el tamaño del roster.
-15. Se avisa si no cumple los mínimos de tanks y heals. *(Pendiente: ¿bloquea la publicación o solo avisa? Ver `09-riesgos-y-preguntas.md`.)*
+15. Se avisa si no cumple los mínimos de tanks y heals. Solo avisa: no bloquea la publicación (el RL puede tener motivos).
 16. **Préstamo:** solo si el personaje **no tiene ningún boss muerto** de esa instancia (o de su grupo de lockout) en el periodo actual. Se comprueba al ofrecerse y al entrar en la convocatoria.
 17. El prestado recibe un aviso y puede rechazar. Mientras no responde, su plaza figura como pendiente.
 18. Después de la raid, quien convoca marca la asistencia: presente, tarde, ausente sin avisar o excusado.
@@ -82,29 +82,29 @@ Estas reglas también están en el skill `raidmgr-invariantes`. Si cambias una, 
 
 ### Matriz
 
-✅ = puede · — = no puede · **P** = propuesta pendiente de confirmar
+✅ = puede · — = no puede
 
 | Acción | Miembro | Of. roster | RL | Of. guild | GM | Dev |
 |---|---|---|---|---|---|---|
 | Reclamar sus personajes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Apuntarse con su pj / ofrecerse como voluntario | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Crear y archivar rosters | — | — | — | ✅ | ✅ | ✅ |
-| Nombrar o cambiar el RL | — | — | — | ✅ **P** | ✅ **P** | ✅ |
-| Nombrar oficiales del roster | — | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
-| Añadir y quitar miembros | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
-| Configurar mínimos de tanks/heals | — | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
+| Nombrar o cambiar el RL | — | — | — | ✅ | ✅ | ✅ |
+| Nombrar oficiales del roster | — | — | ✅ | ✅ | ✅ | ✅ |
+| Añadir y quitar miembros | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Configurar mínimos de tanks/heals | — | — | ✅ | ✅ | ✅ | ✅ |
 | Horario y eventos del roster | — | — | ✅ | ✅ (en su defecto) | ✅ | ✅ |
 | Montar y publicar la convocatoria, préstamos | — | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Marcar asistencia | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
-| Aprobar reclamos manuales de pjs | — | — | — | ✅ **P** | ✅ **P** | ✅ |
-| Alta manual de pjs (sin API) | — | — | — | ✅ **P** | ✅ **P** | ✅ |
-| Activar y configurar un plugin en su roster | — | — | ✅ **P** | ✅ **P** | ✅ **P** | ✅ |
+| Marcar asistencia | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Aprobar reclamos manuales de pjs | — | — | — | ✅ | ✅ | ✅ |
+| Alta manual de pjs (sin API) | — | — | — | ✅ | ✅ | ✅ |
+| Activar y configurar un plugin en su roster | — | — | ✅ | ✅ | ✅ | ✅ |
 | Conceder permisos a plugins y configuración global | — | — | — | — | ✅ | ✅ |
-| Instalar plugins desde el marketplace (futuro) | — | — | — | — | ✅ | ✅ |
+| Instalar, actualizar y desinstalar plugins (marketplace) | — | — | — | — | ✅ | ✅ |
 | Zona horaria, idioma por defecto, mapeo de rangos, instancias | — | — | — | — | ✅ | ✅ |
-| Ver auditoría | — | — | del roster **P** | ✅ **P** | ✅ | ✅ |
+| Ver auditoría | — | — | del roster | ✅ | ✅ | ✅ |
 | "Ver como" (solo lectura, hacia permisos ≤ los suyos) | — | — | — | ✅ | ✅ | ✅ (a cualquiera) |
-| Aprobar cuentas nuevas | — | — | — | ✅ **P** | ✅ **P** | ✅ |
+| Aprobar cuentas nuevas | — | — | — | ✅ | ✅ | ✅ |
 | Ver quién es desarrollador | — | — | — | — | ✅ | ✅ |
 | Exportar o borrar sus propios datos | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
@@ -119,7 +119,7 @@ Los permisos se calculan en **un único módulo** del servidor y se comprueban e
 ### Primer acceso y reclamo de personajes
 
 1. El usuario se registra (nombre y contraseña, o con un login externo de un plugin) y un oficial de guild, el GM o un desarrollador aprueba la cuenta. Los desarrolladores de la configuración no esperan aprobación.
-2. *(Propuesta D-72, plugin `blizzard-forever`)* Al entrar con Battle.net, el plugin pide a la API de cuenta los pjs del usuario en Forever. Los que están en la guild se reclaman solos (`método = bnet`).
+2. Al entrar con Battle.net, el plugin `blizzard-forever` pide a la API de cuenta los pjs del usuario en Forever (D-104). Los que están en la guild y nadie más tiene se reclaman solos (`método = bnet`) en cuanto la cuenta está aprobada.
 3. Para un pj que no aparece (por ejemplo, de menos de nivel 10 o sin logout desde que se creó), el usuario lo solicita y un oficial lo aprueba (`método = oficial`).
 
 ### Crear un roster

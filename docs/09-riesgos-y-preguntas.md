@@ -14,27 +14,27 @@
 | R8 | **Addon de la guild desconocido.** | F3 | En pausa hasta revisarlo. |
 | R9 | **Tarjeta SD de la Raspberry Pi.** | Corrupción de la base de datos | SSD por USB + Litestream. |
 | R10 | **WASI/wasmtime cambian rápido** (WASI 0.3 acaba de salir). | Mantenimiento del host de plugins | Fijar la versión de wasmtime; HTTP saliente por interfaz propia; actualizar a propósito, no por arrastre. |
-| R11 | **Alcance.** Cuatro clientes y muchos plugins. | El proyecto no sale nunca | Fases estrictas; F1 sin plugins externos. |
+| R11 | **Alcance.** Cuatro clientes y muchos plugins. | El proyecto no sale nunca | Fases estrictas; el core está cerrado y cada integración es un plugin aparte. |
 | R12 | **Discord y Battle.net exigen HTTPS público.** | Hostear en casa | Cloudflare Tunnel. |
 
-## Preguntas abiertas
+## Preguntas resueltas
 
-Marcadas como **P** en `02-dominio.md` o como "Propuesta" en `01-decisiones.md`. Ninguna bloquea empezar la F1: se implementa la propuesta y se ajusta si cambia.
+Todas se implementaron con la respuesta propuesta. Si alguna cambia, se apunta en `01-decisiones.md`.
 
-| # | Pregunta | Propuesta actual |
+| # | Pregunta | Respuesta |
 |---|---|---|
-| Q1 | Mínimos de tanks y heals sin cubrir: ¿bloquean publicar la convocatoria o solo avisan? | Solo avisar (el RL puede tener motivos) |
-| Q2 | ¿Quién nombra al RL y quién a los oficiales del roster? | RL: oficiales de guild y GM. Oficiales del roster: el RL, oficiales de guild y GM |
-| Q3 | ¿Quién añade y quita miembros del roster? | RL, oficiales del roster, oficiales de guild y GM |
-| Q4 | ~~¿Quién decide las propuestas de plugins?~~ | Ya no aplica: no hay propuestas (D-86) |
+| Q1 | Mínimos de tanks y heals sin cubrir: ¿bloquean publicar la convocatoria o solo avisan? | Solo avisan (el RL puede tener motivos) |
+| Q2 | ¿Quién nombra al RL y quién a los oficiales del roster? | RL: oficiales de guild y GM. Oficiales del roster: el RL, oficiales de guild y GM. Configurable por rango (D-93) |
+| Q3 | ¿Quién añade y quita miembros del roster? | RL, oficiales del roster, oficiales de guild y GM. Configurable (D-93) |
+| Q4 | ¿Quién decide las propuestas de plugins? | No hay propuestas (D-86) |
 | Q5 | ¿Quién aprueba los reclamos manuales y da de alta pjs a mano? | Oficiales de guild y GM |
-| Q6 | ¿Puede el RL activar y configurar un plugin en su roster (dentro de lo que concedió el GM)? | Sí |
+| Q6 | ¿Puede el RL activar y configurar un plugin en su roster? | Sí (D-92) |
 | Q7 | ¿Quién ve la auditoría? | Oficiales de guild y GM todo; el RL la de su roster |
-| Q8 | ¿Reclamo automático con la cuenta de Battle.net en F1 o en F2? | En F2, dentro del plugin `blizzard-forever` (el login con Battle.net ya no está en el core, D-71) |
+| Q8 | ¿Reclamo automático con la cuenta de Battle.net? | Sí: el plugin `blizzard-forever` pasa los pjs y el core reclama (D-104) |
 | Q9 | "Ver como": ¿solo hacia usuarios con permisos iguales o menores? | Sí (el desarrollador, a cualquiera) |
-| Q10 | ¿Datos privados en `plugin-data`? | Sí, opcionales, para datos personales como IDs de Discord |
-| Q11 | Nombre definitivo del proyecto | "Raid Manager" / `raidmgr` provisional |
-| Q12 | ¿Estadísticas de asistencia? ¿Cuáles? | Porcentaje por pj y roster en las últimas 4/8/12 semanas — implementado (D-90) |
+| Q10 | ¿Datos privados en `plugin-data`? | Sí, opcionales |
+| Q11 | Nombre del proyecto | "Raid Manager" (`raidmgr`); el repositorio es `guild-manager-forever` |
+| Q12 | ¿Estadísticas de asistencia? | Porcentaje por pj y roster en las últimas 4/8/12 semanas (D-90) |
 | Q13 | Idioma fuente de los textos | Español, con inglés completo como reserva |
-| Q14 | Retención del outbox entregado | 30 días |
-| Q15 | ¿Contenido exacto y momento de `event.starting_soon`? | 60 minutos antes, configurable |
+| Q14 | Retención del outbox entregado | 7 días |
+| Q15 | ¿Momento de `event.starting_soon`? | 60 minutos antes, configurable |

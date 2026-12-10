@@ -215,6 +215,7 @@ pub async fn record_login(tx: &mut Tx<'_>, user_id: i64, method: &str) -> DbResu
         Some(&json!({ "method": method })),
     )
     .await?;
+    claim_identity_characters(tx, user_id).await?;
     Ok(())
 }
 
@@ -249,7 +250,9 @@ pub async fn decide(tx: &mut Tx<'_>, user_id: i64, approve: bool) -> DbResult<()
     )
     .execute(&mut *tx.tx)
     .await?;
-    if !approve {
+    if approve {
+        claim_identity_characters(tx, user_id).await?;
+    } else {
         sqlx::query!("DELETE FROM user_session WHERE user_id = ?", user_id)
             .execute(&mut *tx.tx)
             .await?;
@@ -437,6 +440,7 @@ pub async fn link_identity(
         Some(&json!({ "provider": provider, "display_name": display_name })),
     )
     .await?;
+    claim_identity_characters(tx, user_id).await?;
     Ok(())
 }
 
@@ -657,4 +661,69 @@ pub async fn anonymize(tx: &mut Tx<'_>, user_id: i64) -> DbResult<()> {
     )
     .await?;
     Ok(())
+}
+
+/// Personajes de la guild que una cuenta externa dice tener (D-104). Sustituye la lista
+/// anterior de esa cuenta.
+pub async fn set_identity_characters(
+    tx: &mut Tx<'_>,
+    provider: &str,
+    account_id: &str,
+    character_ids: &[i64],
+) -> DbResult<()> {
+    sqlx::query!(
+        "DELETE FROM identity_character WHERE provider = ? AND account_id = ?",
+        provider,
+        account_id
+    )
+    .execute(&mut *tx.tx)
+    .await?;
+    let now = tx.now;
+    for id in character_ids {
+        sqlx::query!(
+            "INSERT OR IGNORE INTO identity_character (provider, account_id, character_id, seen_at)
+             VALUES (?, ?, ?, ?)",
+            provider,
+            account_id,
+            id,
+            now
+        )
+        .execute(&mut *tx.tx)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Reclama para el usuario (si está activo) los pjs sin dueño que tienen sus cuentas externas
+/// vinculadas (`método = bnet`, D-72). Devuelve cuántos reclamó.
+pub async fn claim_identity_characters(tx: &mut Tx<'_>, user_id: i64) -> DbResult<u32> {
+    let active = sqlx::query_scalar!(
+        "SELECT status FROM app_user WHERE id = ? AND anonymized_at IS NULL",
+        user_id
+    )
+    .fetch_optional(&mut *tx.tx)
+    .await?
+    .is_some_and(|s| s == AccountStatus::Active.as_str());
+    if !active {
+        return Ok(0);
+    }
+    let ids = sqlx::query_scalar!(
+        "SELECT ic.character_id FROM identity_character ic
+         JOIN user_identity ui ON ui.provider = ic.provider AND ui.account_id = ic.account_id
+         JOIN game_character c ON c.id = ic.character_id
+         WHERE ui.user_id = ? AND c.in_guild = 1
+           AND (c.claim_status = 'unclaimed' OR (c.claim_status = 'pending' AND c.user_id = ?))
+         ORDER BY ic.character_id",
+        user_id,
+        user_id
+    )
+    .fetch_all(&mut *tx.tx)
+    .await?;
+    let mut n = 0;
+    for id in ids {
+        if crate::characters::claim_bnet(tx, user_id, id).await? {
+            n += 1;
+        }
+    }
+    Ok(n)
 }

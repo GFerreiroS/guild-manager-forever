@@ -98,13 +98,17 @@ impl Host {
         })
     }
 
-    /// Plugins activos que ofrecen login con una cuenta externa: `(id, nombre)`.
-    /// Que completen un login exige además la concesión `write:identity` en modo directo.
+    /// Plugins que ofrecen login con una cuenta externa y pueden completarlo ya: `(id, nombre)`.
+    /// Activos, con `write:identity` en modo directo y con todos sus secretos puestos; si no,
+    /// el botón «Entrar con …» no sale (llevaría a un error). Se recalcula al cargar el plugin y
+    /// en cada [`Host::reload`] (cambios de concesiones, secretos o activación).
     pub fn identity_providers(&self) -> Vec<(String, String)> {
         self.shared.as_ref().map_or_else(Vec::new, |s| {
             s.all()
                 .into_iter()
-                .filter(|p| p.enabled.load(Ordering::Relaxed) && p.manifest.is_identity_provider())
+                .filter(|p| {
+                    p.enabled.load(Ordering::Relaxed) && p.login_ready.load(Ordering::Relaxed)
+                })
                 .map(|p| (p.id.clone(), p.manifest.plugin.name.clone()))
                 .collect()
         })
@@ -443,6 +447,8 @@ impl Host {
             .flatten()
             .is_some_and(|r| r.enabled);
         p.enabled.store(enabled, Ordering::Relaxed);
+        p.login_ready
+            .store(runtime::login_ready(&sh.db, &p).await, Ordering::Relaxed);
         if let Ok(mut g) = p.instance.lock() {
             *g = None;
         }

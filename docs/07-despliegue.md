@@ -113,7 +113,7 @@ El core no usa Battle.net. El plugin se instala y lo configura el GM:
 1. Instálalo desde Administración → Plugins → Marketplace (oficial → Battle.net → «Instalar»).
 2. Crea un cliente en https://develop.battle.net/access/clients con la Redirect URL `https://raid.tudominio.com/plugins/raidmgr/blizzard-forever/hook/callback`.
 3. En Administración → Plugins → Battle.net: actívalo y pon los secretos `client_id` y `client_secret` (se cifran con `RAIDMGR_SECRET_KEY`, que tiene que estar definida).
-4. Concesiones: lecturas `guild` y `characters`; `write:guild-sync` en **directo** para que la sincronización se aplique sola (solo admite directo o nada, D-85); `write:identity` en **directo** para ofrecer "Entrar con Battle.net".
+4. Concesiones: lecturas `guild` y `characters`; `write:guild-sync` en **directo** para que la sincronización se aplique sola (solo admite directo o nada, D-85). `write:identity` ya viene en **directo** (D-104): "Entrar con Battle.net" sale en la entrada en cuanto el plugin está activado y con los dos secretos. Pide el scope `openid wow.profile`; al entrar, los pjs de la cuenta que están en la guild se reclaman solos.
 5. Comprueba el slug de la guild en Administración → Guild y pulsa "Sincronizar ahora" en Administración → Plugins → Battle.net o en la cabecera de la pestaña Guild (gira hasta que termina; después espera 5 min). El resultado se ve en Administración → Plugins → Battle.net. Después, se sincroniza cada hora.
 6. Asigna en Administración → Guild qué rango es GM y cuáles oficiales (al importar, el rango 0 queda como GM y el resto como miembros).
 

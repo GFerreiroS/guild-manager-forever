@@ -74,7 +74,7 @@ Todas son tareas de Tokio en el mismo proceso. Nada de colas externas.
 
 - **Cuentas propias** (D-71): nombre de usuario y contraseña con argon2id (en un hilo de bloqueo). Registro en `/register`, pendiente hasta que se aprueba en Administración → Cuentas nuevas. 10 fallos seguidos con un usuario lo bloquean 15 minutos (D-79). Cambiar la contraseña cierra las demás sesiones.
 - **Logins externos por plugin** (D-77): `/auth/external/<plugin>` abre un intento (`external_login`), pone el `state` en la cookie `rm_ext` y manda al navegador a `/plugins/<plugin>/hook/login?state=…`. El plugin hace su OAuth (la URL pública de su hook le llega en la cabecera `x-raidmgr-hook-base`) y, en su hook de vuelta, llama a `identity.complete-login`, que devuelve `/auth/external/finish?token=…`. La web solo acepta ese token con la cookie del mismo navegador: si había sesión, vincula; si la cuenta ya estaba vinculada, entra; si no, crea un registro pendiente sin contraseña.
-- *(Propuesta D-72, F2)* El plugin `blizzard-forever` reclamará los pjs del usuario con el resumen de cuenta de Forever tras su login.
+- El plugin `blizzard-forever` pasa al core los pjs de la cuenta tras el login (`identity.set-account-characters`) y el core reclama los de la guild (D-104).
 - **Sesiones** en cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) con store en SQLite. Solo las cuentas activas tienen sesión válida.
 - **Desarrolladores** (D-78): la lista de nombres de usuario de la configuración se lee al arrancar.
 - **El core no hace HTTP saliente.** Battle.net, Discord, etc. son plugins.

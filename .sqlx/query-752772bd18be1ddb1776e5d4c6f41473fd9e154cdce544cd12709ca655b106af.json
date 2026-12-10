@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO identity_character (provider, account_id, character_id, seen_at)\n             VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "752772bd18be1ddb1776e5d4c6f41473fd9e154cdce544cd12709ca655b106af"
+}

@@ -594,7 +594,8 @@ async fn uninstall_unloads_and_reinstall_starts_from_scratch() {
     );
     drop(tx);
 
-    // Reinstalar desde el marketplace: desactivado, lecturas sí, escrituras en "nada".
+    // Reinstalar desde el marketplace: desactivado, lecturas sí, escrituras en "nada" salvo
+    // identity (D-104).
     t.host.fetch_marketplace(1, &url).await.unwrap();
     t.host.install(1, "raidmgr__hola").await.unwrap();
     let row = raidmgr_db::plugins::get(&t.db.read, "raidmgr/hola")
@@ -606,10 +607,121 @@ async fn uninstall_unloads_and_reinstall_starts_from_scratch() {
         .await
         .unwrap();
     assert!(
-        grants
-            .iter()
-            .all(|g| (g.mode == "direct") == g.capability.starts_with("read:")),
+        grants.iter().all(|g| (g.mode == "direct")
+            == (g.capability.starts_with("read:") || g.capability == "write:identity")),
         "{grants:?}"
     );
     assert!(t.host.loaded().contains(&"raidmgr/hola".to_owned()));
+}
+
+/// Pj de la guild con id de Blizzard (como lo deja la sincronización).
+async fn synced(t: &TestHost, name: &str, blizzard_id: i64) -> i64 {
+    let actor = raidmgr_db::Actor::system();
+    let mut tx = t.db.begin(&actor).await.unwrap();
+    let id = raidmgr_db::characters::sync_guild_member(
+        &mut tx,
+        raidmgr_db::characters::GuildMemberSync {
+            region: raidmgr_domain::Region::Eu,
+            name: name.into(),
+            surname: "Luz".into(),
+            blizzard_id: Some(blizzard_id),
+            class_id: Some(1),
+            level: Some(60),
+            rank_index: 3,
+        },
+    )
+    .await
+    .unwrap();
+    tx.commit(&t.db).await.unwrap();
+    id
+}
+
+async fn owner(t: &TestHost, character: i64) -> (Option<i64>, String, Option<String>) {
+    let c = raidmgr_db::characters::get(&t.db.read, character)
+        .await
+        .unwrap()
+        .unwrap();
+    (c.user_id, c.claim_status, c.claim_method)
+}
+
+async fn login_with_chars(t: &TestHost, chars: &str) {
+    let state = raidmgr_db::external_login::start(
+        t.db.write_pool(),
+        "raidmgr/hola",
+        None,
+        raidmgr_db::now_ms(),
+        60_000,
+    )
+    .await
+    .unwrap();
+    let r = t
+        .host
+        .hook(
+            "raidmgr/hola",
+            "GET",
+            &format!("/login?state={state}&chars={chars}"),
+            vec![],
+            vec![],
+        )
+        .await
+        .unwrap();
+    assert_eq!(r.status, 303);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn account_characters_are_claimed_when_the_account_is_active() {
+    use raidmgr_domain::AccountStatus;
+    let t = hola().await;
+    let ana = synced(&t, "Ana", 100).await;
+    let bea = synced(&t, "Bea", 200).await;
+    let otro = synced(&t, "Otro", 300).await;
+    let actor = raidmgr_db::Actor::system();
+    let mut tx = t.db.begin(&actor).await.unwrap();
+    // Otro ya es de alguien: no se toca.
+    let other =
+        raidmgr_db::users::register(&mut tx, "otra", None, AccountStatus::Active, "password")
+            .await
+            .unwrap();
+    raidmgr_db::characters::claim_bnet(&mut tx, other.id, otro)
+        .await
+        .unwrap();
+    // Registro con Battle.net pendiente de aprobación, con la cuenta ya vinculada.
+    let user = raidmgr_db::users::register(
+        &mut tx,
+        "hola",
+        None,
+        AccountStatus::Pending,
+        "raidmgr/hola",
+    )
+    .await
+    .unwrap();
+    raidmgr_db::users::link_identity(&mut tx, user.id, "raidmgr/hola", "hola-1", None)
+        .await
+        .unwrap();
+    tx.commit(&t.db).await.unwrap();
+
+    // Pendiente: se guarda la lista, pero no se reclama nada. 999 no está en la guild.
+    login_with_chars(&t, "100,300,999").await;
+    assert_eq!(owner(&t, ana).await, (None, "unclaimed".into(), None));
+
+    // Al aprobarla, se reclaman solos (método bnet); el de otra persona, no.
+    let mut tx = t.db.begin(&actor).await.unwrap();
+    raidmgr_db::users::decide(&mut tx, user.id, true)
+        .await
+        .unwrap();
+    tx.commit(&t.db).await.unwrap();
+    assert_eq!(
+        owner(&t, ana).await,
+        (Some(user.id), "approved".into(), Some("bnet".into()))
+    );
+    assert_eq!(owner(&t, otro).await.0, Some(other.id));
+    assert_eq!(owner(&t, bea).await.0, None);
+
+    // Ya activa: un pj nuevo en la cuenta se reclama en el mismo login.
+    login_with_chars(&t, "100,200").await;
+    assert_eq!(owner(&t, bea).await.0, Some(user.id));
+
+    // Sin la concesión de identidad, el plugin no puede decirlo.
+    t.grant("write:identity", GrantMode::Deny).await.unwrap();
+    assert_eq!(t.host.identity_providers(), Vec::<(String, String)>::new());
 }

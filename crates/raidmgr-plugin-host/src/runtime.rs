@@ -106,6 +106,8 @@ pub(crate) struct Loaded {
     pub manifest: Arc<Manifest>,
     pub component: Component,
     pub enabled: AtomicBool,
+    /// Puede completar un login externo ya (ver `Host::identity_providers`).
+    pub login_ready: AtomicBool,
     pub instance: Mutex<Option<Live>>,
     /// Segunda instancia solo para pintar paneles: una página nunca espera a que acabe una
     /// tarea larga del plugin (sincronizar, imágenes). El estado del plugin vive en la base de
@@ -353,11 +355,15 @@ impl Shared {
             manifest: Arc::new(manifest),
             component,
             enabled: AtomicBool::new(enabled),
+            login_ready: AtomicBool::new(false),
             instance: Mutex::new(None),
             render: Mutex::new(None),
             texts,
             last_panels: Mutex::new(std::collections::HashMap::new()),
         });
+        loaded
+            .login_ready
+            .store(login_ready(&self.db, &loaded).await, Ordering::Relaxed);
         if let Ok(mut m) = self.plugins.write() {
             m.insert(id.clone(), loaded);
         }
@@ -668,6 +674,25 @@ pub(crate) fn hook_response(r: wit::HttpResponse) -> HookResponse {
         headers: r.headers.into_iter().map(|h| (h.name, h.value)).collect(),
         body: r.body,
     }
+}
+
+/// ¿Puede completar un login externo? Proveedor de identidad, `write:identity` en directo y
+/// todos sus secretos puestos (D-104).
+pub(crate) async fn login_ready(db: &Db, p: &Loaded) -> bool {
+    if !p.manifest.is_identity_provider() {
+        return false;
+    }
+    let mode = plugins::effective_mode(&db.read, &p.id, "write:identity", None)
+        .await
+        .ok()
+        .flatten();
+    if mode != Some(raidmgr_domain::GrantMode::Direct) {
+        return false;
+    }
+    let set = plugins::secret_names(&db.read, &p.id)
+        .await
+        .unwrap_or_default();
+    p.manifest.secrets.names.iter().all(|n| set.contains(n))
 }
 
 #[cfg(test)]

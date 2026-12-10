@@ -420,6 +420,13 @@ interface identity {
     /// Devuelve la ruta de la web (empieza por "/") a la que redirigir al navegador.
     /// not-found / invalid: el state no existe, es de otro plugin, ya se usó o caducó.
     complete-login: func(state: string, account: external-account) -> result<string, plugin-error>;
+
+    /// Personajes que tiene la cuenta externa: ids de personaje del proveedor (en Battle.net, el
+    /// `id` del perfil, el mismo que `guild-member-sync.blizzard-id`). El core guarda los que
+    /// están en la guild y los reclama para quien tenga esa cuenta vinculada en cuanto esté
+    /// activo (al entrar, al vincularla o al aprobar su registro). Solo pjs sin dueño.
+    /// Sustituye la lista anterior de esa cuenta. Devuelve cuántos reclamó ya (D-104).
+    set-account-characters: func(account-id: string, character-ids: list<s64>) -> result<u32, plugin-error>;
 }
 
 interface logging {

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use raidmgr_db::{
     Actor, DbError, characters, events, guild, instances, lineup, now_ms, outbox, plugins, rosters,
-    signups,
+    signups, users,
 };
 use raidmgr_domain::{DomainError, GrantMode};
 use serde_json::Value;
@@ -800,22 +800,9 @@ impl wplugins::Host for State {
 
 impl identity::Host for State {
     fn complete_login(&mut self, state: String, account: identity::ExternalAccount) -> R<String> {
-        if !self.manifest.is_identity_provider() {
-            return Err(wit::PluginError::PermissionDenied("write:identity".into()));
-        }
-        let sh = self.shared()?;
         // Crear o abrir cuentas exige la concesión en modo directo.
-        let mode = self.block(plugins::effective_mode(
-            &sh.db.read,
-            &self.id,
-            "write:identity",
-            None,
-        ))?;
-        if mode != Some(GrantMode::Direct) {
-            return Err(wit::PluginError::PermissionDenied(
-                "write:identity (hace falta modo directo)".into(),
-            ));
-        }
+        self.identity_allowed()?;
+        let sh = self.shared()?;
         let token = self.block(raidmgr_db::external_login::complete(
             sh.db.write_pool(),
             &self.id,
@@ -826,6 +813,66 @@ impl identity::Host for State {
         ))?;
         tracing::info!(plugin = %self.id, "login externo confirmado por el plugin");
         Ok(format!("/auth/external/finish?token={token}"))
+    }
+
+    fn set_account_characters(&mut self, account_id: String, character_ids: Vec<i64>) -> R<u32> {
+        self.identity_allowed()?;
+        if account_id.is_empty() || account_id.len() > 200 || character_ids.len() > 1000 {
+            return Err(wit::PluginError::Invalid(
+                "account-id o character-ids".into(),
+            ));
+        }
+        let sh = self.shared()?;
+        let id = self.id.clone();
+        let claimed = sh
+            .rt
+            .block_on(async {
+                let mut in_guild = Vec::new();
+                for bid in &character_ids {
+                    if let Some(c) = characters::by_blizzard_id(&sh.db.read, *bid).await?
+                        && c.in_guild
+                    {
+                        in_guild.push(c.id);
+                    }
+                }
+                let actor = Actor::plugin(&id);
+                let mut tx = sh.db.begin(&actor).await?;
+                users::set_identity_characters(&mut tx, &id, &account_id, &in_guild).await?;
+                let claimed = match users::by_identity(&sh.db.read, &id, &account_id).await? {
+                    Some(user) => users::claim_identity_characters(&mut tx, user).await?,
+                    None => 0,
+                };
+                tx.commit(&sh.db).await?;
+                Ok::<_, DbError>(claimed)
+            })
+            .map_err(map_db)?;
+        if claimed > 0 {
+            tracing::info!(plugin = %self.id, claimed, "personajes reclamados con la cuenta externa");
+        }
+        Ok(claimed)
+    }
+}
+
+impl State {
+    /// `write:identity` pedida en el manifiesto y concedida en modo directo.
+    fn identity_allowed(&self) -> R<()> {
+        if !self.manifest.is_identity_provider() {
+            return Err(wit::PluginError::PermissionDenied("write:identity".into()));
+        }
+        let sh = self.shared()?;
+        let mode = self.block(plugins::effective_mode(
+            &sh.db.read,
+            &self.id,
+            "write:identity",
+            None,
+        ))?;
+        if mode == Some(GrantMode::Direct) {
+            Ok(())
+        } else {
+            Err(wit::PluginError::PermissionDenied(
+                "write:identity (hace falta modo directo)".into(),
+            ))
+        }
     }
 }
 

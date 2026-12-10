@@ -47,7 +47,7 @@ plugins/raidmgr__warcraftlogs/
 |---|---|
 | `guild`, `characters`, `rosters`, `instances`, `events`, `signups`, `lineup`, `lockouts` | `guild-sync`, `characters`, `lockouts`, `signups`, `attendance`, `notifications`, `identity` |
 
-Cada capacidad de escritura se concede en un modo: **directo** (se aplica) o **nada** (se deniega). No hay propuestas (D-86). Al instalar un plugin, todas sus escrituras empiezan en **nada** y el GM las activa a mano. La concesión puede ser global o por roster. Toda escritura aplicada queda auditada con el plugin como actor.
+Cada capacidad de escritura se concede en un modo: **directo** (se aplica) o **nada** (se deniega). No hay propuestas (D-86). Al instalar un plugin, sus escrituras empiezan en **nada** y el GM las activa a mano, salvo `identity`, que empieza en **directo** (D-104): un plugin de login sirve en cuanto el GM lo activa y le pone los secretos. La concesión puede ser global o por roster. Toda escritura aplicada queda auditada con el plugin como actor.
 
 ## Lo que exporta un plugin (`handler`)
 
@@ -73,7 +73,7 @@ Cada capacidad de escritura se concede en un modo: **directo** (se aplica) o **n
 | `outbound-http` | HTTP saliente, solo a los dominios del manifiesto |
 | `events` | Emitir eventos propios (`plugin.<id>.<nombre>`) |
 | `plugins` | Llamar a funciones de otros plugins |
-| `identity` | Confirmar un login externo (`complete-login(state, cuenta)`); ver D-77 y `04-arquitectura.md` → Autenticación |
+| `identity` | Confirmar un login externo (`complete-login(state, cuenta)`) y decir qué pjs tiene esa cuenta (`set-account-characters(cuenta, ids de Blizzard)`, D-104: los de la guild se reclaman solos para su usuario). El botón de entrar sale solo si el plugin está activado, `identity` en directo y todos sus secretos puestos. Ver D-77 y `04-arquitectura.md` → Autenticación |
 | `logging` | Logs (aparecen en la ficha del plugin) |
 
 **HTTP saliente por una interfaz propia del host** (y no `wasi:http` directo): el host aplica la lista de dominios, el timeout y el tamaño máximo, y el contrato es síncrono y sencillo.
@@ -157,20 +157,20 @@ dist/<editor>__<nombre>/         plugin.toml + el .wasm + locales/ (opcional)
 - «Instalar» y «Actualizar» comprueban que el componente compila y encaja con el contrato, copian la carpeta a `plugins/` y la cargan sin reiniciar. El hash del `.wasm` queda en la BD; lo instalado empieza desactivado y sin escrituras.
 - Auditoría: `marketplace.add`, `marketplace.remove`, `marketplace.official`, `plugin.install`, `plugin.update`, `plugin.uninstall`.
 - Desinstalar: en la página de cada plugin (D-102).
-- Pendiente: firma del editor (verificable antes de instalar).
+- Sin firma de plugins (D-103): la confianza la pone el GM al elegir qué repositorios añade.
 
 Para publicar una versión de un plugin del repositorio oficial: cambia `version` en su `plugin.toml`, ejecuta `scripts/build-dist.sh` (compila y rellena `dist/`) y haz commit de `dist/`.
 
 ## Versionado del contrato
 
-- Paquete `raidmgr:plugin@<versión>`. Mientras sea 0.x puede romper.
-- Desde 1.0: añadir es versión menor; cambiar o quitar es mayor, y el host soporta la mayor anterior durante un periodo de transición.
+- Paquete `raidmgr:plugin@0.1`, sin versionado formal (D-103). Lo que se añade no rompe los componentes ya compilados; un cambio que rompa se hace recompilando los plugins del repositorio oficial, sin periodo de transición.
 - Cada cambio actualiza a la vez el WIT, el host, el SDK, el testkit y los tests de contrato.
 
 ### Cambios del contrato
 
 | Fecha | Versión | Tipo | Cambio |
 |---|---|---|---|
+| 10-12-2026 | 0.1 | Añadido | `identity.set-account-characters(account-id, character-ids: list<s64>) -> result<u32>`: el plugin de login dice qué pjs (ids de Blizzard) tiene la cuenta; el host guarda la lista y reclama los de la guild para el usuario de esa cuenta, ahora o cuando entre o lo aprueben; devuelve cuántos reclamó (D-104). `write:identity` empieza en directo. Los componentes compilados antes siguen cargando. |
 | 10-12-2026 | 0.1 (borrador) | Añadido | Capacidad `write:email` (solo directo o nada): el core le pasa correos para enviar llamando a su función exportada `send-email` con `{"to","subject","text","html"}` (D-98). Sin cambios en el WIT; los componentes compilados antes siguen cargando. |
 | 10-12-2026 | 0.1 (borrador) | Rotura | Nuevo hueco `guild-actions` (cabecera de la pestaña Guild; solo se pintan los botones) y campo `state: button-state` en `action-button` (`ready`, `busy`, `wait(u32)` segundos, con tope de un día) (D-97). Los componentes compilados antes no cargan: se recompilan los de este repositorio. El host pinta los paneles con una segunda instancia del plugin; un plugin debe guardar su estado en `kv` o en sus datos, no en memoria. |
 | 10-12-2026 | 0.1 (borrador) | Rotura | Nuevo hueco `plugin-admin` en `enum slot` (la página del plugin en Administración → Plugins, `entity-id` 0, D-96). Añadir un caso a un enum cambia el tipo de `render-panel`, así que los componentes compilados antes no cargan: se recompilan los de este repositorio. Sin subir la versión porque el contrato sigue en borrador. |
@@ -195,7 +195,7 @@ Para publicar una versión de un plugin del repositorio oficial: cambia `version
 
 | Plugin | Fase | Qué hace |
 |---|---|---|
-| `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con el botón "Sincronizar ahora" en la cabecera de la pestaña Guild (gira mientras sincroniza; luego, desactivado 5 min con cuenta atrás; no admite dos a la vez, D-95, D-97) y el detalle (última sincronización, cifras, errores) en Administración → Plugins → Battle.net (D-96). **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas, reclamo automático (D-72). Código en `plugins-official/blizzard-forever`. Ver `11-forever-referencia.md`. |
+| `raidmgr/blizzard-forever` | F2 | **Hecho (07-12-2026):** "Entrar con Battle.net" (`identity`) y sincronización del roster de la guild cada hora o con "Sincronizar ahora" (altas, clase, nivel, rango y bajas), con el botón "Sincronizar ahora" en la cabecera de la pestaña Guild (gira mientras sincroniza; luego, desactivado 5 min con cuenta atrás; no admite dos a la vez, D-95, D-97) y el detalle (última sincronización, cifras, errores) en Administración → Plugins → Battle.net (D-96). Reclamo automático de los pjs de la cuenta al entrar (scope `openid wow.profile`, D-104; 10-12-2026). **Pendiente:** perfiles y gear (una vez al día, repartido), estadísticas. Código en `plugins/blizzard-forever` del repositorio `guild-manager-forever-plugins`. Ver `11-forever-referencia.md`. |
 | `raidmgr/resend` | — | **Hecho (10-12-2026):** envía los correos del core (recuperar la contraseña, D-98) con la API de Resend. Exporta `send-email`; capacidad `write:email` (en directo), red `api.resend.com`, secretos `api_key` y `from`. Panel del GM con el estado y el último envío (sin destinatarios). |
 | `raidmgr/warcraftlogs` | F2 | Lockouts por boss desde los reports de `forever.warcraftlogs.com`, mostrados como badge "lockout" en la convocatoria. No marca ausencias (decidido). |
 | `raidmgr/discord` | F2 | Avisos (convocatoria publicada, préstamos, eventos que empiezan), comandos por interacciones HTTP, vinculación de usuarios. |

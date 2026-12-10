@@ -71,6 +71,17 @@ impl Guest for Hola {
             let Some(state) = query_param(&request, "state") else {
                 return raidmgr_plugin_sdk::http_response(400, "text/plain", "falta state");
             };
+            // Personajes de la cuenta (`chars=1,2,…`, ids del proveedor): el core reclama los
+            // de la guild para quien tenga la cuenta vinculada.
+            if let Some(chars) = query_param(&request, "chars") {
+                let ids: Vec<i64> = chars.split(',').filter_map(|s| s.parse().ok()).collect();
+                if let Err(e) = identity::set_account_characters("hola-1", &ids) {
+                    log(
+                        logging::Level::Warn,
+                        &format!("personajes rechazados: {e:?}"),
+                    );
+                }
+            }
             let account = identity::ExternalAccount {
                 account_id: "hola-1".into(),
                 display_name: Some("Hola#1".into()),
